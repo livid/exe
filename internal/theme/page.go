@@ -27,14 +27,19 @@ var (
 	attrRE   = regexp.MustCompile(`(?i)(\sstyle=")([^"]*)(")`)
 	headRE   = regexp.MustCompile(`(?i)<head\b[^>]*>`)
 	htmlRE   = regexp.MustCompile(`(?i)<html\b[^>]*>`)
-	ownRE    = regexp.MustCompile(`(?i)prefers-color-scheme|<meta\s+name=["']color-scheme["']|data-exe-scheme=["']own["']`)
+	ownRE    = regexp.MustCompile(`(?i)prefers-color-scheme|data-exe-scheme=["']own["']`)
+	metaRE   = regexp.MustCompile(`(?i)<meta\s+name=["']color-scheme["']`)
 )
 
 // Own reports a page that has a night of its own, or wants none: it
 // says prefers-color-scheme or color-scheme itself, or carries
 // data-exe-scheme="own" on its root. Such a page is left as it is
-// written.
-func Own(src []byte) bool { return ownRE.Match(src) }
+// written. The color-scheme it says is a meta in its own markup: one
+// inside a script is a string the script writes somewhere else (the
+// empty document Planet gives a frame with no page in it).
+func Own(src []byte) bool {
+	return ownRE.Match(src) || metaRE.Match(scriptRE.ReplaceAll(src, nil))
+}
 
 // Page is an HTML page with a night: its sheets and its style
 // attributes read by one Sheet, and in its head the variables, the
@@ -138,6 +143,6 @@ var Version = func() string {
 			h.Write([]byte(auto(kd, k)))
 		}
 	}
-	h.Write([]byte(Script + growCSS + inkCSS + "learn-1 context-1"))
+	h.Write([]byte(Script + growCSS + inkCSS + "learn-1 context-1 own-1"))
 	return hex.EncodeToString(h.Sum(nil))[:10]
 }()

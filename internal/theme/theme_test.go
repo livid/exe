@@ -362,3 +362,23 @@ func TestContext(t *testing.T) {
 		}
 	}
 }
+
+// A page with a night of its own is left alone; a page whose script
+// only writes the word somewhere else is not such a page.
+func TestOwn(t *testing.T) {
+	for src, own := range map[string]bool{
+		`<html><head><meta name="color-scheme" content="light dark"><style>p{color:#000}</style></head></html>`:                                   true,
+		`<html><head><style>@media (prefers-color-scheme: dark) { p { color: #fff } }</style></head></html>`:                                      true,
+		`<html data-exe-scheme="own"><head><style>p{color:#000}</style></head></html>`:                                                            true,
+		`<html><head><style>p{color:#000}</style></head><script>const q = matchMedia("(prefers-color-scheme: dark)");</script></html>`:            true,
+		`<html><head><style>p{color:#000}</style></head><script>const BLANK = '<meta name="color-scheme" content="light dark">';</script></html>`: false,
+		`<html><head><style>p{color:#000}</style></head></html>`:                                                                                  false,
+	} {
+		if Own([]byte(src)) != own {
+			t.Errorf("Own is %v, want %v, for %s", !own, own, src)
+		}
+		if themed := strings.Contains(string(Page([]byte(src))), `id="exe-scheme"`); themed == own {
+			t.Errorf("themed %v for a page whose night is its own: %v: %s", themed, own, src)
+		}
+	}
+}
