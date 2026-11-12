@@ -10292,11 +10292,9 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // off screen, wanting someone outranks working, as on a row
     const off = group.filter(s => s.name !== current);
     const wants = !open && off.some(s => s.wants || s.bell), working = !open && !wants && off.some(s => s.working);
-    const d = new Date(group[0].created * 1000), n = group.length;
-    const row = el("div", { class: "sess-day",
-      title: d.toLocaleDateString(UI_LOCALE, { weekday: "long", year: "numeric", month: "long", day: "numeric" })
-        + L`\n${n} session${n === 1 ? "" : "s"} started this day`
-        + (wants ? L("\na session in it is waiting for you") : working ? L("\na session in it is still working") : "") });
+    const n = group.length;
+    // no tooltip on the column's rows: it would lie over the terminal
+    const row = el("div", { class: "sess-day" });
     const tri = el("span", { class: "sess-tri" });
     tri.innerHTML = open ? FL_OPEN : FL_SHUT;
     row.append(tri, el("span", { class: "t" }, dayLabel(group[0].created)));
@@ -10319,13 +10317,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // hollow dot of a conversation that is not here: a click continues it
     // (agentrestart.go)
     const stopped = off && s.stopped;
-    const why = stopped ? (s.put_away ? L("\nput away\nclick to continue it") : L("\nstopped when this host restarted\nclick to continue it"))
-      : !wants ? (working ? L("\nstill working") : "")
-      : s.state === "waiting" ? L("\nwaiting for you: a permission, or a question")
-      : s.state === "done" ? L("\nfinished its turn — waiting for you")
-      : L("\nrang the bell while no window was showing it");
-    const row = el("div", { class: "sess-row" + (inDay ? " in" : "") + (s.name === current ? " sel" : "") + (s.title ? "" : " untitled"),
-      title: sessTitle(s) + (s.name ? "\n" + s.name : "") + why + (s.created ? L`\nstarted ${new Date(s.created * 1000).toLocaleString(UI_LOCALE)}` : "") });
+    const row = el("div", { class: "sess-row" + (inDay ? " in" : "") + (s.name === current ? " sel" : "") + (s.title ? "" : " untitled") });
     if (wants) row.append(sessBell());
     else if (working) row.append(el("span", { class: "sess-live" }));
     else if (stopped) row.append(sessAway());
@@ -10368,8 +10360,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     list.replaceChildren(...sessRows(), ...(threads.length ? [el("div", { class: "sess-sep" })] : []), ...threads.map(t => {
       // a thread from elsewhere: the green dot while a turn runs there,
       // the hollow dot otherwise — it is not here yet
-      const row = el("div", { class: "sess-row" + (t.title ? "" : " untitled") + (t.thread === pending ? " pending" : ""),
-        title: L`${threadTitle(t)}\nstarted in ${t.origin} ${sessWhen(t.created)}${t.cwd ? L`, in ${t.cwd}` : ""}${t.open ? L`\nstill open in ${t.origin}${t.working ? L(", working") : ""}` : t.working ? L("\nstill working there") : ""}\nclick to continue it here, in a session of its own` });
+      const row = el("div", { class: "sess-row" + (t.title ? "" : " untitled") + (t.thread === pending ? " pending" : "") });
       // the green dot: a turn runs there, or (Claude Code) its CLI is still open there
       row.append(t.working || t.open ? el("span", { class: "sess-live" }) : sessAway());
       row.append(el("span", { class: "t" }, threadTitle(t)));

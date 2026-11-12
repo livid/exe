@@ -6,6 +6,7 @@ before it said is kept in CHANGELOG.md.
 -->
 
 - **Claude Code** window: the two arrows before "auto mode on" are drawn in every browser, not as boxes.
+- **Claude Code** and **Codex**: a row in the session column no longer shows a tip over the terminal.
 - **Terminal** window: its title bar shows the title a program sets, such as Claude Code's task.
 - **Workspace**: a folder made with New Folder… opens in its own window, in front.
 - **Workspace** and app windows open where they were left, on every screen, and stay closed once closed.

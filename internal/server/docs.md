@@ -1072,7 +1072,7 @@ that session stands:
 | A black dot | Waits for you: its turn has finished, or a permission or a question is pending. |
 | A hollow dot | Is not running: you put it away, or a restart of the host stopped it. Click the row to continue it. |
 
-Hover a row for which of these it is. The session on screen has no mark,
+The session on screen has no mark,
 since the terminal shows how it stands. A turn you stopped with Escape
 leaves no mark either: you saw it stop.
 
@@ -1254,7 +1254,8 @@ lists the latest ten of them:
 
 Each of these rows has a hollow dot, or a green one while a turn runs there.
 For Claude Code the dot is green too while its CLI is still open there.
-Hover a row for where and when it started.
+In the Claude Code window, **Get Info** on a row says where and when it
+started.
 
 To carry one on here:
 
