@@ -209,8 +209,15 @@ reader's system.
   status lamp, a terminal. A picture drawn inside a sheet in the chrome's
   greys (a tab's shape, a scroll box, an arrow) has a night of its own.
 - **A fill in the markup has no night until the sheet says it.** An inline
-  SVG's `fill="#ccc"` is said again in the sheet, the same colour, as the
-  grow box's are (`.grow-box [fill="#ccc"] { fill: #ccc; }`).
+  SVG's `fill="#555"` is said again in the sheet, the same colour, as the
+  Control Strip's scroll arrows are (`.cs-well [fill="#555"] { fill: #555; }`).
+  The grow box needs nothing from a page: every page gets its rule, which
+  knows the box by the path of its two black lines.
+- **A page's own colour on its root is read too.** `--red: #7a1010` on
+  `:root`, used as `color: var(--red)`, gets the night of that red as
+  text, the way `var(--g400)` gets the night of `#ccc`. A variable that
+  another rule sets again, or that the page's scripts or style attributes
+  name (they may set it), stays the page's own business.
 - **What a script writes is not read.** A script that sets a colour
   (`el.style.color = "#666"`, a string of CSS, a canvas) writes the day.
   Give the element a class and the colour a rule; or write the variable

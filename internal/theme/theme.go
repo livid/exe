@@ -66,17 +66,20 @@ var named = map[string]string{"white": "#fff", "black": "#000", "gray": "#808080
 	"dimgrey": "#696969", "gainsboro": "#dcdcdc", "whitesmoke": "#f5f5f5"}
 
 var (
-	colourRE  = regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black|gr[ae]y|silver|lightgr[ae]y|darkgr[ae]y|dimgr[ae]y|gainsboro|whitesmoke)\b|var\(--(?:black|g[2-8]00|hl|lav)(?:\s*,\s*[^)]*)?\)`)
-	varRefRE  = regexp.MustCompile(`^var\(--(\w+)`)
-	pictureRE = regexp.MustCompile(`url\((?:'[^']*'|"[^"]*"|[^)]*)\)|(?:repeating-)?(?:linear|radial|conic)-gradient\(`)
-	nestRE    = regexp.MustCompile(`^@(media|supports|layer|container)\b`)
-	numRE     = regexp.MustCompile(`[\d.]+%?`)
-	heldRE    = regexp.MustCompile(`:active|\[aria-(pressed|current|expanded)=true\]|\.on\b|\.down\b`)
-	etchRE    = regexp.MustCompile(`(\.sep|-sep)\b`)
-	goldRE    = regexp.MustCompile(`\.(bell|spark|sgl)\b`)
-	svgHexRE  = regexp.MustCompile(`%23([0-9a-fA-F]{3,6})\b`)
-	svgInkRE  = regexp.MustCompile(`fill=(["'])black(["'])`)
-	pngRE     = regexp.MustCompile(`^url\(["']?(data:image/png;base64,([A-Za-z0-9+/=]+))["']?\)$`)
+	colourRE = regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black|gr[ae]y|silver|lightgr[ae]y|darkgr[ae]y|dimgr[ae]y|gainsboro|whitesmoke)\b|var\(--[\w-]+(?:\s*,\s*[^()]*)?\)`)
+	varRefRE = regexp.MustCompile(`^var\(--([\w-]+)`)
+	// a page's own colour, kept in a variable on its root: --red: #7a1010
+	ownVarRE   = regexp.MustCompile(`(?m)(?:^|[;{\s])--([\w-]+)\s*:\s*([^;}]+)`)
+	rootRuleRE = regexp.MustCompile(`(?s)(?:^|\})\s*(?:/\*.*?\*/\s*)*(?::root|html)\s*\{([^}]*)\}`)
+	pictureRE  = regexp.MustCompile(`url\((?:'[^']*'|"[^"]*"|[^)]*)\)|(?:repeating-)?(?:linear|radial|conic)-gradient\(`)
+	nestRE     = regexp.MustCompile(`^@(media|supports|layer|container)\b`)
+	numRE      = regexp.MustCompile(`[\d.]+%?`)
+	heldRE     = regexp.MustCompile(`:active|\[aria-(pressed|current|expanded)=true\]|\.on\b|\.down\b`)
+	etchRE     = regexp.MustCompile(`(\.sep|-sep)\b`)
+	goldRE     = regexp.MustCompile(`\.(bell|spark|sgl)\b`)
+	svgHexRE   = regexp.MustCompile(`%23([0-9a-fA-F]{3,6})\b`)
+	svgInkRE   = regexp.MustCompile(`fill=(["'])black(["'])`)
+	pngRE      = regexp.MustCompile(`^url\(["']?(data:image/png;base64,([A-Za-z0-9+/=]+))["']?\)$`)
 	// pictures that keep the day whatever the scheme: Software Update's
 	// barber pole is a colour of its own, not a grey of the chrome
 	keepPictureRE = regexp.MustCompile(`#su-bar\b`)
@@ -91,16 +94,50 @@ var svgNight = map[string]string{"000": "000", "aaa": "222", "ccc": "3b3b3b", "d
 // A Sheet reads stylesheets and keeps what it found in them: one Sheet
 // for all the sheets of one page, so that one variable is one colour.
 type Sheet struct {
+	root    map[string]string // a variable of the page's own -> the colour it is, on the root
 	day     map[string]string // variable -> the literal it stands for
 	nights  map[string]string // variable -> its night, when the sheet itself decides it (a picture)
 	Lost    map[string]string // a variable the table has no night for -> a rule that uses it
 	Tokens  []string          // every colour replaced, in order, as it was written
 	Strange []string          // a colour in a property no kind is known for
+	// Skip names a variable the page's scripts may set: it is not read as a colour
+	Skip func(name string) bool
 }
 
 // New is an empty Sheet.
 func New() *Sheet {
-	return &Sheet{day: map[string]string{}, nights: map[string]string{}, Lost: map[string]string{}}
+	t := &Sheet{root: map[string]string{}, day: map[string]string{}, nights: map[string]string{}, Lost: map[string]string{}}
+	for k, v := range root {
+		t.root[k] = v
+	}
+	return t
+}
+
+// Learn reads the colours a page keeps in variables of its own on its
+// root (--red: #7a1010), so that a rule that says var(--red) gets the
+// night of that red in the job it does there, as var(--g400) does.
+// A variable some other rule sets again, or one named by Skip (what the
+// page's scripts and style attributes mention: they may set it), stays
+// the page's own business and is not read as a colour.
+func (t *Sheet) Learn(css string) {
+	count := map[string]int{}
+	for _, m := range ownVarRE.FindAllStringSubmatch(css, -1) {
+		count[m[1]]++
+	}
+	for _, r := range rootRuleRE.FindAllStringSubmatch(css, -1) {
+		for _, m := range ownVarRE.FindAllStringSubmatch(r[1], -1) {
+			nm, val := m[1], strings.TrimSpace(m[2])
+			if count[nm] != 1 || (t.Skip != nil && t.Skip(nm)) {
+				continue
+			}
+			if loc := colourRE.FindStringIndex(val); loc == nil || loc[0] != 0 || loc[1] != len(val) || strings.HasPrefix(val, "var(") {
+				continue
+			}
+			if _, _, _, _, ok := rgba(val); ok {
+				t.root[nm] = val
+			}
+		}
+	}
 }
 
 // Define makes a variable stand whether or not a rule uses it: for a
@@ -237,6 +274,7 @@ func where(sel, kd, nm, value string) string {
 // CSS is one stylesheet with a variable where each colour stood.
 func (t *Sheet) CSS(src string) string {
 	var out strings.Builder
+	t.Learn(src)
 	i, n := 0, len(src)
 	// scan reads to one of stop, outside strings, comments and brackets
 	scan := func(stop string) string {
@@ -284,7 +322,11 @@ func (t *Sheet) CSS(src string) string {
 func (t *Sheet) colour(tok, kd, sel, prop, value string) string {
 	lit := tok
 	if m := varRefRE.FindStringSubmatch(tok); m != nil {
-		lit = root[m[1]]
+		v, known := t.root[m[1]]
+		if !known {
+			return tok
+		}
+		lit = v
 	}
 	if _, _, _, _, ok := rgba(lit); !ok {
 		return tok
@@ -381,8 +423,7 @@ func (t *Sheet) Decl(text, sel string) string {
 	}
 	kd, value := kind(prop), text[c+1:]
 	if kd == "" {
-		if !strings.Contains(prop, "transition") && !strings.Contains(prop, "animation") && !strings.Contains(prop, "filter") &&
-			colourRE.MatchString(pictureRE.ReplaceAllString(value, "")) && strings.ContainsAny(value, "#(") {
+		if !strings.Contains(prop, "transition") && !strings.Contains(prop, "animation") && !strings.Contains(prop, "filter") && t.hasColour(pictureRE.ReplaceAllString(value, "")) {
 			t.Strange = append(t.Strange, strings.Join(strings.Fields(sel), " ")+" { "+prop+" }")
 		}
 		return text
@@ -440,6 +481,23 @@ func (t *Sheet) Decl(text, sel string) string {
 	}
 	res.WriteString(piece(value[k:], kd))
 	return text[:c+1] + res.String()
+}
+
+// hasColour reports a colour written as a number, or a variable the
+// sheet knows as a colour: not a colour word, which a font's name may
+// hold, and not a variable that is a length or a face.
+func (t *Sheet) hasColour(value string) bool {
+	for _, tok := range colourRE.FindAllString(value, -1) {
+		if tok[0] == '#' || strings.HasPrefix(tok, "rgb") {
+			return true
+		}
+		if m := varRefRE.FindStringSubmatch(tok); m != nil {
+			if _, known := t.root[m[1]]; known {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func isNameByte(c byte) bool {
@@ -528,6 +586,18 @@ func (t *Sheet) Night(key string) string {
 	}
 	return auto(parts[0], t.day[key])
 }
+
+// growCSS gives the grow box its night wherever the block was copied:
+// the box is an inline SVG with fills of its own, in the markup of the
+// desk and of every app that took the block, known by the path of its
+// two black lines. A page gets the rule and the four greys it names
+// (Page); a stylesheet by itself has no markup to dress.
+var growDay = map[string]string{"f-ccc-grow": "#ccc", "f-fff-grow": "#fff", "f-777-grow": "#777", "f-aaa-grow": "#aaa"}
+
+const growCSS = `svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#ccc"] { fill: var(--f-ccc-grow); } ` +
+	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#fff"] { fill: var(--f-fff-grow); } ` +
+	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#777"] { fill: var(--f-777-grow); } ` +
+	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#aaa"] { fill: var(--f-aaa-grow); }` + "\n"
 
 // Keys is the sheet's variables, sorted.
 func (t *Sheet) Keys() []string {

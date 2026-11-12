@@ -56,8 +56,8 @@ var night = map[string]string{
 	"t-1d5a22": "#7fd08a", "t-1f7a3a": "#5fcf85", "t-202a87": "#a9a9ff", "t-222": "#d6d6d6", "t-262626": "#e2e2e2",
 	"t-262626-p": "#e2e2e2", "t-333": "#cdcdcd", "t-339": "#a9a9ff", "t-444": "#c4c4c4", "t-555": "#b4b4b4",
 	"t-666": "#a2a2a2", "t-6b6b6b": "#a2a2a2", "t-6e4d05": "#e0b860", "t-777": "#929292", "t-7a1010": "#ff9c94",
-	"t-7a4b00": "#d8a850", "t-808080": "#8c8c8c", "t-888": "#6e6e6e", "t-911": "#ff8a80", "t-999": "#7e7e7e",
-	"t-999-p": "#7e7e7e", "t-a02525": "#ff8a80", "t-a33": "#ff8a80", "t-aaa": "#686868", "t-b01c1c": "#ff8a80",
+	"t-7a4b00": "#d8a850", "t-808080": "#8c8c8c", "t-888": "#8a8a8a", "t-911": "#ff8a80", "t-999": "#909090",
+	"t-999-p": "#7e7e7e", "t-a02525": "#ff8a80", "t-a33": "#ff8a80", "t-aaa": "#707070", "t-b01c1c": "#ff8a80",
 	"t-b33": "#ff8a80", "t-c33": "#ff8a80", "t-cfe3cf": "#cfe3cf", "t-ddd": "#ddd", "t-e88": "#ff8a80",
 	"t-f90": "#ff9900", "t-fff": "#fff", "t-fff-p": "#fff",
 	// the Control Strip's tab held down, and the close box under a press
@@ -68,4 +68,6 @@ var night = map[string]string{
 	"f-555-well": "#aaa", "f-ddd-well": "#444",
 	// the combo button's separator under a pressed arrow part
 	"l-444": "#0c0c0c",
+	// a lamp keeps its colour: a session that is live, a state's dot
+	"b-1f9e33": "#1f9e33",
 }

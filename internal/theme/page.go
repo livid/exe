@@ -46,6 +46,17 @@ func Page(src []byte) []byte {
 		return src
 	}
 	t := New()
+	// what the page's scripts and style attributes say of a variable is
+	// theirs to set: such a variable is not read as a colour (Sheet.Learn)
+	var said bytes.Buffer
+	for _, m := range scriptRE.FindAll(src, -1) {
+		said.Write(m)
+	}
+	for _, m := range attrRE.FindAllSubmatch(src, -1) {
+		said.Write(m[2])
+	}
+	script := said.Bytes()
+	t.Skip = func(name string) bool { return bytes.Contains(script, []byte("--"+name)) }
 	var out bytes.Buffer
 	part := func(seg []byte) {
 		seg = styleRE.ReplaceAllFunc(seg, func(m []byte) []byte {
@@ -74,14 +85,18 @@ func Page(src []byte) []byte {
 	}
 	part(src[last:])
 	page := out.Bytes()
-	head := []byte(`<meta name="color-scheme" content="light dark"><script>` + Script + `</script><style id="exe-scheme">` + "\n" + t.Vars() + `</style>`)
+	themed := len(t.Tokens) > 0
+	for k, v := range growDay {
+		t.Define(k, v)
+	}
+	head := []byte(`<meta name="color-scheme" content="light dark"><script>` + Script + `</script><style id="exe-scheme">` + "\n" + t.Vars() + growCSS + `</style>`)
 	at := headRE.FindIndex(page)
 	if at == nil {
 		at = htmlRE.FindIndex(page)
 	}
 	if at == nil {
 		// a scrap of markup with no colour of its own is no page to dress
-		if len(t.day) == 0 {
+		if !themed {
 			return src
 		}
 		return append(head, page...)
@@ -101,7 +116,8 @@ func Stylesheet(src []byte) []byte {
 	return []byte(t.Vars() + css)
 }
 
-// Version names the night: the table, the arithmetic and the script. A
+// Version names the night: the table, the arithmetic, the grow box's
+// rule and the script. A
 // page's ETag carries it, so a browser that kept a page asks again when
 // the night changes under the same source.
 var Version = func() string {
@@ -119,6 +135,6 @@ var Version = func() string {
 			h.Write([]byte(auto(kd, "#"+k)))
 		}
 	}
-	h.Write([]byte(Script))
+	h.Write([]byte(Script + growCSS + "learn-1"))
 	return hex.EncodeToString(h.Sum(nil))[:10]
 }()

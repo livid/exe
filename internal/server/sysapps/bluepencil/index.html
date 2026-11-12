@@ -103,7 +103,10 @@ textarea:focus { outline: none; }
    underneath; what it struck out, struck out */
 #out ins { text-decoration: none; background: #ccccff; box-shadow: inset 0 -1px 0 var(--hl); }
 #out del { color: #b3413c; text-decoration: line-through; }
-#out .caret { display: inline-block; width: 6px; height: 12px; background: var(--hl);
+/* the caret is ink, not a ground: said as a colour, so that by night it
+   is the link's light blue and not the highlight's dark one (docs/platinum.md,
+   "Appearance") */
+#out .caret { display: inline-block; width: 6px; height: 12px; color: var(--hl); background: currentColor;
   vertical-align: -1px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 

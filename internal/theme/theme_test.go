@@ -69,7 +69,7 @@ func TestDay(t *testing.T) {
 				key := strings.TrimSuffix(strings.TrimPrefix(v, "var(--"), ")")
 				lit := tok
 				if m := varRefRE.FindStringSubmatch(tok); m != nil {
-					lit = root[m[1]]
+					lit = s.root[m[1]] // the chrome's greys, and the page's own colours on its root
 				}
 				if day, _ := s.Day(key); !strings.HasPrefix(key, "i-") && name0(day) != name0(lit) {
 					t.Errorf("%s: --%s is %s by day, and stands where %s stood", name, key, day, tok)
@@ -218,6 +218,23 @@ body { color: #262626; background: white; }
 	} {
 		if got := string(Page([]byte(own))); got != own {
 			t.Errorf("a page with a night of its own was changed: %q", got)
+		}
+	}
+	// a colour the page keeps in a variable of its own on its root is read
+	// in the job it does; one a script may set, or one set twice, is not
+	own := string(Page([]byte(`<html><head><style>
+:root { --red: #7a1010; --paper: #fff; --live: #00f; --twice: #111; --font: Geneva; }
+.err { color: var(--red); background: var(--paper); border: 1px solid var(--live); outline: 1px solid var(--twice); font-family: var(--font); }
+.x { --twice: #222; }
+</style></head><body><script>document.documentElement.style.setProperty("--live", c)</script></body></html>`)))
+	for _, want := range []string{
+		`.err { color: var(--t-7a1010); background: var(--b-fff); border: 1px solid var(--live); outline: 1px solid var(--twice); font-family: var(--font); }`,
+		`:root { --red: #7a1010; --paper: #fff; --live: #00f; --twice: #111; --font: Geneva; }`,
+		` --t-7a1010: #ff9c94;`,
+		`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#ccc"] { fill: var(--f-ccc-grow); }`, ` --f-ccc-grow: #3b3b3b;`,
+	} {
+		if !strings.Contains(own, want) {
+			t.Errorf("a page with colours of its own lacks %q", want)
 		}
 	}
 	// a scrap with no head and no colour goes out as it is
