@@ -517,3 +517,47 @@ func TestLegendsFit(t *testing.T) {
 		}
 	}
 }
+
+// On a dark page (the desk's Appearance) a graph has no ground of its
+// own, so its ink is light: rrdtool's words and axes, the median, the
+// zero line and the overview's blue. By day nothing of this is said.
+func TestGraphDark(t *testing.T) {
+	f := newFake(t, true)
+	tg, _ := f.Add("1.1.1.1", "")
+	now := time.Now().Unix() / Step * Step
+	for i := int64(12); i >= 0; i-- {
+		v := map[bool]string{true: "250.25 ", false: "50.5 "}[i%2 == 0]
+		f.answers["1.1.1.1"] = strings.TrimSpace(strings.Repeat(v, 17) + "- - -")
+		f.measure(context.Background(), now-i*Step, false)
+	}
+	path := f.rrdPath(tg.ID)
+	for _, ov := range []bool{false, true} {
+		for _, dark := range []bool{false, true} {
+			o := GraphOpts{Overview: ov, Range: 10800, Width: 697, Height: 300, Zoom: 1, Dark: dark}
+			var args []string
+			if ov {
+				o.Range, o.Height = OverviewRange, 150
+				args = overviewArgs(path, o, probeDesc("fping"), time.Now())
+			} else {
+				args = detailArgs(path, o, 0.2, "fping", time.Now())
+			}
+			all := strings.Join(args, " ")
+			light := strings.Contains(all, "FONT#e2e2e2") && strings.Contains(all, "AXIS#9e9e9e")
+			black := strings.Contains(all, "#202020") || strings.Contains(all, "HRULE:0#000000") || strings.Contains(all, "#004586")
+			if dark && (!light || black) {
+				t.Errorf("overview %v, dark: light ink %v, the day's dark ink still there %v", ov, light, black)
+			}
+			if !dark && (light || !black) {
+				t.Errorf("overview %v, by day: the night's ink %v, the day's ink %v", ov, light, black)
+			}
+			png, _, err := f.Graph(context.Background(), tg.ID, o)
+			if err != nil || len(png) < 8 || string(png[1:4]) != "PNG" {
+				t.Fatalf("overview %v dark %v: %v, %d bytes", ov, dark, err, len(png))
+			}
+			// PING_SHOTS=<dir> keeps the pictures, to look at
+			if dir := os.Getenv("PING_SHOTS"); dir != "" {
+				os.WriteFile(fmt.Sprintf("%s/ping-ov%v-dark%v.png", dir, ov, dark), png, 0o644)
+			}
+		}
+	}
+}

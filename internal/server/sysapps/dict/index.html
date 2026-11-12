@@ -520,8 +520,10 @@ function stopSparkle() { for (const a of dailyStar.getAnimations({ subtree: true
 function sparkleDaily() {
   stopSparkle();
   if (reducedMotion.matches) return;
+  // the glint goes from the star's own colour and back to it, whatever
+  // the scheme has made that: a lighter lavender by day, near white by night
   dailyStar.querySelector(".ornament").animate([
-    { color: "#8888aa" }, { color: "#bbbbdd", offset: .35 }, { color: "#8888aa" }
+    {}, { color: typeof exeDark === "function" && exeDark() ? "#f0f0ff" : "#bbbbdd", offset: .35 }, {}
   ], { duration: 650, easing: "ease-out" });
   dailyStar.querySelectorAll(".sparkles path").forEach((p, i) => p.animate([
     { opacity: 0 }, { opacity: .8, offset: .35 }, { opacity: 0 }

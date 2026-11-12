@@ -24,7 +24,7 @@ var night = map[string]string{
 	"b-rgba-0-0-0-15": "rgba(0,0,0,.5)", "b-rgba-255-221-0-35": "rgba(255,221,0,.22)",
 	"b-rgba-51-51-153-00": "rgba(51,51,153,0)", "b-rgba-51-51-153-30": "rgba(130,130,255,.3)", "f-000": "#e2e2e2",
 	"f-1f7a3a": "#5fcf85", "f-222": "#000", "f-262626": "#e2e2e2", "f-262626-p": "#e2e2e2", "f-336-p": "#6a6ad0",
-	"f-339": "#3d3dad", "f-339-p": "#3d3dad", "f-444": "#111", "f-444-p": "#999", "f-555": "#1a1a1a",
+	"f-339": "#a9a9ff", "f-339-p": "#3d3dad", "f-444": "#111", "f-444-p": "#999", "f-555": "#1a1a1a",
 	"f-555-p": "#777", "f-66511a": "#66511a", "f-66511a-p": "#66511a", "f-666": "#202020", "f-666-p": "#202020",
 	"f-7f7f7f": "#2a2a2a", "f-888": "#666", "f-997a1f": "#997a1f", "f-997a1f-p": "#997a1f", "f-999": "#6a6a6a",
 	"f-999-p": "#5a5a5a", "f-c93": "#cc9933", "f-ca4": "#ccaa44", "f-ca4-p": "#ccaa44", "f-ccc": "#444",
@@ -55,8 +55,8 @@ var night = map[string]string{
 	"s-rgba-255-255-255-60": "rgba(255,255,255,.14)", "s-rgba-38-38-38-85": "rgba(0,0,0,.9)", "t-000": "#e2e2e2",
 	"t-1d5a22": "#7fd08a", "t-1f7a3a": "#5fcf85", "t-202a87": "#a9a9ff", "t-222": "#d6d6d6", "t-262626": "#e2e2e2",
 	"t-262626-p": "#e2e2e2", "t-333": "#cdcdcd", "t-339": "#a9a9ff", "t-444": "#c4c4c4", "t-555": "#b4b4b4",
-	"t-666": "#a2a2a2", "t-6b6b6b": "#a2a2a2", "t-6e4d05": "#e0b860", "t-777": "#929292", "t-7a1010": "#ff9c94",
-	"t-7a4b00": "#d8a850", "t-808080": "#8c8c8c", "t-888": "#8a8a8a", "t-911": "#ff8a80", "t-999": "#909090",
+	"t-666": "#a2a2a2", "t-6b6b6b": "#a2a2a2", "t-6e4d05": "#e0b860", "t-777": "#9e9e9e", "t-7a1010": "#ff9c94",
+	"t-7a4b00": "#d8a850", "t-808080": "#949494", "t-888": "#8a8a8a", "t-911": "#ff8a80", "t-999": "#909090",
 	"t-999-p": "#7e7e7e", "t-a02525": "#ff8a80", "t-a33": "#ff8a80", "t-aaa": "#707070", "t-b01c1c": "#ff8a80",
 	"t-b33": "#ff8a80", "t-c33": "#ff8a80", "t-cfe3cf": "#cfe3cf", "t-ddd": "#ddd", "t-e88": "#ff8a80",
 	"t-f90": "#ff9900", "t-fff": "#fff", "t-fff-p": "#fff",
@@ -70,4 +70,10 @@ var night = map[string]string{
 	"l-444": "#0c0c0c",
 	// a lamp keeps its colour: a session that is live, a state's dot
 	"b-1f9e33": "#1f9e33",
+	// a groove written with greys the menu's line is not: shadow over light
+	"l-888-etch": "#262626", "l-808080-etch": "#262626",
+	// white on a ground of ink: the ink is light by night, so this is the frame's dark
+	"t-fff-ink": "#1c1c1c", "f-fff-ink": "#1c1c1c",
+	// a white box that floats over the page, as a menu does
+	"b-fff-float": "#2b2b2b",
 }

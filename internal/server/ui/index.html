@@ -15037,10 +15037,28 @@ setInterval(() => { if (!document.hidden) buildCheck(); }, 30000);
 // would send the sheet back and forth). A phone opens none: its windows
 // fill the screen.
 const STICKY_APP = "Notes";
+// a sticky's colours are written here, where the daemon's night does not
+// read: they are chosen for the scheme, and again when it changes
+function stickyPaint(w) {
+  const dark = exeDark(), set = dark ? STICKY_NIGHT : STICKY_TINTS, c = set[w._tint] ? w._tint : "white";
+  const [tint, edge] = set[c];
+  w.style.setProperty("--stk", tint);
+  w.style.setProperty("--stk-edge", edge);
+  w.style.setProperty("--stk-ink", dark && STICKY_INK_NIGHT[c] || STICKY_INK[c]);
+  w.querySelector(".titlebar").style.backgroundImage = stickyDither(tint, edge);
+}
+document.documentElement.addEventListener("exe-scheme", () => { for (const w of document.querySelectorAll(".sticky-window")) stickyPaint(w); });
 // the Notes app's paper colours, each with its edge (Notes/index.html,
 // TINTS and EDGES); white is Note Pad's grey-edged sheet
 const STICKY_TINTS = { white: ["#ffffff", "#999999"], yellow: ["#ffffcc", "#ffcc00"], blue: ["#ccffff", "#00ccff"],
   green: ["#ccffcc", "#66ff66"], pink: ["#ffcccc", "#ff9999"], purple: ["#ccccff", "#9999ff"], gray: ["#eeeeee", "#bbbbbb"] };
+// By night a sticky is its paper's night: the sheet as the daemon makes it
+// in the Notes page (internal/theme's night of each ground; a test holds
+// the two together), the edge the day's at half its light. The ink of a
+// coloured sheet keeps its hue; the two greys' ink is the night's grey.
+const STICKY_NIGHT = { white: ["#1c1c1c", "#5c5c5c"], yellow: ["#454020", "#8c7000"], blue: ["#174f4f", "#00708c"],
+  green: ["#174f17", "#388c38"], pink: ["#5a2a2a", "#8c5454"], purple: ["#30305c", "#54548c"], gray: ["#2b2b2b", "#4c4c4c"] };
+const STICKY_INK_NIGHT = { white: "#9e9e9e", gray: "#9e9e9e" };
 // each colour's ink, the glyphs' colour, sampled with the rest
 const STICKY_INK = { white: "#777777", yellow: "#ff9900", blue: "#0099ff", green: "#00ee00",
   pink: "#ff66ff", purple: "#9999ff", gray: "#777777" };
@@ -15135,11 +15153,8 @@ function stickyShow(n) {
     w.querySelector(".stk-size").addEventListener("pointerdown", () =>
       window.addEventListener("pointerup", () => stickyPlaced(w), { once: true }));
   }
-  const [tint, edge] = STICKY_TINTS[n.color] || STICKY_TINTS.white;
-  w.style.setProperty("--stk", tint);
-  w.style.setProperty("--stk-edge", edge);
-  w.style.setProperty("--stk-ink", STICKY_INK[n.color] || STICKY_INK.white);
-  w.querySelector(".titlebar").style.backgroundImage = stickyDither(tint, edge);
+  w._tint = n.color;
+  stickyPaint(w);
   const line = String(n.text || "").split("\n").find(l => l.trim());
   w._label = line ? line.trim().slice(0, 40) : L("Sticky");
   // a place of this desk's own making, not yet back from disk, stands

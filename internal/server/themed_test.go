@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http/httptest"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -80,5 +81,42 @@ func TestThemedSharedBlocksNight(t *testing.T) {
 	sort.Strings(lost)
 	for _, l := range lost {
 		t.Errorf("no night in internal/theme/night.go for %s", l)
+	}
+}
+
+// A sticky's frame is the desk's and its sheet is the Notes page's; the
+// desk writes the frame's colours by script, where the theme does not
+// read, so by night it says them itself (STICKY_NIGHT). They are the
+// theme's nights of the day's papers, or the frame and the sheet part.
+func TestStickyNightIsTheThemes(t *testing.T) {
+	page, err := uiFS.ReadFile("ui/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := func(name string) map[string]string {
+		m := regexp.MustCompile(`(?s)const ` + name + ` = \{(.*?)\};`).FindSubmatch(page)
+		if m == nil {
+			t.Fatalf("the desk has no %s", name)
+		}
+		out := map[string]string{}
+		for _, e := range regexp.MustCompile(`(\w+): \["(#[0-9a-f]{6})"`).FindAllSubmatch(m[1], -1) {
+			out[string(e[1])] = string(e[2])
+		}
+		return out
+	}
+	day, night := table("STICKY_TINTS"), table("STICKY_NIGHT")
+	if len(day) < 7 || len(night) != len(day) {
+		t.Fatalf("%d papers by day, %d by night", len(day), len(night))
+	}
+	hex := func(c string) string { // #fff as #ffffff
+		if len(c) == 4 {
+			return "#" + strings.Repeat(c[1:2], 2) + strings.Repeat(c[2:3], 2) + strings.Repeat(c[3:4], 2)
+		}
+		return c
+	}
+	for c, paper := range day {
+		if want := hex(theme.NightOf("b", paper)); night[c] != want {
+			t.Errorf("the %s sticky is %s by night, and its sheet in Notes is %s", c, night[c], want)
+		}
 	}
 }

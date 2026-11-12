@@ -370,7 +370,10 @@ function nodeIcon(id, grey) {
   if (!iconSet) return "";
   const ic = iconSet.get(id || "exe") || iconSet.get("exe");
   if (!ic) return "";
-  const key = ic.id + (grey ? "/grey" : "");
+  // a greyed icon is washed toward the face it stands on, which the
+  // night changes (docs/platinum.md, "Appearance")
+  const night = typeof exeDark === "function" && exeDark();
+  const key = ic.id + (grey ? "/grey" + (night ? "/night" : "") : "");
   if (iconCache.has(key)) return iconCache.get(key);
   const paths = {};
   ic.rows.forEach((row, y) => {
@@ -386,7 +389,7 @@ function nodeIcon(id, grey) {
   const colour = hex => {
     if (!grey) return hex;
     const [r, g, b] = rgb(hex), y = 0.299 * r + 0.587 * g + 0.114 * b;
-    const v = Math.round(y * 0.55 + 0xdd * 0.45).toString(16).padStart(2, "0");
+    const v = Math.round(night ? y * 0.3 + 0x4a * 0.7 : y * 0.55 + 0xdd * 0.45).toString(16).padStart(2, "0");
     return "#" + v + v + v;
   };
   const svg = `<svg width="16" height="16" viewBox="0 0 32 32" shape-rendering="crispEdges">` +
@@ -396,7 +399,7 @@ function nodeIcon(id, grey) {
 }
 const nodeOnline = n => n.self || n.online;
 function setNodeIcon(box, n) {
-  const want = n ? `${n.icon || ""}/${nodeOnline(n) ? 1 : 0}/${iconSet ? 1 : 0}` : "";
+  const want = n ? `${n.icon || ""}/${nodeOnline(n) ? 1 : 0}/${iconSet ? 1 : 0}/${typeof exeDark === "function" && exeDark() ? 1 : 0}` : "";
   if (box.dataset.ico === want) return;
   box.dataset.ico = want;
   box.innerHTML = n ? nodeIcon(n.icon, !nodeOnline(n)) : "";
@@ -407,6 +410,8 @@ function paintNodes() {
   setNodeIcon($("#node-ico"), n);
   for (const row of nodeMenu.children) setNodeIcon(row.querySelector(".dd-ico"), st.nodes.find(n => n.id === row.dataset.node));
 }
+// Appearance changed: a greyed icon is drawn again for the new face
+document.documentElement.addEventListener("exe-scheme", () => paintNodes());
 function fillNodeMenu() {
   const key = st.nodes.map(n => n.id + "\t" + n.name).join("\n");
   if (nodeMenu.dataset.names !== key) {

@@ -89,7 +89,10 @@ func Page(src []byte) []byte {
 	for k, v := range growDay {
 		t.Define(k, v)
 	}
-	head := []byte(`<meta name="color-scheme" content="light dark"><script>` + Script + `</script><style id="exe-scheme">` + "\n" + t.Vars() + growCSS + `</style>`)
+	for k, v := range inkDay {
+		t.Define(k, v)
+	}
+	head := []byte(`<meta name="color-scheme" content="light dark"><script>` + Script + `</script><style id="exe-scheme">` + "\n" + t.Vars() + growCSS + inkCSS + `</style>`)
 	at := headRE.FindIndex(page)
 	if at == nil {
 		at = htmlRE.FindIndex(page)
@@ -116,8 +119,8 @@ func Stylesheet(src []byte) []byte {
 	return []byte(t.Vars() + css)
 }
 
-// Version names the night: the table, the arithmetic, the grow box's
-// rule and the script. A
+// Version names the night: the table, the arithmetic, the rules every
+// page gets (the grow box's, a glyph's) and the script. A
 // page's ETag carries it, so a browser that kept a page asks again when
 // the night changes under the same source.
 var Version = func() string {
@@ -130,11 +133,11 @@ var Version = func() string {
 	for _, k := range keys {
 		h.Write([]byte(k + "=" + night[k] + "\n"))
 	}
-	for _, k := range []string{"000", "fff", "ccc", "ddd", "999", "666", "339", "c33"} {
+	for _, k := range []string{"#000", "#fff", "#ccc", "#ddd", "#bbb", "#999", "#666", "#339", "#c33", "#562c05", "#f4a4a4", "rgba(255,255,255,.9)"} {
 		for _, kd := range []string{"t", "b", "l", "s", "f"} {
-			h.Write([]byte(auto(kd, "#"+k)))
+			h.Write([]byte(auto(kd, k)))
 		}
 	}
-	h.Write([]byte(Script + growCSS + "learn-1"))
+	h.Write([]byte(Script + growCSS + inkCSS + "learn-1 context-1"))
 	return hex.EncodeToString(h.Sum(nil))[:10]
 }()

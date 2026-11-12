@@ -11,7 +11,9 @@ import (
 // table's, said as arithmetic: text and glyphs turn light, grounds turn
 // dark, a bevel's white edge turns to a mid grey and its shadow to near
 // black, and a colour with a hue keeps the hue — lightened as text,
-// dimmed as a pale ground, left alone as a button or a mark.
+// dimmed as a pale ground, left alone as a button or a mark. A word in
+// a light grey is a dim word and stays one; a line in a dark hue is
+// lifted as text is, and one in a pale tint stays the fainter of the two.
 func auto(kd, lit string) string {
 	r, g, b, a, ok := rgba(lit)
 	if !ok {
@@ -21,15 +23,20 @@ func auto(kd, lit string) string {
 	grey := s < 0.15
 	switch kd {
 	case "t":
-		if grey && l < 0.62 {
+		switch {
+		case grey && l < 0.62:
 			l = 0.90 - l*0.55
-		} else if !grey && l < 0.62 {
+		case grey && l < 0.82: // #aaa to #ccc: dim on a light ground, and dim on a dark one
+			l = 0.44
+		case !grey && l < 0.62:
 			l, s = 0.72+l*0.1, math.Min(s, 0.9)
 		}
 	case "b", "g":
 		switch {
 		case a < 0.999 && grey && l < 0.2: // a veil of black: deeper
 			a = math.Min(0.6, a*3)
+		case kd == "b" && a >= 0.6 && a < 0.999 && grey && l > 0.8: // all but white: a ground, seen through a little
+			l = 0.11
 		case a < 0.999 && grey && l > 0.8: // a wash of white: fainter
 			a = a / 4
 		case grey && l >= 0.5:
@@ -75,6 +82,10 @@ func auto(kd, lit string) string {
 			l = 0.11
 		case grey:
 			l = math.Max(0.2, math.Min(0.8, 1-l))
+		case lum(r, g, b) < 0.135: // a hue too dark to see on the night's frame (under 3:1): lifted and softened, as ink is
+			l, s = 0.6+l*0.15, s*0.6
+		case l > 0.66: // a pale tint: fainter than the full colour by day, and by night
+			l, s = 0.45, s*0.4
 		}
 	}
 	r, g, b = rgb(h, s, l)
@@ -82,6 +93,18 @@ func auto(kd, lit string) string {
 		return fmt.Sprintf("rgba(%d,%d,%d,%.2g)", r, g, b, a)
 	}
 	return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+}
+
+// lum is a colour's relative luminance, 0 for black to 1 for white.
+func lum(r, g, b uint8) float64 {
+	ch := func(v uint8) float64 {
+		c := float64(v) / 255
+		if c <= 0.03928 {
+			return c / 12.92
+		}
+		return math.Pow((c+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(r) + 0.7152*ch(g) + 0.0722*ch(b)
 }
 
 // hsl and rgb turn a colour to hue, saturation and lightness and back.

@@ -2423,7 +2423,7 @@ function findDialog() {
   const close = dialog([
     el("h2", {}, "Find"),
     el("div", { class: "row" }, el("label", {}, "Find posts containing"), input),
-    el("div", { style: "font-size:11px;color:#555" },
+    el("div", { class: "note" },
       "Every word must appear somewhere in the post. Replies count too."),
     el("div", { class: "btns" }, cancel, go)]);
   // Return presses Find and Escape presses Cancel wherever the focus is
@@ -4766,7 +4766,7 @@ function hubDialog(firstRun, onCancel, note) {
     el("h2", {}, "Connect to a Hub"),
     el("div", { class: "row" },
       el("label", {}, "Hub address"), input),
-    el("div", { style: "font-size:11px;color:#555" },
+    el("div", { class: "note" },
       "A hub is an exe-hub daemon your posts publish to. Ask its operator for the address."),
     err,
     el("div", { class: "btns" }, ...btns)]);
@@ -4956,7 +4956,7 @@ function qrSvg(text, minVersion, px = 4) {
       d += "M" + (c0 + 4) + " " + (r + 4) + "h" + (c - c0 + 1) + "v1h-" + (c - c0 + 1) + "z";
     }
   });
-  return `<svg viewBox="0 0 ${n} ${n}" width="${n * px}" height="${n * px}" role="img" aria-label="QR code"><path fill="#000" d="${d}"/></svg>`;
+  return `<svg viewBox="0 0 ${n} ${n}" width="${n * px}" height="${n * px}" role="img" aria-label="QR code"><rect width="${n}" height="${n}" fill="#fff"/><path fill="#000" d="${d}"/></svg>`;
 }
 // The QR panel takes the dialog's place and gives it back: back() puts the
 // panel it came from on the veil again, its fields as they were. The

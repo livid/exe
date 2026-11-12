@@ -220,7 +220,7 @@ function connect() {
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
   if (token) url.searchParams.set('token', token);
   const client = new RFB(display, url.href, {wsProtocols: ['binary']});
-  rfb = client; client.scaleViewport = true; client.resizeSession = false; client.background = '#333';
+  rfb = client; client.scaleViewport = true; client.resizeSession = false; client.background = 'transparent'; // #screen's own ground shows, by day and by night (mac.css)
   client.pointerTrim = trim;
   // three update requests in flight: exe's QEMU answers each, so frames keep coming while
   // the last one crosses the network (core/rfb.js framesInFlight)

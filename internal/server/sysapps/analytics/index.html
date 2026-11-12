@@ -223,12 +223,15 @@ button.ghost.on { background: #888; color: #fff;
    stretched over it with non-scaling 2px strokes, x labels under it */
 .chart { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 8px 12px 6px; }
 .chart .legend { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 12px; height: 18px; align-items: center; font-size: 11px; color: #555; white-space: nowrap; }
-.chart .legend i { display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: middle; background: #333399; }
-.chart .legend i.vi { background: #ff6600; } .chart .legend i.sp { background: #dd0808; } .chart .legend i.by { background: #562c05; }
-.chart .legend i.er { background: #f20884; } .chart .legend i.end { background: #bbb; }
+/* a swatch is a line of the chart itself, coloured by the rule that
+   colours the line it names: the two agree by day and by night */
+.chart .legend svg { position: static; display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: middle; overflow: hidden; }
+.chart .legend .end { stroke: #bbb; }
 .chart .ys { position: relative; height: 160px; margin-right: 6px; font-size: 11px; color: #555; }
 .chart .ys span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
-.chart .plot { position: relative; height: 160px; border-left: 1px solid var(--black); border-bottom: 1px solid var(--black); touch-action: pan-y; }
+/* the axes and the reading line are ink, as the labels are: an outline
+   is black by night and would be lost on the plot */
+.chart .plot { position: relative; height: 160px; color: var(--black); border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; touch-action: pan-y; }
 .chart .gl { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--g300); }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 .chart polyline { fill: none; stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
@@ -249,7 +252,7 @@ button.ghost.on { background: #888; color: #fff;
 .chart .none.err { font-size: 12px; color: var(--black); user-select: text; cursor: text; }
 /* the reading under the pointer: a 1px line on the bucket and the
    yellow tip Tides wears */
-.chart .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--black); pointer-events: none; }
+.chart .cur { position: absolute; top: 0; bottom: 0; width: 0; color: var(--black); border-left: 1px solid currentColor; pointer-events: none; }
 #tip { position: absolute; z-index: 4; pointer-events: none; background: #ffffcc;
   border: 1px solid var(--black); box-shadow: 1px 1px 0 rgba(0,0,0,.35);
   font-size: 10px; line-height: 1.3; padding: 2px 6px; white-space: nowrap; }
@@ -332,7 +335,7 @@ body.mobile #status { padding-right: 8px; }
     <div class="tile" id="t-errors"><div class="tl">Server errors</div><div class="tv">—</div><div class="td"></div></div>
   </div>
   <div class="chart">
-    <div class="legend" id="legend"><span><i></i>Requests</span><span><i class="vi"></i>Visits</span><span title="Challenged or blocked by Cloudflare"><i class="sp"></i>Stopped</span><span class="lf"><i class="end"></i>still counting</span></div>
+    <div class="legend" id="legend"><span><svg><polyline class="rq" points="0,1 12,1"/></svg>Requests</span><span><svg><polyline class="vi" points="0,1 12,1"/></svg>Visits</span><span title="Challenged or blocked by Cloudflare"><svg><polyline class="sp" points="0,1 12,1"/></svg>Stopped</span><span class="lf"><svg><polyline class="end" points="0,1 12,1"/></svg>still counting</span></div>
     <div class="ys" id="ys"></div>
     <div class="plot" id="plot">
       <div class="gl" style="top: 0"></div><div class="gl" style="top: 25%"></div><div class="gl" style="top: 50%"></div><div class="gl" style="top: 75%"></div>
@@ -729,16 +732,16 @@ function renderLegend(m) {
   if (lg.dataset.mode === want) return;
   lg.dataset.mode = want;
   const item = (cls, text, title) => {
-    const sp = document.createElement("span"), i = document.createElement("i");
-    if (cls) i.className = cls;
+    const sp = document.createElement("span");
     if (title) sp.title = title;
-    sp.append(i, text);
+    sp.innerHTML = `<svg><polyline class="${cls}" points="0,1 12,1"/></svg>`;
+    sp.append(text);
     return sp;
   };
   const pale = item("end", "still counting");
   pale.className = "lf";
   lg.replaceChildren(...(m ? [item(LINES[m.key], m.label)]
-    : [item("", "Requests"), item("vi", "Visits"), item("sp", "Stopped", "Challenged or blocked by Cloudflare")]), pale);
+    : [item("rq", "Requests"), item("vi", "Visits"), item("sp", "Stopped", "Challenged or blocked by Cloudflare")]), pale);
 }
 function renderChart() {
   const note = $("#plot-note"), ys = $("#ys"), xs = $("#xs"), m = chartMode();

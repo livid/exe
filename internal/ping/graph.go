@@ -137,6 +137,7 @@ type GraphOpts struct {
 	Start, End    int64   // or a span of its own: SmokePing's navigator
 	Width, Height int     // the whole picture, in CSS pixels
 	Zoom          float64 // device pixels to a CSS pixel
+	Dark          bool    // for a dark page: the ground is the page's, so the ink is light
 }
 
 // Plot is where the graph's plotting area sits in the picture, in CSS
@@ -320,6 +321,13 @@ func common(o GraphOpts) []string {
 		"--imgformat", "PNG", "--border", "0",
 		"--color", "BACK#ffffff00", "--color", "CANVAS#ffffff00",
 	}
+	if o.Dark {
+		// the picture has no ground of its own, so on a dark page (the
+		// desk's Appearance) rrdtool's black words and axes are lost:
+		// they are drawn in the night's ink, the grid a little fainter
+		args = append(args, "--color", "FONT#e2e2e2", "--color", "AXIS#9e9e9e", "--color", "FRAME#e2e2e2",
+			"--color", "ARROW#c96a6a", "--color", "GRID#8c8c8c66", "--color", "MGRID#d0606080")
+	}
 	if o.Start > 0 && o.End > o.Start {
 		return append(args, "--start", strconv.FormatInt(o.Start, 10), "--end", strconv.FormatInt(o.End, 10))
 	}
@@ -372,6 +380,12 @@ func detailArgs(path string, o GraphOpts, top float64, probe string, when time.T
 	rrd := defPath(path)
 	topS := num(top)
 	args := append(common(o), "--rigid", "--upper-limit", topS, "--lower-limit", "0", "--vertical-label", "Seconds")
+	// the median's line and the zero line are ink
+	ink := "#202020"
+	zero := "#000000"
+	if o.Dark {
+		ink, zero = "#e2e2e2", "#e2e2e2"
+	}
 	for i := 1; i <= Pings; i++ {
 		args = append(args, fmt.Sprintf("DEF:ping%d=%s:ping%d:AVERAGE", i, rrd, i))
 	}
@@ -385,6 +399,10 @@ func detailArgs(path string, o GraphOpts, top float64, probe string, when time.T
 	half := float64(Pings) / 2
 	for top, bot := Pings, 1; top > bot; top, bot = top-1, bot+1 {
 		c := int(190/half*(half-float64(bot))) + 50
+		if o.Dark {
+			// on a dark page the smoke thins to dark, and is lightest at the median
+			c = 0x3a + (221-c)*(0xc0-0x3a)/(221-50)
+		}
 		args = append(args,
 			fmt.Sprintf("CDEF:smoke%d=cp%d,UN,UNKN,cp%d,cp%d,-,IF", bot, bot, top, bot),
 			fmt.Sprintf("AREA:cp%d", bot),
@@ -413,7 +431,7 @@ func detailArgs(path string, o GraphOpts, top float64, probe string, when time.T
 			`GPRINT:median:LAST:%.1lf %ss now`,
 			`GPRINT:sdmed:%.1lf %ss sd`,
 			`GPRINT:mesd:AVERAGE:%.1lf %s am/s\l`,
-			"LINE1:median#202020",
+			"LINE1:median"+ink,
 			`GPRINT:ploss:AVERAGE:packet loss\: %.2lf %% avg`,
 			`GPRINT:ploss:MAX:%.2lf %% max`,
 			`GPRINT:ploss:MIN:%.2lf %% min`,
@@ -433,7 +451,7 @@ func detailArgs(path string, o GraphOpts, top float64, probe string, when time.T
 			legendLabel(""),
 			`GPRINT:sdmed:%5.1lf %ss sd `,
 			`GPRINT:mesd:AVERAGE:%5.1lf %s am/s\l`,
-			"LINE1:median#202020",
+			"LINE1:median"+ink,
 			legendLabel("packet loss:"),
 			`GPRINT:ploss:AVERAGE:%6.2lf %% avg`,
 			`GPRINT:ploss:MAX:%6.2lf %% max\l`,
@@ -460,7 +478,7 @@ func detailArgs(path string, o GraphOpts, top float64, probe string, when time.T
 		args = append(args, fmt.Sprintf("STACK:meH%d%s:%s", lc.upTo, lc.color, label))
 		last = lc.upTo
 	}
-	args = append(args, `COMMENT: \l`, "HRULE:0#000000")
+	args = append(args, `COMMENT: \l`, "HRULE:0"+zero)
 	date := "COMMENT:" + rrdText(stamp(when))
 	if narrow {
 		return append(args,
@@ -485,6 +503,11 @@ func legendLabel(s string) string { return "COMMENT:" + rrdText(fmt.Sprintf("%-1
 // as a line in a band of its standard deviation over the twenty pings.
 func overviewArgs(path string, o GraphOpts, desc string, when time.Time) []string {
 	rrd := defPath(path)
+	// SmokePing's dark blue is lost on a dark page: the same blue, lighter
+	blue := "#004586"
+	if o.Dark {
+		blue = "#7fb2ff"
+	}
 	args := append(common(o), "--vertical-label", "Seconds", "--alt-autoscale-max", "--alt-y-grid", "--rigid", "--lower-limit", "0",
 		"DEF:median1="+rrd+":median:AVERAGE",
 		"DEF:loss1="+rrd+":loss:AVERAGE",
@@ -514,8 +537,8 @@ func overviewArgs(path string, o GraphOpts, desc string, when time.Time) []strin
 		"CDEF:dmlow1=dm1,sdev1,2,/,-",
 		"CDEF:s2d1=sdev1",
 		"AREA:dmlow1",
-		"AREA:s2d1#00458630::STACK",
-		"LINE1:dm1#004586:med RTT",
+		"AREA:s2d1"+blue+"30::STACK",
+		"LINE1:dm1"+blue+":med RTT",
 		"VDEF:avmed1=median1,AVERAGE",
 		"VDEF:avsd1=sdev1,AVERAGE",
 		"CDEF:msr1=median1,POP,avmed1,avsd1,/",

@@ -183,6 +183,21 @@ const TOKENS = ["SOL", "PUMP", "MET", "SKR"];
 const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker" };
 const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6" };
 const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1" };
+// The chart is a canvas, and the daemon that gives the page its night
+// (docs/platinum.md, "Appearance") cannot read one: it has its colours
+// twice, and draw() takes the set the page is in. By night the grid and
+// the fill under a line are a little off the field's dark, the words and
+// the candles light, and a tag is ink turned over, as the theme does it.
+const DAY = { axis: "#777", grid: "#e4e4e4", rule: "#bbb", label: "#555", dash: "#aaa", cross: "#999",
+  up: "#1f7a3a", down: "#b01c1c", upVol: "rgba(31,122,58,.5)", downVol: "rgba(176,28,28,.5)",
+  bb: "41,98,255", bbBand: ".07", rsi: "#7e57c2", rsiBand: "rgba(126,87,194,.08)",
+  ring: "#000", halo: "#fff", box: "#fff", boxEdge: "#000", tag: "#262626", tagText: "#fff", under: UNDER };
+const NIGHT = { axis: "#9e9e9e", grid: "#2a2a2a", rule: "#4c4c4c", label: "#b4b4b4", dash: "#5a5a5a", cross: "#707070",
+  up: "#5fcf85", down: "#ff8a80", upVol: "rgba(95,207,133,.45)", downVol: "rgba(255,138,128,.45)",
+  bb: "130,160,255", bbBand: ".10", rsi: "#b39ddb", rsiBand: "rgba(179,157,219,.10)",
+  ring: "#e2e2e2", halo: "#1c1c1c", box: "#2b2b2b", boxEdge: "#e2e2e2", tag: "#e2e2e2", tagText: "#1c1c1c",
+  under: { SOL: "#332345", PUMP: "#1b3a2e", MET: "#432517", SKR: "#1b3835" } };
+let P = DAY;
 const coinIcon = (face, hi, lo, mark) => `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <path fill="${face}" d="M5 1h6v1H5zM3 2h10v1H3zM2 3h12v2H2zM1 5h14v6H1zM2 11h12v2H2zM3 13h10v1H3zM5 14h6v1H5z"/>
   <path fill="${hi}" d="M5 1h5v1H5zM3 2h2v1H3zM2 3h1v2H2zM1 5h1v4H1z"/>
@@ -383,6 +398,7 @@ const following = () => rightT === null;
 // red down and green up, its change beside it; the selected one wears a
 // black ring and its words.
 function draw() {
+  P = typeof exeDark === "function" && exeDark() ? NIGHT : DAY;
   const cv = $("#cv"), box = $("#field");
   const w = box.clientWidth, h = box.clientHeight;
   if (!w || !h) return;
@@ -436,9 +452,9 @@ function draw() {
   const hair = Math.max(1, px(1));
   const body = Math.max(1, cwD - Math.max(1, Math.round(cwD * 0.3)));
   g.lineWidth = hair;
-  g.font = small; g.fillStyle = "#777";
+  g.font = small; g.fillStyle = P.axis;
   // the price grid and axis
-  g.textBaseline = "middle"; g.textAlign = "left"; g.strokeStyle = "#e4e4e4";
+  g.textBaseline = "middle"; g.textAlign = "left"; g.strokeStyle = P.grid;
   for (let p = ymin; p <= ymax + pstep / 2; p += pstep) {
     const y = Math.round(Y(p)) + 0.5;
     if (y < y0 || y > y1) continue;
@@ -452,11 +468,11 @@ function draw() {
   for (const [t, text] of timeTicks(leftT, right, st, cwD, px(64))) {
     const x = Math.round(X(t)) + 0.5;
     if (x < x0 || x > x1) continue;
-    g.strokeStyle = "#e4e4e4"; g.beginPath(); g.moveTo(x, yTop); g.lineTo(x, yBot); g.stroke();
-    g.fillStyle = "#777"; g.fillText(text, x, yBot + px(5));
+    g.strokeStyle = P.grid; g.beginPath(); g.moveTo(x, yTop); g.lineTo(x, yBot); g.stroke();
+    g.fillStyle = P.axis; g.fillText(text, x, yBot + px(5));
   }
   // a line parts the panes
-  g.strokeStyle = "#bbb";
+  g.strokeStyle = P.rule;
   for (const y of [showVol || showRSI ? y1 : -1, showVol && showRSI ? v1 : -1]) {
     if (y < 0) continue;
     g.beginPath(); g.moveTo(x0, Math.round(y) + 0.5); g.lineTo(W, Math.round(y) + 0.5); g.stroke();
@@ -469,14 +485,14 @@ function draw() {
     g.moveTo(X(seen[0][0]), y1);
     for (const c of seen) g.lineTo(X(c[0]), Y(c[4]));
     g.lineTo(X(seen[seen.length - 1][0]), y1);
-    g.closePath(); g.fillStyle = UNDER[token]; g.fill();
+    g.closePath(); g.fillStyle = P.under[token]; g.fill();
     g.lineWidth = Math.max(1, Math.round(dpr)); g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = col;
     g.beginPath();
     seen.forEach((c, i) => i ? g.lineTo(X(c[0]), Y(c[4])) : g.moveTo(X(c[0]), Y(c[4])));
     g.stroke();
   } else {
     for (const c of seen) {
-      const up = c[4] >= c[1], col = up ? "#1f7a3a" : "#b01c1c";
+      const up = c[4] >= c[1], col = up ? P.up : P.down;
       const xc = Math.round(X(c[0]));
       const yo = Math.round(Y(c[1])), yc = Math.round(Y(c[4])), yh = Math.round(Y(c[2])), yl = Math.round(Y(c[3]));
       g.fillStyle = col;
@@ -487,17 +503,17 @@ function draw() {
   }
   // the Bollinger Bands over the price: a faint fill between the bands,
   // the bands and the basis in TradingView's blue
-  const BB_COL = "#2962ff";
+  const BB_COL = `rgb(${P.bb})`;
   if (showBB) {
     const pts = seen.map(c => [X(c[0]), series.bb.get(c[0])]).filter(p => p[1]);
     if (pts.length > 1) {
       g.beginPath();
       pts.forEach(([x, b], i) => i ? g.lineTo(x, Y(b[1])) : g.moveTo(x, Y(b[1])));
       for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0], Y(pts[i][1][2]));
-      g.closePath(); g.fillStyle = "rgba(41,98,255,.07)"; g.fill();
+      g.closePath(); g.fillStyle = `rgba(${P.bb},${P.bbBand})`; g.fill();
       g.lineJoin = "round"; g.lineCap = "round";
       for (const [k, width, alpha] of [[1, 1, .8], [2, 1, .8], [0, 1.4, 1]]) {
-        g.lineWidth = Math.max(1, Math.round(width * dpr)); g.strokeStyle = `rgba(41,98,255,${alpha})`;
+        g.lineWidth = Math.max(1, Math.round(width * dpr)); g.strokeStyle = `rgba(${P.bb},${alpha})`;
         g.beginPath();
         pts.forEach(([x, b], i) => i ? g.lineTo(x, Y(b[k])) : g.moveTo(x, Y(b[k])));
         g.stroke();
@@ -515,21 +531,21 @@ function draw() {
     for (const c of seen) {
       if (!(c[5] > 0)) continue;
       const bh = Math.max(hair, Math.round((c[5] / vmax) * (v1 - v0 - lg - px(2))));
-      g.fillStyle = c[4] >= c[1] ? "rgba(31,122,58,.5)" : "rgba(176,28,28,.5)";
+      g.fillStyle = c[4] >= c[1] ? P.upVol : P.downVol;
       g.fillRect(Math.round(X(c[0])) - Math.floor(body / 2), v1 - bh, body, bh);
     }
     g.restore();
-    g.font = small; g.fillStyle = "#777"; g.textAlign = "left"; g.textBaseline = "top";
+    g.font = small; g.fillStyle = P.axis; g.textAlign = "left"; g.textBaseline = "top";
     if (vmax > 0) g.fillText(vol(vmax), x1 + px(5), v0 + lg);
   }
   // RSI: the 30 and 70 lines with a faint band between, the line in
   // TradingView's purple, its scale 0 to 100
-  const RSI_COL = "#7e57c2";
+  const RSI_COL = P.rsi;
   const RY = v => r1 - px(2) - (v / 100) * (r1 - r0 - lg - px(4));
   if (showRSI) {
-    g.fillStyle = "rgba(126,87,194,.08)"; g.fillRect(x0, Math.round(RY(70)), x1 - x0, Math.round(RY(30)) - Math.round(RY(70)));
-    g.strokeStyle = "#aaa"; g.setLineDash([px(3), px(3)]); g.lineWidth = hair;
-    g.font = small; g.fillStyle = "#777"; g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillStyle = P.rsiBand; g.fillRect(x0, Math.round(RY(70)), x1 - x0, Math.round(RY(30)) - Math.round(RY(70)));
+    g.strokeStyle = P.dash; g.setLineDash([px(3), px(3)]); g.lineWidth = hair;
+    g.font = small; g.fillStyle = P.axis; g.textAlign = "left"; g.textBaseline = "middle";
     for (const v of [70, 30]) {
       const y = Math.round(RY(v)) + 0.5;
       g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
@@ -561,7 +577,7 @@ function draw() {
     const c = seenAt.get(tb);
     if (c) legendC = c;
     const x = Math.round(X(tb)) + 0.5, y = Math.round(hy) + 0.5;
-    g.strokeStyle = "#999"; g.setLineDash([px(3), px(3)]); g.lineWidth = hair;
+    g.strokeStyle = P.cross; g.setLineDash([px(3), px(3)]); g.lineWidth = hair;
     g.beginPath(); g.moveTo(x, yTop); g.lineTo(x, yBot); g.stroke();
     let figure = null;
     if (hy >= y0 && hy <= y1) figure = plain(ymin + (y1 - hy) / (y1 - y0) * (ymax - ymin), dec);
@@ -580,9 +596,9 @@ function draw() {
     const tb = Math.floor(m.ms / 1000 / st) * st, c = seenAt.get(tb);
     if (!c || tb < leftT || tb > right) continue;
     const price = m.price > 0 ? Math.min(c[2], Math.max(c[3], m.price)) : c[4];
-    const x = X(tb), y = Y(price), col = m.change < 0 ? "#b01c1c" : "#1f7a3a";
-    if (isSel(m)) { g.fillStyle = "#000"; g.beginPath(); g.arc(x, y, px(6), 0, 7); g.fill(); }
-    g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, px(5), 0, 7); g.fill();
+    const x = X(tb), y = Y(price), col = m.change < 0 ? P.down : P.up;
+    if (isSel(m)) { g.fillStyle = P.ring; g.beginPath(); g.arc(x, y, px(6), 0, 7); g.fill(); }
+    g.fillStyle = P.halo; g.beginPath(); g.arc(x, y, px(5), 0, 7); g.fill();
     g.fillStyle = col; g.beginPath(); g.arc(x, y, px(3.5), 0, 7); g.fill();
     dots.push({ m, x: x / dpr, y: y / dpr });
     const above = y - y0 > px(30);
@@ -597,24 +613,24 @@ function draw() {
   // the legends: the token, the timeframe, and the candle's open, high,
   // low and close in its colour; the candle's volume; its RSI
   if (legendC) {
-    const up = legendC[4] >= legendC[1], col = up ? "#1f7a3a" : "#b01c1c";
-    g.font = small; g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "#555";
+    const up = legendC[4] >= legendC[1], col = up ? P.up : P.down;
+    g.font = small; g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = P.label;
     const head = token + " · " + tf + "  ";
     g.fillText(head, x0 + px(6), px(5));
     g.fillStyle = col;
     g.fillText(`O ${plain(legendC[1], dec)}  H ${plain(legendC[2], dec)}  L ${plain(legendC[3], dec)}  C ${plain(legendC[4], dec)}`, x0 + px(6) + g.measureText(head).width, px(5));
     if (showBB) {
       const b = series.bb.get(legendC[0]), bh = `BB ${BB_N} ${BB_K}  `;
-      g.fillStyle = "#555"; g.fillText(bh, x0 + px(6), px(17));
+      g.fillStyle = P.label; g.fillText(bh, x0 + px(6), px(17));
       g.fillStyle = BB_COL; g.fillText(b ? `${plain(b[0], dec)}  ${plain(b[1], dec)}  ${plain(b[2], dec)}` : "—", x0 + px(6) + g.measureText(bh).width, px(17));
     }
     if (showVol) {
-      g.fillStyle = "#555"; g.fillText("Vol  ", x0 + px(6), v0 + px(3));
+      g.fillStyle = P.label; g.fillText("Vol  ", x0 + px(6), v0 + px(3));
       g.fillStyle = col; g.fillText(vol(legendC[5]), x0 + px(6) + g.measureText("Vol  ").width, v0 + px(3));
     }
     if (showRSI) {
       const v = series.rsi.get(legendC[0]);
-      g.fillStyle = "#555"; g.fillText("RSI 14  ", x0 + px(6), r0 + px(3));
+      g.fillStyle = P.label; g.fillText("RSI 14  ", x0 + px(6), r0 + px(3));
       g.fillStyle = RSI_COL; g.fillText(v === undefined ? "—" : v.toFixed(2), x0 + px(6) + g.measureText("RSI 14  ").width, r0 + px(3));
     }
   }
@@ -667,10 +683,10 @@ function label(g, x, y, text, o) {
   let bx = Math.round(x - bw / 2);
   bx = Math.max(o.l + px(2), Math.min(o.r - bw - px(2), bx));
   const by = Math.round(o.below ? y + px(3) : y - px(3) - bh);
-  g.fillStyle = "#fff"; g.fillRect(bx, by, bw, bh);
-  g.strokeStyle = "#000"; g.lineWidth = Math.max(1, px(1));
+  g.fillStyle = P.box; g.fillRect(bx, by, bw, bh);
+  g.strokeStyle = P.boxEdge; g.lineWidth = Math.max(1, px(1));
   g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  g.fillStyle = o.col || "#000"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillStyle = o.col || P.boxEdge; g.textAlign = "left"; g.textBaseline = "middle";
   g.fillText(text, bx + px(5), by + bh / 2);
 }
 // an axis tag: the pointer's price on the right axis, its time under the plot
@@ -680,8 +696,8 @@ function tag(g, x, y, text, o) {
   const tw = Math.ceil(g.measureText(text).width), bw = tw + px(6), bh = px(14);
   let bx = o.side === "right" ? Math.round(x) : Math.round(x - bw / 2), by = o.side === "right" ? Math.round(y - bh / 2) : Math.round(y);
   bx = Math.max(0, Math.min(o.w - bw, bx));
-  g.fillStyle = "#262626"; g.fillRect(bx, by, bw, bh);
-  g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillStyle = P.tag; g.fillRect(bx, by, bw, bh);
+  g.fillStyle = P.tagText; g.textAlign = "left"; g.textBaseline = "middle";
   g.fillText(text, bx + px(3), by + bh / 2);
 }
 const isSel = m => selAt > 0 && Math.abs(m.ms - selAt) < 90 * 1000;
@@ -878,6 +894,8 @@ field.addEventListener("wheel", ev => {
   draw(); status();
 }, { passive: false });
 new ResizeObserver(() => { draw(); status(); }).observe(field);
+// Appearance changed, here or on the reader's system: the canvas is drawn again
+document.documentElement.addEventListener("exe-scheme", () => draw());
 matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener("change", draw);
 
 // ---- desktop window plumbing (same bridge as the Analytics app) ----

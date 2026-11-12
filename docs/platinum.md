@@ -187,10 +187,22 @@ reader's system.
   edge of a bevel. The job is in the name because one Platinum grey does
   several, and each wants another night. The kinds: `t` text, `b` ground,
   `l` border or outline, `s` box-shadow, `f` a glyph's fill, `g` a
-  gradient's stop, `i` a picture drawn inside the sheet. A selector may add
-  where the colour stands: `-p` a button held down, `-etch` a menu's
-  etched line, `-grow` the grow box, `-well` the strip's scroll arrows,
-  `-glint` the white on gold.
+  gradient's stop, `i` a picture drawn inside the sheet. The name may end
+  with where the colour stands: `-p` a button held down or a glyph on a
+  chosen row, `-etch` an etched line, `-ink` white on a ground of ink,
+  `-float` a white box that casts a shadow, `-grow` the grow box, `-well`
+  the strip's scroll arrows, `-glint` the white on gold.
+- **Where a colour stands is read from the rule, not only the selector.**
+  A side border in `#999` with a white line beside it (the opposite
+  border, or `inset 0 1px 0 #fff`) is a groove: shadow over light by
+  night too, not two light lines. A white box with a shadow cast on the
+  page (`2px 2px 0 rgba(0,0,0,.35)`) is a menu of the page's own and is a
+  step lighter than the page it floats on (`#2b2b2b`). A ground of ink
+  (`background: var(--black)`, the chosen tool of a palette) turns light
+  by night, so the white written on it, in that rule or inside it
+  (`.tool.on svg { fill: #fff }`), turns dark. A white glyph on a chosen
+  or hovered row (`.sel`, `:hover`) stays white, for the highlight is
+  under it.
 - **The night of a colour** is `internal/theme/night.go`'s when the table
   has it. Every colour of the desk's own sheet and of the shared blocks
   must be there: `go test ./internal/theme ./internal/server` names one
@@ -198,7 +210,10 @@ reader's system.
   written with a new colour gets its night in the commit that writes it.
   An app's own colours need no line: a night is worked out from the colour
   and its job (`auto.go`): text turns light, a light ground dark, a
-  bevel's white a mid grey, and a hue is kept.
+  bevel's white a mid grey, and a hue is kept. A word in a light grey
+  (`#bbb`) is a dim word and stays one. A line or a glyph in a hue too
+  dark to see on the night's frame is lifted, and its pale tint stays the
+  fainter of the two (a chart's line and its unfinished tail).
 - **The night's palette** keeps the bevels, lit from the top left, on
   darker greys: a window `#3b3b3b`, a button, a strip and a dialog
   `#4a4a4a`, the white frame `#1c1c1c`, a menu and a tab's pane `#2b2b2b`,
@@ -207,12 +222,34 @@ reader's system.
   strip. The desktop's tile is the same picture at a third of its light.
 - **Pictures keep the day:** icons, photographs, the memory bars, a
   status lamp, a terminal. A picture drawn inside a sheet in the chrome's
-  greys (a tab's shape, a scroll box, an arrow) has a night of its own.
-- **A fill in the markup has no night until the sheet says it.** An inline
-  SVG's `fill="#555"` is said again in the sheet, the same colour, as the
-  Control Strip's scroll arrows are (`.cs-well [fill="#555"] { fill: #555; }`).
-  The grow box needs nothing from a page: every page gets its rule, which
-  knows the box by the path of its two black lines.
+  greys (a tab's shape, a scroll box, an arrow) has a night of its own; in
+  the open tab's shape (`.tab.active`) the white face is the page it opens
+  onto and takes the white ground's night. A PNG that tiles a ground (the
+  desktop's pattern, the Notes corkboard) is dimmed to a third of its
+  light; one shown once (`no-repeat`) is a picture.
+- **A glyph in ink follows the text, wherever it is written.** Every page
+  gets a rule for it, as for the grow box: an inline SVG whose every fill
+  and stroke is ink (`#262626`, `#000`, `black`) is a glyph and turns
+  light by night, in the markup or built by a script. A second colour
+  makes it a picture, which keeps the day. The rule weighs nothing
+  (`:where`), so a page's own rule wins.
+- **Any other fill in the markup has no night until the sheet says it.**
+  An inline SVG's `fill="#555"` is said again in the sheet, the same
+  colour, as the Control Strip's scroll arrows are
+  (`.cs-well [fill="#555"] { fill: #555; }`). So is a picture's outline
+  that would be lost on a dark row (Weather's icons:
+  `.icon [fill="#000000"] { fill: #000000; }`), or both colours of a dial
+  (World Clock). The grow box needs nothing from a page: every page gets
+  its rule, which knows the box by the path of its two black lines.
+- **A line that must be seen is ink, not an outline.** Outlines are black
+  by night, and black is lost on the white frame's night (`#1c1c1c`). A
+  chart's axis, a marquee, a box that stands on a list: `color:
+  var(--black); border: 1px solid currentColor`. The line is then the
+  text's colour, by day and by night.
+- **A colour that keeps the day is said through a variable of the rule's
+  own.** Ink on paper that stays white (Paint's text field over the
+  painting) is `--ink: #262626; color: var(--ink)`: only a variable on
+  the root is read as a colour. A QR code carries its own white square.
 - **A page's own colour on its root is read too.** `--red: #7a1010` on
   `:root`, used as `color: var(--red)`, gets the night of that red as
   text, the way `var(--g400)` gets the night of `#ccc`. A variable that
@@ -222,8 +259,13 @@ reader's system.
   (`el.style.color = "#666"`, a string of CSS, a canvas) writes the day.
   Give the element a class and the colour a rule; or write the variable
   (`var(--t-666)`, which stands once any rule of the page uses it); or,
-  for a canvas, ask `exeDark()` and redraw when the root hears
-  `exe-scheme`.
+  for a canvas, keep the colours twice, a day set and a night set from
+  the palette above, take the one `exeDark()` names and draw again when
+  the root hears `exe-scheme` (Solana's and Tides' charts, City's whole
+  window, the desk's Stickies). A picture the daemon draws is asked for
+  in the page's scheme (Ping's graphs, `dark=1`). A frame with no page in
+  it is given `<meta name="color-scheme" content="light dark">` as its
+  document, or the browser paints it white.
 - **A page with a night of its own** is left as written: one that says
   `prefers-color-scheme` or `color-scheme`, or carries
   `data-exe-scheme="own"` on its root.

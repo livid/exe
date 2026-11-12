@@ -115,6 +115,7 @@ func (s *Server) handlePingGraph(w http.ResponseWriter, r *http.Request) {
 		End:      num("end"),
 		Width:    int(num("width")),
 		Height:   int(num("height")),
+		Dark:     q.Get("dark") == "1",
 	}
 	o.Zoom, _ = strconv.ParseFloat(q.Get("zoom"), 64)
 	if o.Start > 0 || o.End > 0 {

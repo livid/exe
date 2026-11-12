@@ -258,3 +258,107 @@ func TestPictureNames(t *testing.T) {
 		t.Errorf("picture names: %q %q", key(a), key(b))
 	}
 }
+
+// What a colour is for is not always in its own declaration: the rule's
+// other lines, the sheet's other rules and the selector say it.
+func TestContext(t *testing.T) {
+	sheet := `
+.g1 { border-top: 1px solid #999; box-shadow: inset 0 1px 0 #fff; }
+.g2 { border-top: 1px solid #808080; border-bottom: 1px solid #fff; }
+.box { border-top: 1px solid #808080; border-left: 1px solid #808080; border-bottom: 1px solid #fff; border-right: 1px solid #fff; }
+.field { background: #fff; border: 1px solid #262626; box-shadow: inset 1px 1px 0 #999, 1px 1px 0 #fff; }
+.drop { background: #fff; border: 1px solid #262626; box-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+.tool.on { background: #262626; }
+.tool.on svg { fill: #fff; }
+.tool svg { fill: #fff; }
+.cell.on { background: #262626; color: #fff; }
+.only { color: #fff; }
+.row.sel .dot { fill: #fff; }
+.go .open .w { fill: #fff; }
+.cork { background: #cc9966 url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='); }
+.ico { background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==') no-repeat; }
+.tab.active { border-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 9L3 0h6l3 9Z' fill='%23fff'/><path d='M1 9L3 1' fill='none' stroke='%23fff'/><path d='M9 1l2 8' fill='none' stroke='%23bbbbbb'/></svg>") 8 fill; }
+.dim { color: #bbb; }
+.line { stroke: #562c05; }
+.tail { stroke: #f4a4a4; }
+.lamp { fill: #1f9e33; }
+.veil { background: rgba(255,255,255,.9); }
+.said { margin: 0;
+  /* a comment may say more: a colon, even */
+  background: #fff; }
+`
+	s := New()
+	out := s.CSS(sheet)
+	rule := func(sel string) string {
+		i := strings.Index(out, "\n"+sel+" {")
+		if i < 0 {
+			t.Fatalf("no rule %s", sel)
+		}
+		return out[i+1 : i+strings.Index(out[i:], "}")]
+	}
+	for _, c := range []struct{ sel, has, why string }{
+		{".g1", "var(--l-999-etch)", "a line of shadow over an inset line of white is a groove"},
+		{".g2", "var(--l-808080-etch)", "and so is one over a white border"},
+		{".g2", "var(--l-fff-etch)", "whose white is the groove's"},
+		{".box", "var(--l-808080);", "a box sunk on all four sides is no groove"},
+		{".field", "var(--b-fff);", "a field's lit edge is not a shadow cast: the field does not float"},
+		{".drop", "var(--b-fff-float)", "a white box with a shadow cast floats"},
+		{".tool.on svg", "var(--f-fff-ink)", "a white glyph on a ground of ink turns with it"},
+		{".tool svg", "var(--f-fff)", "and one on no such ground does not"},
+		{".cell.on", "var(--t-fff-ink)", "white words in the rule that lays the ink turn too"},
+		{".only", "var(--t-fff)", ".only is not .on"},
+		{".row.sel .dot", "var(--f-fff-p)", "a white glyph on a chosen row stays white"},
+		{".go .open .w", "var(--f-fff);", "a button called open is not a chosen row"},
+		{".said", "background: var(--b-fff);", "a colon in a comment is not the declaration's"},
+	} {
+		if !strings.Contains(rule(c.sel), c.has) {
+			t.Errorf("%s: want %s (%s) in %q", c.sel, c.has, c.why, rule(c.sel))
+		}
+	}
+	night := func(key string) string {
+		if _, ok := s.Day(key); !ok {
+			t.Fatalf("no variable --%s", key)
+		}
+		return s.Night(key)
+	}
+	for key, want := range map[string]string{"l-999-etch": "#262626", "l-808080-etch": "#262626", "b-fff-float": "#2b2b2b",
+		"f-fff-ink": "#1c1c1c", "t-fff-ink": "#1c1c1c", "f-fff-p": "#fff", "t-bbb": "#707070", "f-1f9e33": "#1f9e33",
+		"b-rgba-255-255-255-90": "rgba(28,28,28,0.9)"} {
+		if got := night(key); got != want {
+			t.Errorf("--%s is %s by night, want %s", key, got, want)
+		}
+	}
+	// a dark hue drawn as a line is lifted, and its pale tint is the fainter of the two by night as by day
+	lr, lg, lb, _, _ := rgba(night("f-562c05"))
+	tr, tg, tb, _, _ := rgba(night("f-f4a4a4"))
+	if lum(lr, lg, lb) < 0.3 || lum(tr, tg, tb) > 0.2 {
+		t.Errorf("a brown line is %s by night and a pale tail %s: the line must be the lighter", night("f-562c05"), night("f-f4a4a4"))
+	}
+	// pictures: a tiled PNG dims and one shown once does not; the open tab's face is the page's ground
+	var tile, face string
+	for _, k := range s.Keys() {
+		if !strings.HasPrefix(k, "i-") {
+			continue
+		}
+		d, _ := s.Day(k)
+		switch {
+		case strings.Contains(d, "image/png"):
+			tile = s.Night(k)
+		case strings.Contains(d, "svg"):
+			face = s.Night(k)
+		}
+	}
+	if tile == "" || strings.Contains(rule(".ico"), "var(--i-") {
+		t.Errorf("the cork's tile has a night (%v) and the icon shown once has none: %q", tile != "", rule(".ico"))
+	}
+	if !strings.Contains(face, "fill='%231c1c1c'") || !strings.Contains(face, "stroke='%236c6c6c'") || !strings.Contains(face, "stroke='%231a1a1a'") {
+		t.Errorf("the open tab: its face is the page's night, its lit line the bevel's, #bbbbbb as #bbb: %s", face)
+	}
+	// the rule every page gets for a glyph in ink
+	page := string(Page([]byte(`<html><head><style>p { color: #000; }</style></head><body><svg><path fill="#262626"/></svg></body></html>`)))
+	for _, want := range []string{`:where([fill="#262626"])`, `fill: var(--f-262626)`, `--f-262626: #262626;`, `--f-262626: #e2e2e2;`, `--f-000: #e2e2e2;`, `stroke: var(--f-000)`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("a page's head lacks %s", want)
+		}
+	}
+}

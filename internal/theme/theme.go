@@ -76,10 +76,20 @@ var (
 	numRE      = regexp.MustCompile(`[\d.]+%?`)
 	heldRE     = regexp.MustCompile(`:active|\[aria-(pressed|current|expanded)=true\]|\.on\b|\.down\b`)
 	etchRE     = regexp.MustCompile(`(\.sep|-sep)\b`)
-	goldRE     = regexp.MustCompile(`\.(bell|spark|sgl)\b`)
-	svgHexRE   = regexp.MustCompile(`%23([0-9a-fA-F]{3,6})\b`)
-	svgInkRE   = regexp.MustCompile(`fill=(["'])black(["'])`)
-	pngRE      = regexp.MustCompile(`^url\(["']?(data:image/png;base64,([A-Za-z0-9+/=]+))["']?\)$`)
+	// a row that is chosen or under the pointer: it wears the highlight
+	chosenRE = regexp.MustCompile(`:hover|:checked|\.(sel|selected|hot|current)\b|\.menu\b[^,]*\.open\b`)
+	// the open tab of a row of tabs
+	tabRE  = regexp.MustCompile(`\.tab\b[^,]*\.(active|on|open|sel|current)\b|\.tab\b[^,]*\[aria-selected=.?true.?\]`)
+	faceRE = regexp.MustCompile(`(?i)fill=(["'])%23(?:fff|ffffff)(["'])`)
+	// one plain rule of a sheet, and the ground it sets
+	plainRuleRE = regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`)
+	groundRE    = regexp.MustCompile(`(?i)(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)`)
+	commentRE   = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	insetLineRE = regexp.MustCompile(`^(?:inset\s+)?(?:0|-?1px)\s+(?:0|-?1px)\s+0(?:\s+0)?\s+\S+(?:\s+inset)?$`)
+	goldRE      = regexp.MustCompile(`\.(bell|spark|sgl)\b`)
+	svgHexRE    = regexp.MustCompile(`%23([0-9a-fA-F]{3,6})\b`)
+	svgInkRE    = regexp.MustCompile(`fill=(["'])black(["'])`)
+	pngRE       = regexp.MustCompile(`^url\(["']?(data:image/png;base64,([A-Za-z0-9+/=]+))["']?\)$`)
 	// pictures that keep the day whatever the scheme: Software Update's
 	// barber pole is a colour of its own, not a grey of the chrome
 	keepPictureRE = regexp.MustCompile(`#su-bar\b`)
@@ -102,6 +112,16 @@ type Sheet struct {
 	Strange []string          // a colour in a property no kind is known for
 	// Skip names a variable the page's scripts may set: it is not read as a colour
 	Skip func(name string) bool
+	inks []string // the selectors whose ground is ink (#262626): what is white on them turns dark
+	rule ruleCtx  // what the rule being read says besides the colour at hand
+}
+
+// ruleCtx is what a rule's other declarations say about the box a colour
+// is in: one colour does another job in a groove than round a field.
+type ruleCtx struct {
+	groove bool // a line of shadow with a line of white beside it: engraved, not an edge
+	float  bool // a white box that casts a shadow: it stands over the page, as a menu does
+	tile   bool // a PNG laid over the whole box, again and again: a ground, as the desktop's pattern is
 }
 
 // New is an empty Sheet.
@@ -138,6 +158,16 @@ func (t *Sheet) Learn(css string) {
 			}
 		}
 	}
+}
+
+// NightOf is the night of one colour in one job (a kind: "b" a ground,
+// "t" text, and so on), for code that paints by script what a sheet
+// would say, and for the test that holds the two together.
+func NightOf(kd, lit string) string {
+	t := New()
+	key := kd + "-" + name(lit)
+	t.day[key] = lit
+	return t.Night(key)
 }
 
 // Define makes a variable stand whether or not a rule uses it: for a
@@ -243,9 +273,11 @@ func kind(prop string) string {
 	return ""
 }
 
-// where is what a rule's selector says about where its colour stands,
-// as the end of the variable's name; "" for nowhere particular.
-func where(sel, kd, nm, value string) string {
+// where is what a rule says about where its colour stands, as the end
+// of the variable's name; "" for nowhere particular. Most of it is the
+// selector's word; a groove and a box that floats are known by the
+// rule's other declarations (ruleCtx).
+func (t *Sheet) where(sel, kd, nm, value string) string {
 	s := strings.TrimSpace(sel)
 	// the glint on gold stays white
 	if kd == "f" && nm == "fff" && goldRE.MatchString(s) && !strings.Contains(s, "aria-pressed") {
@@ -259,9 +291,26 @@ func where(sel, kd, nm, value string) string {
 	if kd == "f" && strings.Contains(s, ".cs-well") {
 		return "well"
 	}
-	// a menu's etched line: shadow over light
-	if kd == "l" && etchRE.MatchString(s) && (nm == "999" || nm == "fff") {
+	// white on a ground of ink (the chosen tool of a palette): the ink
+	// turns light by night, so what is written on it turns dark
+	if (kd == "t" || kd == "f") && nm == "fff" && t.onInk(s) {
+		return "ink"
+	}
+	// a white glyph on a chosen row stays white: the highlight is under it
+	if kd == "f" && nm == "fff" && chosenRE.MatchString(s) {
+		return "p"
+	}
+	// an etched line, a menu's or a groove's: shadow over light
+	if kd == "l" && (nm == "999" || nm == "fff") && (etchRE.MatchString(s) || t.rule.groove) {
 		return "etch"
+	}
+	if kd == "l" && (nm == "888" || nm == "808080") && t.rule.groove {
+		return "etch"
+	}
+	// a white box over the page, a menu of the page's own: a step lighter
+	// than the page by night, where its black edge and its shadow are lost
+	if kd == "b" && nm == "fff" && t.rule.float {
+		return "float"
 	}
 	// a button held down, a segment chosen: its bevel is lit from below
 	held := heldRE.MatchString(s) && !strings.Contains(s, ":disabled:active")
@@ -271,10 +320,146 @@ func where(sel, kd, nm, value string) string {
 	return ""
 }
 
+// onInk reports a selector that is, or stands inside, one whose ground
+// is ink.
+func (t *Sheet) onInk(sel string) bool {
+	for _, part := range strings.Split(sel, ",") {
+		p := strings.Join(strings.Fields(part), " ")
+		for _, k := range t.inks {
+			if p == k || (strings.HasPrefix(p, k) && !isNameByte(p[len(k)])) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// grounds reads which selectors of a sheet lay a ground of ink.
+func (t *Sheet) grounds(css string) {
+	for _, m := range plainRuleRE.FindAllStringSubmatch(commentRE.ReplaceAllString(css, ""), -1) {
+		g := groundRE.FindStringSubmatch(m[2])
+		if g == nil {
+			continue
+		}
+		ink := false
+		for _, tok := range colourRE.FindAllString(g[1], -1) {
+			lit := tok
+			if v := varRefRE.FindStringSubmatch(tok); v != nil {
+				lit = t.root[v[1]]
+			}
+			if _, _, _, _, ok := rgba(lit); ok && name(lit) == "262626" {
+				ink = true
+			}
+		}
+		if !ink {
+			continue
+		}
+		for _, part := range strings.Split(m[1], ",") {
+			if p := strings.Join(strings.Fields(part), " "); p != "" && !strings.HasPrefix(p, "@") {
+				t.inks = append(t.inks, p)
+			}
+		}
+	}
+}
+
+// context reads a rule's declarations for what they say together.
+func (t *Sheet) context(body []string) ruleCtx {
+	var c ruleCtx
+	sides, dark, light, full, insetWhite, white, drop := 0, "", "", false, false, false, false
+	png, once := false, false
+	is := func(v string, names ...string) bool {
+		for _, tok := range colourRE.FindAllString(v, -1) {
+			lit := tok
+			if m := varRefRE.FindStringSubmatch(tok); m != nil {
+				lit = t.root[m[1]]
+			}
+			if _, _, _, _, ok := rgba(lit); !ok {
+				continue
+			}
+			for _, n := range names {
+				if name(lit) == n {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	for _, d := range body {
+		d = commentRE.ReplaceAllString(d, "")
+		k := strings.IndexByte(d, ':')
+		if k < 0 {
+			continue
+		}
+		prop, v := strings.ToLower(strings.TrimSpace(d[:k])), strings.TrimSpace(d[k+1:])
+		if strings.HasPrefix(prop, "background") {
+			png = png || strings.Contains(v, "data:image/png")
+			once = once || strings.Contains(v, "no-repeat")
+		}
+		switch prop {
+		case "border-top", "border-bottom", "border-left", "border-right":
+			sides++
+			if is(v, "999", "888", "808080") {
+				dark = prop
+			} else if is(v, "fff") {
+				light = prop
+			}
+		case "border":
+			full = full || t.hasColour(v)
+		case "background", "background-color":
+			white = white || (!strings.Contains(v, "gradient(") && !strings.Contains(v, "url(") && is(v, "fff"))
+		case "box-shadow":
+			for _, part := range splitTop(v) {
+				part = strings.TrimSpace(part)
+				if strings.Contains(part, "inset") {
+					insetWhite = insetWhite || (insetLineRE.MatchString(part) && is(part, "fff"))
+					continue
+				}
+				// a shadow cast on the page: dark, and off to one side
+				tok := colourRE.FindString(part)
+				lit := tok
+				if m := varRefRE.FindStringSubmatch(tok); m != nil {
+					lit = t.root[m[1]]
+				}
+				r, g, b, _, ok := rgba(lit)
+				n := numRE.FindAllString(colourRE.ReplaceAllString(part, ""), -1)
+				if ok && int(r)+int(g)+int(b) < 300 && len(n) >= 2 && (n[0] != "0" || n[1] != "0") {
+					drop = true
+				}
+			}
+		}
+	}
+	opposite := map[string]string{"border-top": "border-bottom", "border-bottom": "border-top", "border-left": "border-right", "border-right": "border-left"}
+	c.groove = !full && dark != "" && sides <= 2 && (insetWhite || (light != "" && opposite[dark] == light))
+	c.float = white && drop
+	c.tile = png && !once
+	return c
+}
+
+// splitTop splits a value at its commas, outside brackets.
+func splitTop(v string) []string {
+	var out []string
+	depth, last := 0, 0
+	for i := 0; i < len(v); i++ {
+		switch v[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case ',':
+			if depth == 0 {
+				out = append(out, v[last:i])
+				last = i + 1
+			}
+		}
+	}
+	return append(out, v[last:])
+}
+
 // CSS is one stylesheet with a variable where each colour stood.
 func (t *Sheet) CSS(src string) string {
 	var out strings.Builder
 	t.Learn(src)
+	t.grounds(src)
 	i, n := 0, len(src)
 	// scan reads to one of stop, outside strings, comments and brackets
 	scan := func(stop string) string {
@@ -333,7 +518,7 @@ func (t *Sheet) colour(tok, kd, sel, prop, value string) string {
 	}
 	nm := name(lit)
 	key := kd + "-" + nm
-	if w := where(sel, kd, nm, value); w != "" {
+	if w := t.where(sel, kd, nm, value); w != "" {
 		key += "-" + w
 	}
 	if _, ok := night[key]; !ok {
@@ -349,21 +534,34 @@ func (t *Sheet) colour(tok, kd, sel, prop, value string) string {
 }
 
 // picture is a picture drawn inside the sheet, as a variable of its own
-// when it has a night: an SVG in greys or in black, or the desktop's
-// tile; "" when the picture is the same by day and by night.
+// when it has a night: an SVG in greys or in black, or a pattern that
+// tiles a ground (the desktop's, a corkboard's); "" when the picture is
+// the same by day and by night.
 func (t *Sheet) picture(u, sel string) string {
 	nightOf := ""
 	switch {
 	case keepPictureRE.MatchString(sel):
 	case strings.Contains(u, "data:image/svg+xml") && (svgInkRE.MatchString(u) || svgHexRE.MatchString(u)):
 		nightOf = svgInkRE.ReplaceAllString(u, "fill=${1}%23"+strings.TrimPrefix(night["t-262626"], "#")+"${2}")
+		// the open tab's white face is the page it opens onto, not a
+		// bevel's lit line: it takes the white ground's night
+		if tabRE.MatchString(sel) {
+			nightOf = faceRE.ReplaceAllString(nightOf, "fill=${1}%23"+strings.TrimPrefix(night["b-fff"], "#")+"${2}")
+		}
 		nightOf = svgHexRE.ReplaceAllStringFunc(nightOf, func(m string) string {
-			if v, ok := svgNight[strings.ToLower(m[3:])]; ok {
+			h := strings.ToLower(m[3:])
+			if v, ok := svgNight[h]; ok {
 				return "%23" + v
+			}
+			// #bbbbbb is #bbb
+			if len(h) == 6 && h[0] == h[1] && h[2] == h[3] && h[4] == h[5] {
+				if v, ok := svgNight[string([]byte{h[0], h[2], h[4]})]; ok {
+					return "%23" + v
+				}
 			}
 			return m
 		})
-	case strings.HasPrefix(strings.TrimSpace(sel), "body") && pngRE.MatchString(u):
+	case (strings.HasPrefix(strings.TrimSpace(sel), "body") || t.rule.tile) && pngRE.MatchString(u):
 		if d := dim(pngRE.FindStringSubmatch(u)[2]); d != "" {
 			nightOf = "url(data:image/png;base64," + d + ")"
 		}
@@ -380,7 +578,7 @@ func (t *Sheet) picture(u, sel string) string {
 	return key
 }
 
-// dim is the desktop's tile by night: the same picture at a third of
+// dim is a ground's pattern by night: the same picture at a third of
 // its light, a little bluer.
 func dim(b64 string) string {
 	raw, err := base64.StdEncoding.DecodeString(b64)
@@ -409,15 +607,26 @@ func dim(b64 string) string {
 // Decl is one "property: value" with a variable where each colour
 // stood; sel is the rule's selector, or "" for a style attribute.
 func (t *Sheet) Decl(text, sel string) string {
-	c := strings.IndexByte(text, ':')
+	// a comment before the property is not its name, and a colon in the
+	// comment is not the declaration's
+	at := 0
+	for {
+		rest := strings.TrimLeft(text[at:], " \t\r\n")
+		if !strings.HasPrefix(rest, "/*") {
+			break
+		}
+		e := strings.Index(rest, "*/")
+		if e < 0 {
+			return text
+		}
+		at = len(text) - len(rest) + e + 2
+	}
+	c := strings.IndexByte(text[at:], ':')
 	if c < 0 {
 		return text
 	}
-	prop := strings.ToLower(strings.TrimSpace(text[:c]))
-	// a comment before the property is not its name
-	if k := strings.LastIndex(prop, "*/"); k >= 0 {
-		prop = strings.TrimSpace(prop[k+2:])
-	}
+	c += at
+	prop := strings.ToLower(strings.TrimSpace(text[at:c]))
 	if strings.HasPrefix(prop, "--") {
 		return text
 	}
@@ -549,22 +758,38 @@ func rules(t *Sheet, src string, i *int, n int, scan func(string) string, out *s
 		out.WriteString(pre + "{")
 		// :root holds the page's own variables, which rules read by name
 		skip := head == ":root"
+		// the rule's declarations are read first, all of them: what one
+		// colour is for may be said by the declaration beside it
+		var body []string
+		var ends []byte
+		eof := false
 		for {
-			d := scan(";}")
+			body = append(body, scan(";}"))
+			if *i >= n {
+				eof = true
+				break
+			}
+			e := src[*i]
+			*i++
+			ends = append(ends, e)
+			if e == '}' {
+				break
+			}
+		}
+		t.rule = t.context(body)
+		for k, d := range body {
 			if skip {
 				out.WriteString(d)
 			} else {
 				out.WriteString(t.Decl(d, head))
 			}
-			if *i >= n {
-				return
+			if k < len(ends) {
+				out.WriteByte(ends[k])
 			}
-			e := src[*i]
-			*i++
-			out.WriteByte(e)
-			if e == '}' {
-				break
-			}
+		}
+		t.rule = ruleCtx{}
+		if eof {
+			return
 		}
 	}
 }
@@ -598,6 +823,44 @@ const growCSS = `svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#ccc"] 
 	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#fff"] { fill: var(--f-fff-grow); } ` +
 	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#777"] { fill: var(--f-777-grow); } ` +
 	`svg:has(> path[d^="M0 0h15v1H0zM0 1h1v14H0z"]) > [fill="#aaa"] { fill: var(--f-aaa-grow); }` + "\n"
+
+// inkCSS gives a glyph drawn in ink its night wherever it is written
+// in the markup or built by a script: an inline SVG whose every fill and
+// stroke is ink (#262626 or black) is a glyph, not a picture, and
+// follows the text. A picture has a second colour and keeps the day. The
+// rules weigh nothing (:where), so any rule of the page's own wins, and
+// they only say again the colour the attribute said: the day is the
+// same.
+var inkDay = map[string]string{"f-262626": "#262626", "f-000": "#000"}
+
+var inkCSS = func() string {
+	inks := []string{"#262626", "#000", "#000000", "black"}
+	not := func(attr string) string {
+		var b strings.Builder
+		b.WriteString("[" + attr + "]:not(")
+		for _, c := range append(inks, "none", "currentColor") {
+			b.WriteString("[" + attr + `="` + c + `"],`)
+		}
+		return strings.TrimSuffix(b.String(), ",") + ")"
+	}
+	glyph := "svg:not(:has(" + not("fill") + "," + not("stroke") + "))"
+	var b strings.Builder
+	for _, attr := range []string{"fill", "stroke"} {
+		for i, key := range []string{"f-262626", "f-000"} {
+			set := inks[:1]
+			if i == 1 {
+				set = inks[1:]
+			}
+			var in, self []string
+			for _, c := range set {
+				in = append(in, "["+attr+`="`+c+`"]`)
+				self = append(self, glyph+"["+attr+`="`+c+`"]`)
+			}
+			b.WriteString(":where(" + glyph + ") :where(" + strings.Join(in, ",") + "), :where(" + strings.Join(self, ",") + ") { " + attr + ": var(--" + key + "); } ")
+		}
+	}
+	return strings.TrimSpace(b.String()) + "\n"
+}()
 
 // Keys is the sheet's variables, sorted.
 func (t *Sheet) Keys() []string {
