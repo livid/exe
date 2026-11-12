@@ -190,8 +190,9 @@ reader's system.
   gradient's stop, `i` a picture drawn inside the sheet. The name may end
   with where the colour stands: `-p` a button held down or a glyph on a
   chosen row, `-etch` an etched line, `-ink` white on a ground of ink,
-  `-float` a white box that casts a shadow, `-grow` the grow box, `-well`
-  the strip's scroll arrows, `-glint` the white on gold.
+  `-float` a white box that casts a shadow, `-box` a scroll box, `-grow`
+  the grow box, `-well` the strip's scroll arrows, `-glint` the white on
+  gold.
 - **Where a colour stands is read from the rule, not only the selector.**
   A side border in `#999` with a white line beside it (the opposite
   border, or `inset 0 1px 0 #fff`) is a groove: shadow over light by
@@ -220,6 +221,19 @@ reader's system.
   text `#e2e2e2`, a link `#a9a9ff`, a bevel's lit edge `#6c6c6c`, outlines
   black, the highlight `#3d3dad`. A button held down is darker than its
   strip. The desktop's tile is the same picture at a third of its light.
+- **A scroll box is graphite by night.** By day it is Platinum's lavender
+  ramp, `#eee #ccf #99f #66c #339 #006`: the ridge's tip, the lit edge, the
+  body, the dark edge, the ridge's shadow, and one step down for a box that
+  is dragged. By night the same six steps are `#9a9a9a #7a7a7a #5c5c5c
+  #3c3c3c #1c1c1c #0c0c0c` (`boxNight` in `night.go`): no colour, the box
+  told from its track by its bevel and its ridges. Livid's pick of five
+  (hub 699ce8ab; the mockup's kit is `~/tools/exe-scrollbar-night`): the
+  body had kept the day's `#9999ff` and was the brightest thing in a dark
+  window. Any rule whose selector says `scrollbar-thumb` gets it, so an
+  app that copied the block needs nothing. The track, the arrows and the
+  empty bar have the night of their greys.
+  `~/tools/playwright/exe-scrollbox-night-test.js` reads a real box's
+  pixels by day, by night and pressed.
 - **Pictures keep the day:** icons, photographs, the memory bars, a
   status lamp, a terminal. A picture drawn inside a sheet in the chrome's
   greys (a tab's shape, a scroll box, an arrow) has a night of its own; in

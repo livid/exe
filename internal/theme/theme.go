@@ -81,6 +81,8 @@ var (
 	// the open tab of a row of tabs
 	tabRE  = regexp.MustCompile(`\.tab\b[^,]*\.(active|on|open|sel|current)\b|\.tab\b[^,]*\[aria-selected=.?true.?\]`)
 	faceRE = regexp.MustCompile(`(?i)fill=(["'])%23(?:fff|ffffff)(["'])`)
+	// the scroll box of a scroll bar, in any sheet that copied the block
+	boxRE = regexp.MustCompile(`scrollbar-thumb`)
 	// one plain rule of a sheet, and the ground it sets
 	plainRuleRE = regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`)
 	groundRE    = regexp.MustCompile(`(?i)(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)`)
@@ -290,6 +292,13 @@ func (t *Sheet) where(sel, kd, nm, value string) string {
 	}
 	if kd == "f" && strings.Contains(s, ".cs-well") {
 		return "well"
+	}
+	// a scroll box is drawn from Platinum's lavender ramp, edge, body and
+	// shade, at rest and one step down when dragged: the whole ramp has
+	// one night of its own (boxNight), whatever each grey of it does
+	// elsewhere
+	if _, ok := boxNight[nm]; ok && (kd == "g" || kd == "s" || kd == "l") && boxRE.MatchString(s) {
+		return "box"
 	}
 	// white on a ground of ink (the chosen tool of a palette): the ink
 	// turns light by night, so what is written on it turns dark
@@ -548,8 +557,15 @@ func (t *Sheet) picture(u, sel string) string {
 		if tabRE.MatchString(sel) {
 			nightOf = faceRE.ReplaceAllString(nightOf, "fill=${1}%23"+strings.TrimPrefix(night["b-fff"], "#")+"${2}")
 		}
+		box := boxRE.MatchString(sel)
 		nightOf = svgHexRE.ReplaceAllStringFunc(nightOf, func(m string) string {
 			h := strings.ToLower(m[3:])
+			// a scroll box's ridges are of its ramp
+			if box {
+				if v, ok := boxNight[name("#"+h)]; ok {
+					return "%23" + v
+				}
+			}
 			if v, ok := svgNight[h]; ok {
 				return "%23" + v
 			}

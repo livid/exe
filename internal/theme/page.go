@@ -143,6 +143,6 @@ var Version = func() string {
 			h.Write([]byte(auto(kd, k)))
 		}
 	}
-	h.Write([]byte(Script + growCSS + inkCSS + "learn-1 context-1 own-1"))
+	h.Write([]byte(Script + growCSS + inkCSS + "learn-1 context-1 own-1 box-1"))
 	return hex.EncodeToString(h.Sum(nil))[:10]
 }()

@@ -382,3 +382,76 @@ func TestOwn(t *testing.T) {
 		}
 	}
 }
+
+// A scroll box is one thing with one night: its body, its edges, its
+// caps, its end lines and its ridges are all of one ramp, at rest and
+// dragged. The same greys elsewhere keep the nights they had.
+func TestScrollBox(t *testing.T) {
+	sheet := `
+::-webkit-scrollbar-thumb:vertical { border: 1px solid #262626;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8"><rect fill="%23eeeeee"/><rect fill="%23ccccff"/><rect fill="%23333399"/></svg>') center no-repeat,
+    linear-gradient(to right, #ccccff 0 1px, #9999ff 1px 13px, #6666cc 13px 14px);
+  box-shadow: inset 0 1px 0 #ccccff, inset 0 -1px 0 #6666cc; }
+::-webkit-scrollbar-thumb:vertical:active {
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8"><rect fill="%23ccccff"/><rect fill="%239999ff"/><rect fill="%23000066"/></svg>') center no-repeat,
+    linear-gradient(to right, #9999ff 0 1px, #6666cc 1px 13px, #333399 13px 14px);
+  box-shadow: inset 0 1px 0 #9999ff, inset 0 -1px 0 #333399; }
+.at-y-end::-webkit-scrollbar-thumb:vertical:active { border-bottom-color: #333399; }
+#cork::-webkit-scrollbar-thumb { background: #9999ff; }
+.bar { background: linear-gradient(#ccccff, #9999ff); border-bottom-color: #333399; }
+`
+	s := New()
+	out := s.CSS(sheet)
+	for _, want := range []string{
+		"border: 1px solid var(--l-262626);", // the box's black line is the bar's
+		"linear-gradient(to right, var(--g-ccf-box) 0 1px, var(--g-99f-box) 1px 13px, var(--g-66c-box) 13px 14px)",
+		"inset 0 1px 0 var(--s-ccf-box), inset 0 -1px 0 var(--s-66c-box)",
+		"linear-gradient(to right, var(--g-99f-box) 0 1px, var(--g-66c-box) 1px 13px, var(--g-339-box) 13px 14px)",
+		"inset 0 1px 0 var(--s-99f-box), inset 0 -1px 0 var(--s-339-box)", // dragged: no -p, the ramp says it
+		"border-bottom-color: var(--l-339-box)",
+		".bar { background: linear-gradient(var(--g-ccf), var(--g-99f)); border-bottom-color: var(--l-339); }",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %s in:\n%s", want, out)
+		}
+	}
+	// #cork's bare ground is not of the ramp's kinds: a plain ground keeps its own night
+	if !strings.Contains(out, "#cork::-webkit-scrollbar-thumb { background: var(--b-99f); }") {
+		t.Errorf("a ground written plain on a scroll box: %s", out)
+	}
+	for key, want := range map[string]string{"g-ccf-box": "#7a7a7a", "g-99f-box": "#5c5c5c", "g-66c-box": "#3c3c3c", "g-339-box": "#1c1c1c",
+		"s-99f-box": "#5c5c5c", "l-339-box": "#1c1c1c", "g-99f": "#9999ff", "l-339": "#a9a9ff"} {
+		if got := s.Night(key); got != want {
+			t.Errorf("--%s is %s by night, want %s", key, got, want)
+		}
+		if d, _ := s.Day(key); name(d) != strings.Split(key, "-")[1] {
+			t.Errorf("--%s is %s by day", key, d)
+		}
+	}
+	// the ridges: the same steps, in both pictures
+	var rest, drag string
+	for _, k := range s.Keys() {
+		if d, _ := s.Day(k); strings.HasPrefix(k, "i-") {
+			if strings.Contains(d, "%23eeeeee") {
+				rest = s.Night(k)
+			} else {
+				drag = s.Night(k)
+			}
+		}
+	}
+	for pic, steps := range map[string][]string{rest: {"9a9a9a", "7a7a7a", "1c1c1c"}, drag: {"7a7a7a", "5c5c5c", "0c0c0c"}} {
+		for _, c := range steps {
+			if !strings.Contains(pic, `fill="%23`+c+`"`) {
+				t.Errorf("a ridge of the box wants #%s by night: %s", c, pic)
+			}
+		}
+	}
+	// the table and the ramp say one thing
+	for nm, v := range boxNight {
+		for _, kd := range []string{"g", "s", "l"} {
+			if got, ok := night[kd+"-"+nm+"-box"]; ok && got != "#"+v {
+				t.Errorf("--%s-%s-box is %s in the table and #%s in the ramp", kd, nm, got, v)
+			}
+		}
+	}
+}

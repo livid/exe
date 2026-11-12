@@ -76,4 +76,20 @@ var night = map[string]string{
 	"t-fff-ink": "#1c1c1c", "f-fff-ink": "#1c1c1c",
 	// a white box that floats over the page, as a menu does
 	"b-fff-float": "#2b2b2b",
+	// a scroll box (boxNight, below): its lit edge, body, dark edge and, for a dragged box, one step more
+	"g-ccf-box": "#7a7a7a", "g-99f-box": "#5c5c5c", "g-66c-box": "#3c3c3c", "g-339-box": "#1c1c1c",
+	"s-ccf-box": "#7a7a7a", "s-99f-box": "#5c5c5c", "s-66c-box": "#3c3c3c", "s-339-box": "#1c1c1c",
+	"l-ccf-box": "#7a7a7a", "l-99f-box": "#5c5c5c", "l-66c-box": "#3c3c3c", "l-339-box": "#1c1c1c",
 }
+
+// boxNight is the scroll box by night, a step of Platinum's lavender
+// ramp to its night: the ridge's tip #eee, the lit edge #ccf, the body
+// #99f, the dark edge #66c, the ridge's shadow #339, and #006 for a
+// dragged box, which Mac OS 9 draws one step down. By night the ramp is
+// graphite, no colour: Livid's pick of five (hub 699ce8ab, "E"; the kit
+// is ~/tools/exe-scrollbar-night). Until then the body kept the day's
+// #9999ff while its ridges and end lines were dark, and the box was the
+// brightest thing in a dark window. The table's -box keys say the same
+// for the box's gradient, caps and end lines; a test holds the two
+// together.
+var boxNight = map[string]string{"eee": "9a9a9a", "ccf": "7a7a7a", "99f": "5c5c5c", "66c": "3c3c3c", "339": "1c1c1c", "006": "0c0c0c"}
