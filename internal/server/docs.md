@@ -331,6 +331,7 @@ for its menu.
 
 | Module | Its tile shows | It is there |
 | --- | --- | --- |
+| Appearance | A sun, a moon, or a disc that is half of each: the look in force. | Always. |
 | Cloudflare | A lamp for the tunnel and, on a computer, the bytes a second going out. | Always. |
 | Tailscale | A panel of lamps for the tailnet. | On a machine with Tailscale installed. |
 | Solana ticker | A token's coin and its dollar price. | Always. |
@@ -341,6 +342,20 @@ The tab at the right end hides the strip down to the tab alone; click it
 again to bring the strip back. The arrows at its two ends scroll the row a
 module at a time when it holds more than it shows. This browser remembers
 whether the strip is hidden and what you chose for each tile.
+
+### Control Strip: Appearance
+
+Click the **Appearance** module, the first one on the strip, and choose
+**Light**, **Dark** or **Auto**. The desk and every app window change at
+once.
+
+- **Auto** follows your system: when the computer or the phone turns
+  dark in the evening, the desk does too.
+- **Light** and **Dark** stay as you set them, whatever the system does.
+
+The choice belongs to this browser, not to the node. A phone can be dark
+while the desk on your monitor is light. Icons, pictures and Terminal
+windows keep their own colours.
 
 ### Control Strip: Cloudflare
 

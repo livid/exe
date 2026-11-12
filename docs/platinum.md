@@ -156,6 +156,74 @@ restyling: `internal/server/ui/index.html` (the desktop),
   and status line. Other tab changes and
   restored tabs do not animate; reduced motion skips both slides.
 
+## Appearance: day and night
+
+Livid asked for it from a live mockup (hub thread 35362804, 2026-11-12):
+the desk dark as well as light, a switch, and Auto, which follows the
+reader's system.
+
+- **Three choices: Light, Dark, Auto.** Auto is the default and needs no
+  script: the stylesheet turns dark when the system is
+  (`prefers-color-scheme`) and follows it while the desk is open. A choice
+  of Light or Dark is the browser's own (`localStorage`, `exe-scheme`),
+  said on the root as `data-scheme` before the first paint. It is not a
+  line of config.json: a phone at night and a monitor by day are two desks
+  of one node. The desk and each app in its frame are one origin, so one
+  choice is all of theirs, and a frame hears it as it is made.
+- **The switch is a Control Strip module**, Appearance, the leftmost: a
+  press opens a Platinum menu on the strip with Light, Dark and Auto, a
+  16px icon on each (a sun, a moon, a disc half day and half night) and a
+  check mark on the one in force. The module wears that one's icon. The
+  three icons are in `ICON_DEFS` (`look-light`, `look-dark`, `look-auto`).
+- **Sheets stay written as Platinum says them:** `#ccc`, `var(--g400)`,
+  `#262626`. Nobody writes the night in a sheet. The daemon reads every
+  page on its way out (`internal/theme`): the desk's page as it starts, an
+  app's page or stylesheet as it is asked for, the shared blocks under
+  `/platinum/`. It puts a variable where each colour stands and, in the
+  page's head, defines the variables by day (the literal it replaced) and
+  by night, with the script that keeps the choice.
+- **A variable is named for the colour's job and the colour**: `--t-666`
+  is `#666` as text, `--b-fff` white as a ground, `--s-999` the shadow
+  edge of a bevel. The job is in the name because one Platinum grey does
+  several, and each wants another night. The kinds: `t` text, `b` ground,
+  `l` border or outline, `s` box-shadow, `f` a glyph's fill, `g` a
+  gradient's stop, `i` a picture drawn inside the sheet. A selector may add
+  where the colour stands: `-p` a button held down, `-etch` a menu's
+  etched line, `-grow` the grow box, `-well` the strip's scroll arrows,
+  `-glint` the white on gold.
+- **The night of a colour** is `internal/theme/night.go`'s when the table
+  has it. Every colour of the desk's own sheet and of the shared blocks
+  must be there: `go test ./internal/theme ./internal/server` names one
+  that is not (`TestDeskNight`, `TestThemedSharedBlocksNight`), so a rule
+  written with a new colour gets its night in the commit that writes it.
+  An app's own colours need no line: a night is worked out from the colour
+  and its job (`auto.go`): text turns light, a light ground dark, a
+  bevel's white a mid grey, and a hue is kept.
+- **The night's palette** keeps the bevels, lit from the top left, on
+  darker greys: a window `#3b3b3b`, a button, a strip and a dialog
+  `#4a4a4a`, the white frame `#1c1c1c`, a menu and a tab's pane `#2b2b2b`,
+  text `#e2e2e2`, a link `#a9a9ff`, a bevel's lit edge `#6c6c6c`, outlines
+  black, the highlight `#3d3dad`. A button held down is darker than its
+  strip. The desktop's tile is the same picture at a third of its light.
+- **Pictures keep the day:** icons, photographs, the memory bars, a
+  status lamp, a terminal. A picture drawn inside a sheet in the chrome's
+  greys (a tab's shape, a scroll box, an arrow) has a night of its own.
+- **A fill in the markup has no night until the sheet says it.** An inline
+  SVG's `fill="#ccc"` is said again in the sheet, the same colour, as the
+  grow box's are (`.grow-box [fill="#ccc"] { fill: #ccc; }`).
+- **What a script writes is not read.** A script that sets a colour
+  (`el.style.color = "#666"`, a string of CSS, a canvas) writes the day.
+  Give the element a class and the colour a rule; or write the variable
+  (`var(--t-666)`, which stands once any rule of the page uses it); or,
+  for a canvas, ask `exeDark()` and redraw when the root hears
+  `exe-scheme`.
+- **A page with a night of its own** is left as written: one that says
+  `prefers-color-scheme` or `color-scheme`, or carries
+  `data-exe-scheme="own"` on its root.
+- **By day nothing changes.** A variable's day value is the literal it
+  replaced; `TestDay` puts the colours back and compares every sheet to
+  the byte.
+
 ## Controls, with the HIG's numbers
 
 - Push button (`button.ghost`): 20px high, `#ddd` face, 1px `#262626`

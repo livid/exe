@@ -1024,5 +1024,14 @@
 "Put away “{0}”?": "收起“{0}”？",
 "Put away “{0}”": "已收起“{0}”",
 "It is still working — the turn in flight is lost. The session ends, and {0} with it; its row stays, and a click on it continues the conversation.": "它仍在工作 — 进行中的这一轮会丢失。会话结束，{0} 也随之结束；这一行会保留，点击它即可继续对话。",
-"It was put away, so nothing runs in it. Its row goes, and the conversation stays on this machine: {0}": "它已被收起，里面没有在运行的东西。这一行会移除，对话保留在这台机器上：{0}"
+"It was put away, so nothing runs in it. Its row goes, and the conversation stays on this machine: {0}": "它已被收起，里面没有在运行的东西。这一行会移除，对话保留在这台机器上：{0}",
+"Appearance": "外观",
+"Light": "浅色",
+"Dark": "深色",
+"Auto": "自动",
+"Appearance: {0}": "外观：{0}",
+"Light appearance": "浅色外观",
+"Dark appearance": "深色外观",
+"Auto appearance": "自动外观",
+"the Control Strip's Appearance module wears the choice in force": "控制条的“外观”模块显示当前生效的选择"
 }

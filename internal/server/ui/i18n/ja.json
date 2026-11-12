@@ -1024,5 +1024,14 @@
 "Put away “{0}”?": "「{0}」をしまいますか？",
 "Put away “{0}”": "「{0}」をしまいました",
 "It is still working — the turn in flight is lost. The session ends, and {0} with it; its row stays, and a click on it continues the conversation.": "まだ作業中です — 進行中のターンは失われます。セッションは終了し、{0} も終了します。行は残り、クリックすると会話を続けます。",
-"It was put away, so nothing runs in it. Its row goes, and the conversation stays on this machine: {0}": "しまってあるため、中では何も動いていません。行はなくなり、会話はこのマシンに残ります：{0}"
+"It was put away, so nothing runs in it. Its row goes, and the conversation stays on this machine: {0}": "しまってあるため、中では何も動いていません。行はなくなり、会話はこのマシンに残ります：{0}",
+"Appearance": "外観",
+"Light": "ライト",
+"Dark": "ダーク",
+"Auto": "自動",
+"Appearance: {0}": "外観：{0}",
+"Light appearance": "ライト外観",
+"Dark appearance": "ダーク外観",
+"Auto appearance": "自動外観",
+"the Control Strip's Appearance module wears the choice in force": "コントロールバーの「外観」モジュールは、いま有効な選択のアイコンを表示します"
 }

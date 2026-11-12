@@ -350,6 +350,9 @@ body.showall #rail { visibility: hidden; }
 /* a wide module (the price ticker, the way OS 9's battery gauge was wider
    than its neighbours) keeps the same frame and bevel around a longer
    face: the face and bevel take their widths from the tile */
+/* the scroll arrows at the strip's ends carry their grey in the markup;
+   said again here so that it has a night (internal/theme) */
+.cs-well [fill="#555"] { fill: #555; } .cs-well [fill="#ddd"] { fill: #ddd; }
 .cs-mod.wide { width: 96px; }
 /* the agent usage meter and the Cloudflare heartbeat set their own widths
    from their figures (auFit, cfFit) */
@@ -509,6 +512,10 @@ body.mobile #cstrip { z-index: 5; }
 .window.grow .win-frame::after { content: ""; position: absolute; right: -2px; bottom: -2px;
   width: 17px; height: 2px; background: var(--g400); }
 .grow-box { position: absolute; right: 0; bottom: 0; width: 15px; height: 15px; }
+/* The box is drawn in the markup with fills of its own. They are said
+   again here, the same greys, so that they have a night as every colour
+   of this sheet has (internal/theme): by day these rules change nothing. */
+.grow-box [fill="#ccc"] { fill: #ccc; } .grow-box [fill="#fff"] { fill: #fff; } .grow-box [fill="#777"] { fill: #777; } .grow-box [fill="#aaa"] { fill: #aaa; }
 /* invisible edge grips on resizable windows: left/right drag width, bottom
    drags height — one-axis versions of the grow corner. Each strip straddles
    the frame border (2px inside, over the platinum gutter, so scrollbars stay
@@ -2018,6 +2025,7 @@ body.mobile th.sorted {
     <div class="cs-body">
       <div class="cs-well cs-l" title="Control Strip — scroll"><svg width="8" height="10" viewBox="0 0 8 10" shape-rendering="crispEdges"><path fill="#555" d="M4 0h1v1H4zM3 1h2v1H3zM2 2h1v1H2zM4 2h4v1H4zM1 3h1v1H1zM7 3h1v1H7zM0 4h1v1H0zM7 4h1v1H7zM0 5h1v1H0zM7 5h1v1H7zM1 6h1v1H1zM7 6h1v1H7zM2 7h1v1H2zM4 7h4v1H4zM3 8h2v1H3zM4 9h1v1H4z"/><path fill="#ddd" d="M3 2h1v1H3zM2 3h5v1H2zM1 4h6v1H1zM1 5h6v1H1zM2 6h5v1H2zM3 7h1v1H3z"/></svg></div>
       <div class="cs-mods">
+        <div class="cs-mod" id="cs-look" title="Appearance"><span class="f"><span class="b"><span class="cs-ico"></span><svg class="cs-tri" width="4" height="8" viewBox="0 0 4 8" shape-rendering="crispEdges"><path d="M0 0h1v8H0zM1 1h1v6H1zM2 2h1v4H2zM3 3h1v2H3z"/></svg></span></span></div>
         <div class="cs-mod wide" id="cs-cf" aria-label="Cloudflare"><span class="f"><span class="b"><span class="cs-ico"></span><span class="cs-txt">—</span><svg class="cs-tri" width="4" height="8" viewBox="0 0 4 8" shape-rendering="crispEdges"><path d="M0 0h1v8H0zM1 1h1v6H1zM2 2h1v4H2zM3 3h1v2H3z"/></svg></span></span></div>
         <div class="cs-mod" id="cs-ts" title="Tailscale — checking…"><span class="f"><span class="b"><span class="cs-ico"></span><svg class="cs-tri" width="4" height="8" viewBox="0 0 4 8" shape-rendering="crispEdges"><path d="M0 0h1v8H0zM1 1h1v6H1zM2 2h1v4H2zM3 3h1v2H3z"/></svg></span></span></div>
         <div class="cs-mod wide" id="cs-sol" title="Solana prices — checking…"><span class="f"><span class="b"><span class="cs-ico"></span><span class="cs-txt">—</span><svg class="cs-tri" width="4" height="8" viewBox="0 0 4 8" shape-rendering="crispEdges"><path d="M0 0h1v8H0zM1 1h1v6H1zM2 2h1v4H2zM3 3h1v2H3z"/></svg></span></span></div>
@@ -5675,6 +5683,25 @@ let TS_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="
   <path fill="#f0f6ff" d="M2 6h1v1H2zM7 6h1v1H7zM12 6h1v1H12zM1 7h1v1H1zM6 7h1v1H6zM11 7h1v1H11zM7 11h1v1H7zM6 12h1v1H6z"/>
   <path fill="#000" d="M1 0h14v1H1zM0 1h1v1H0zM15 1h1v1H15zM0 2h1v1H0zM15 2h1v1H15zM0 3h1v1H0zM15 3h1v1H15zM0 4h1v1H0zM15 4h1v1H15zM0 5h1v1H0zM15 5h1v1H15zM0 6h1v1H0zM15 6h1v1H15zM0 7h1v1H0zM15 7h1v1H15zM0 8h1v1H0zM15 8h1v1H15zM0 9h1v1H0zM15 9h1v1H15zM0 10h1v1H0zM15 10h1v1H15zM0 11h1v1H0zM15 11h1v1H15zM0 12h1v1H0zM15 12h1v1H15zM0 13h1v1H0zM15 13h1v1H15zM0 14h1v1H0zM15 14h1v1H15zM1 15h14v1H1z"/>
 </svg>`;
+// the Control Strip's Appearance module (docs/platinum.md, "Appearance"):
+// the three choices as 16px pixel icons, the module wearing the one in
+// force — a sun for Light, a moon for Dark, and for Auto a disc half day
+// and half night. Pictures like every icon: they keep their colours by
+// night.
+let LOOK_LIGHT_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path fill="#ffff33" d="M6 4h4v1H6zM4 5h2v1H4zM7 5h5v1H7zM4 6h1v1H4zM6 6h6v1H6zM4 7h8v1H4zM4 8h8v1H4zM4 9h6v1H4zM11 9h1v1H11zM4 10h5v1H4zM10 10h2v1H10zM6 11h4v1H6z"/>
+  <path fill="#fff" d="M6 5h1v1H6zM5 6h1v1H5z"/>
+  <path fill="#e8b830" d="M10 9h1v1H10zM9 10h1v1H9z"/>
+  <path fill="#000" d="M7 0h2v1H7zM1 1h1v1H1zM7 1h2v1H7zM14 1h1v1H14zM2 2h1v1H2zM13 2h1v1H13zM6 3h4v1H6zM4 4h2v1H4zM10 4h2v1H10zM3 5h1v1H3zM12 5h1v1H12zM3 6h1v1H3zM12 6h1v1H12zM0 7h2v1H0zM3 7h1v1H3zM12 7h1v1H12zM14 7h2v1H14zM0 8h2v1H0zM3 8h1v1H3zM12 8h1v1H12zM14 8h2v1H14zM3 9h1v1H3zM12 9h1v1H12zM3 10h1v1H3zM12 10h1v1H12zM4 11h2v1H4zM10 11h2v1H10zM6 12h4v1H6zM2 13h1v1H2zM13 13h1v1H13zM1 14h1v1H1zM7 14h2v1H7zM14 14h1v1H14zM7 15h2v1H7z"/>
+</svg>`;
+let LOOK_DARK_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path fill="#d2d2fa" d="M6 2h2v1H6zM4 3h3v1H4zM3 4h3v1H3zM3 5h2v1H3zM2 6h3v1H2zM2 7h3v1H2zM2 8h3v1H2zM2 9h4v1H2zM3 10h4v1H3zM12 10h1v1H12zM3 11h5v1H3zM11 11h2v1H11zM4 12h8v1H4zM6 13h4v1H6z"/>
+  <path fill="#000" d="M6 1h4v1H6zM4 2h2v1H4zM8 2h1v1H8zM3 3h1v1H3zM7 3h1v1H7zM2 4h1v1H2zM6 4h1v1H6zM2 5h1v1H2zM5 5h1v1H5zM1 6h1v1H1zM5 6h1v1H5zM1 7h1v1H1zM5 7h1v1H5zM1 8h1v1H1zM5 8h1v1H5zM13 8h1v1H13zM1 9h1v1H1zM6 9h1v1H6zM12 9h2v1H12zM2 10h1v1H2zM7 10h1v1H7zM11 10h1v1H11zM13 10h1v1H13zM2 11h1v1H2zM8 11h3v1H8zM13 11h1v1H13zM3 12h1v1H3zM12 12h1v1H12zM4 13h2v1H4zM10 13h2v1H10zM6 14h4v1H6z"/>
+</svg>`;
+let LOOK_AUTO_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path fill="#fff" d="M5 2h3v1H5zM3 3h5v1H3zM2 4h6v1H2zM2 5h6v1H2zM2 6h6v1H2zM2 7h6v1H2zM2 8h6v1H2zM2 9h6v1H2zM2 10h6v1H2zM2 11h6v1H2zM3 12h5v1H3zM5 13h3v1H5z"/>
+  <path fill="#000" d="M5 1h6v1H5zM3 2h2v1H3zM8 2h5v1H8zM2 3h1v1H2zM8 3h6v1H8zM1 4h1v1H1zM8 4h7v1H8zM1 5h1v1H1zM8 5h7v1H8zM1 6h1v1H1zM8 6h7v1H8zM1 7h1v1H1zM8 7h7v1H8zM1 8h1v1H1zM8 8h7v1H8zM1 9h1v1H1zM8 9h7v1H8zM1 10h1v1H1zM8 10h7v1H8zM1 11h1v1H1zM8 11h7v1H8zM2 12h1v1H2zM8 12h6v1H8zM3 13h2v1H3zM8 13h5v1H8zM5 14h6v1H5z"/>
+</svg>`;
 let tsLast = null; // the last /v1/tailscale answer, for the same reason
 // the Control Strip's price module: one coin per token — the same struck
 // coin (an object) in the token's colour, the mark on its face saying
@@ -7325,6 +7352,10 @@ const ICON_DEFS = [
     note: L("the lamp's greens follow the Cloudflare heartbeat") },
   { key: "tailscale", label: L("Tailscale"), size: 16, get: () => TS_ICON, set: s => TS_ICON = s,
     note: L("the lit lamps' blues follow the tailnet's state") },
+  { key: "look-light", label: L("Light appearance"), size: 16, get: () => LOOK_LIGHT_ICON, set: s => { LOOK_LIGHT_ICON = s; lookPaint(); },
+    note: L("the Control Strip's Appearance module wears the choice in force") },
+  { key: "look-dark", label: L("Dark appearance"), size: 16, get: () => LOOK_DARK_ICON, set: s => { LOOK_DARK_ICON = s; lookPaint(); } },
+  { key: "look-auto", label: L("Auto appearance"), size: 16, get: () => LOOK_AUTO_ICON, set: s => { LOOK_AUTO_ICON = s; lookPaint(); } },
   { key: "solana", label: L("SOL coin"), size: 16, get: () => SOL_ICON, set: s => SOL_ICON = s,
     note: L("the Control Strip's price ticker wears the chosen token's coin") },
   { key: "pump", label: L("PUMP coin"), size: 16, get: () => PUMP_ICON, set: s => PUMP_ICON = s },
@@ -13939,6 +13970,40 @@ function pxStripMenu() {
 }
 csSol.addEventListener("click", pxStripMenu);
 csSol.addEventListener("contextmenu", e => { e.preventDefault(); pxStripMenu(); });
+
+// ---- Control Strip: Appearance ----
+// Light, Dark or Auto (docs/platinum.md, "Appearance"). The choice is
+// this browser's, not the node's: a phone at night and a monitor by day
+// are two desks of one node. exeScheme, out of the script the daemon
+// puts in every page's head (internal/theme), keeps it in localStorage
+// and says it on the root, and every app in its frame hears it as it is
+// made. Auto is the stylesheet's own doing, so it follows the system
+// while the desk is open. The module wears the icon of the choice in
+// force; the menu marks it.
+const csLook = $("#cs-look");
+const LOOK_KEYS = ["light", "dark", "auto"];
+const lookNow = () => window.exeScheme ? exeScheme() : "auto";
+const lookName = k => k === "light" ? L("Light") : k === "dark" ? L("Dark") : L("Auto");
+function lookPaint() {
+  const k = lookNow();
+  $("#cs-look .cs-ico").innerHTML = iconCurrent("look-" + k);
+  csLook.title = L`Appearance: ${lookName(k)}`;
+}
+function lookStripMenu() {
+  if (Date.now() - csMenuClosedAt < 300) return; // the click that just closed it
+  const now = lookNow();
+  showCtxMenu(0, 0, LOOK_KEYS.map(k => ({
+    label: lookName(k), icon: iconCurrent("look-" + k), chk: k === now,
+    act: () => { if (window.exeScheme) exeScheme(k); },
+  })), () => { csLook.classList.remove("down"); csMenuClosedAt = Date.now(); });
+  csLook.classList.add("down");
+  csMenuAt(csLook);
+}
+csLook.addEventListener("click", lookStripMenu);
+csLook.addEventListener("contextmenu", e => { e.preventDefault(); lookStripMenu(); });
+// the choice changed — here, in another tab, or the system under Auto
+document.documentElement.addEventListener("exe-scheme", lookPaint);
+lookPaint();
 pxStripPaint();
 pxRefresh(false);
 pxPushInit();

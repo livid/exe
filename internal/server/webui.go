@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"exe/internal/config"
+	"exe/internal/theme"
 	"exe/internal/transcript"
 	"exe/internal/vmm"
 )
@@ -61,7 +62,7 @@ func handleAppsIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("ETag", uiETags["apps.html"])
-	http.ServeContent(w, r, "apps.html", time.Time{}, bytes.NewReader(uiAppsHTML))
+	http.ServeContent(w, r, "apps.html", time.Time{}, bytes.NewReader(themed(uiAppsHTML, false)))
 }
 
 //go:embed all:ui
@@ -89,6 +90,11 @@ var uiBuild, uiETags = func() (string, map[string]string) {
 		}
 		sum := sha256.Sum256(b)
 		rel := strings.TrimPrefix(p, "ui/")
+		if strings.HasSuffix(rel, ".html") {
+			// a page goes out with a night (internal/theme): another night
+			// under the same source is another page
+			sum = sha256.Sum256(append(append([]byte{}, b...), theme.Version...))
+		}
 		tags[rel] = `"` + hex.EncodeToString(sum[:8]) + `"`
 		names = append(names, rel)
 		return nil
@@ -115,7 +121,7 @@ var uiSW = bytes.ReplaceAll(uiSWSrc, []byte("__EXE_BUILD__"), []byte(uiBuild))
 // the browser is still the page the binary ships.
 var deskBuild = func() string {
 	h := sha256.New()
-	io.WriteString(h, uiBuild+"\n")
+	io.WriteString(h, uiBuild+"\n"+theme.Version+"\n")
 	err := fs.WalkDir(sysAppsFS, "sysapps", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -133,8 +139,11 @@ var deskBuild = func() string {
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }()
 
-// uiIndex is the desktop page with its build stamped in.
-var uiIndex = bytes.ReplaceAll(uiHTML, []byte("__EXE_BUILD__"), []byte(deskBuild))
+// uiIndex is the desktop page with its build stamped in, and with a
+// night: a variable where each colour of its sheet stood, defined by
+// day and by night in its head (internal/theme, docs/platinum.md,
+// "Appearance").
+var uiIndex = theme.Page(bytes.ReplaceAll(uiHTML, []byte("__EXE_BUILD__"), []byte(deskBuild)))
 
 // uiPages is the desktop page in each of the desk's languages: the html
 // element names it, and the page carries its catalog (ui/i18n/<lang>.json,

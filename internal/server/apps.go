@@ -414,6 +414,10 @@ func (s *Server) appStatic() http.Handler {
 		r.URL.RawPath = ""
 		// Revalidate live disk edits and embedded assets after a rebuild.
 		w.Header().Set("Cache-Control", "no-cache")
+		// an app's page and its stylesheets go out with a night (themed.go)
+		if serveThemedApp(w, r, files, strings.TrimPrefix(r.URL.Path, "/apps/")) {
+			return
+		}
 		http.StripPrefix("/apps/", http.FileServerFS(files)).ServeHTTP(w, r)
 	})
 }

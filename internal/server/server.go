@@ -1261,5 +1261,6 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	w.Write([]byte(css))
+	// with a night: the block's variables defined at its head (themed.go)
+	w.Write(themed([]byte(css), true))
 }

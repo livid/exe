@@ -8,3 +8,4 @@ before it said is kept in CHANGELOG.md.
 - **Claude Code** window: the two arrows before "auto mode on" are drawn in every browser, not as boxes.
 - **Terminal** window: its title bar shows the title a program sets, such as Claude Code's task.
 - **Workspace**: a folder made with New Folder… opens in its own window, in front.
+- **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
