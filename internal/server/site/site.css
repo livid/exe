@@ -15,6 +15,11 @@
 @font-face { font-family: "Geneva"; font-weight: normal; src: local("Geneva"); }
 @font-face { font-family: "Geneva"; font-weight: bold; src: local("Lucida Grande Bold"), local("LucidaGrande-Bold"); }
 
+/* Safari reads only the prefixed user-select; exe-stats v0.1.0's chrome
+   says the plain one alone. Its next version carries the twin, and this
+   rule goes with the bump. */
+.titlebar { -webkit-user-select: none; }
+
 .btn { display: inline-block; min-width: 58px; height: 20px; padding: 2px 13px;
   background: #ddd; color: #262626; text-decoration: none; text-align: center; cursor: default;
   font-size: 12px; line-height: 14px; font-weight: bold; white-space: nowrap;

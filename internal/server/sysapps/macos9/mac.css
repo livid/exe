@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
-  user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
+  user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
 input[type=text] { background: #fff; color: var(--black);
   border: 1px solid var(--black); border-radius: 0; padding: 2px 5px; font: inherit; font-size: 12px;
@@ -143,7 +143,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #cd-name { min-width: 0; flex: 1; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 #cd-dlg { width: 460px; max-width: 100%; max-height: 100%; padding: 12px; overflow: auto; line-height: 16px; }
 #cd-current { margin: 6px 0 16px; height: 58px; overflow: auto; padding: 4px 5px; background: #fff;
-  border: 1px solid var(--black); box-shadow: -1px -1px 0 var(--g600), 1px 1px 0 #fff; overflow-wrap: anywhere; user-select: text; }
+  border: 1px solid var(--black); box-shadow: -1px -1px 0 var(--g600), 1px 1px 0 #fff; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 #cd-dlg .popup { margin-top: 6px; height: 20px; }
 #cd-dlg .btns { flex-wrap: wrap; }
 #cd-dlg .btns button { min-width: 58px; }
@@ -203,7 +203,7 @@ main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: co
 #setup:focus-visible { outline: 1px solid #9999fe; outline-offset: -1px; }
 h2 { font-size: 12px; margin: 0 0 12px; }
 #intro, #ports { margin: 0 0 12px; }
-#ports b { user-select: text; }
+#ports b { user-select: text; -webkit-user-select: text; }
 /* Mount Workspace and Agent setup are forms, Blue Pencil's rows: a
    right-aligned label, a sunken field and Copy, 8px between rows, a hint
    in small grey beside or under a field. Mount Workspace's first row is a
@@ -216,7 +216,7 @@ h2 { font-size: 12px; margin: 0 0 12px; }
 #setup .row { display: grid; grid-template-columns: 84px 1fr 58px; column-gap: 12px; align-items: center; margin: 0 0 8px; }
 #setup .row:last-child { margin-bottom: 0; }
 #setup .row label { text-align: right; }
-#setup .row input, #setup .row textarea { min-width: 0; user-select: text; cursor: text; }
+#setup .row input, #setup .row textarea { min-width: 0; user-select: text; -webkit-user-select: text; cursor: text; }
 #setup .row input { width: 100%; }
 #setup .row .popup { height: 20px; }
 #setup .copy { min-width: 58px; padding: 2px 6px; }
@@ -230,7 +230,7 @@ h2 { font-size: 12px; margin: 0 0 12px; }
 #dlg:not([data-page="share"]) #share-renew { display: none; }
 #agent-line { display: block; width: 100%; height: 64px; margin: 0; padding: 3px 5px; resize: none; overflow-y: auto;
   background: #fff; color: var(--black); border: 1px solid var(--black); border-radius: 0;
-  font: 11px/14px Monaco, Menlo, Consolas, monospace; user-select: text; cursor: text; overflow-wrap: anywhere;
+  font: 11px/14px Monaco, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: anywhere;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
 #agent-line:focus { outline: 2px solid #9999fe; outline-offset: 0; }
@@ -257,7 +257,7 @@ progress::-webkit-progress-bar { background: var(--g400); box-shadow: inset 1px 
 progress::-webkit-progress-value { background: var(--hl); border-right: 1px solid var(--black); }
 progress::-moz-progress-bar { background: var(--hl); }
 #transfer { font-size: 11px; color: #555; margin-top: 4px; }
-#error { margin: 0 12px 12px; padding: 8px; background: #ffffcc; border: 1px solid var(--black); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; user-select: text; flex: none; }
+#error { margin: 0 12px 12px; padding: 8px; background: #ffffcc; border: 1px solid var(--black); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; user-select: text; -webkit-user-select: text; flex: none; }
 #guide { padding: 12px; background: var(--g200); border-bottom: 1px solid var(--black); flex: none; }
 #guide summary { font-weight: bold; }
 #guide ol { margin: 12px 0; padding-left: 22px; }

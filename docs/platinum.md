@@ -142,7 +142,11 @@ restyling: `internal/server/ui/index.html` (the desktop),
   Code never compares displayed text with English: it keeps the word it
   means in a `data-` attribute or a variable (a VM's state is
   `data-state`, its `vmStateText` what is drawn).
-- Chrome is `user-select: none; cursor: default`. OS 9 had no pointing
+- Chrome is `user-select: none; -webkit-user-select: none; cursor:
+  default`. Safari (WebKit 26) reads only the prefixed property: without
+  it the whole desk is selectable there, and an iPad trackpad's title-bar
+  drag paints Safari's blue selection over everything it crosses. Every
+  `user-select`, `text` ones too, has its `-webkit-` twin. OS 9 had no pointing
   hand and no hover states: a control changes only while pressed (`:active`),
   menus alone highlight under the pointer (and, asked for by name, the
   Show All Windows tile under it). Livid also requested hover feedback for

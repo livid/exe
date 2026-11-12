@@ -20,7 +20,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
-  user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
+  user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
 button { font: inherit; cursor: default; }
 button.ghost { background: var(--g300); color: var(--black);
@@ -37,7 +37,7 @@ textarea { font: inherit; color: var(--black); }
 textarea { background: #fff; border: 1px solid var(--black); padding: 5px 7px; border-radius: 0;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
-  user-select: text; cursor: text; resize: none; }
+  user-select: text; -webkit-user-select: text; cursor: text; resize: none; }
 textarea:focus { outline: none; }
 /* The pop-up menu button is the shared block the daemon serves
    (/platinum/popup.css, exe-stats popup.css): linked above, never copied. */
@@ -92,7 +92,7 @@ textarea:focus { outline: none; }
   overflow-y: scroll; overflow-x: hidden; }
 #out { flex: 1; min-height: 0; background: #fff; border: 1px solid var(--black); padding: 5px 7px;
   font: 12px/1.5 var(--font); overflow-y: scroll; overflow-x: hidden;
-  white-space: pre-wrap; overflow-wrap: break-word; user-select: text; cursor: text;
+  white-space: pre-wrap; overflow-wrap: break-word; user-select: text; -webkit-user-select: text; cursor: text;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
 #out .ph { color: #888; }
@@ -149,7 +149,7 @@ textarea:focus { outline: none; }
 #dlg .caution { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
 #dlg .caution .sign { flex: none; display: block; width: 32px; height: 32px; }
 #dlg .caution .sign svg { display: block; }
-#dlg .caution .body { flex: 1; min-width: 0; user-select: text; }
+#dlg .caution .body { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; }
 #dlg .caution .msg { font-weight: bold; line-height: 1.35; }
 #dlg .caution .detail { font-size: 11px; line-height: 1.45; margin-top: 7px; }
 #dlg button:focus:not(.default) { outline: none; }

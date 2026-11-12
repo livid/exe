@@ -19,7 +19,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
-  user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
+  user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
 button { font: inherit; cursor: default; }
 button.ghost { background: var(--g300); color: var(--black);
@@ -86,7 +86,7 @@ input[type=text], textarea { font: inherit; color: var(--black); background: #ff
   border: 1px solid var(--black); padding: 3px 5px; border-radius: 0;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
-  user-select: text; cursor: text; }
+  user-select: text; -webkit-user-select: text; cursor: text; }
 input[type=text]:focus, textarea:focus { outline: none; }
 textarea { resize: none; }
 
@@ -171,7 +171,7 @@ canvas.ava-big { image-rendering: pixelated; }
    the head's 6px gap, so a post's text, card, pictures and foot all start
    on the same vertical line as the name (22px sat 2px right of it) */
 .p-text { margin: 3px 0 0 20px; white-space: pre-wrap; overflow-wrap: break-word;
-  user-select: text; cursor: text; }
+  user-select: text; -webkit-user-select: text; cursor: text; }
 .p-text a { color: var(--hl); }
 /* a mention: the person's name as it is today, in the links' ink; a
    name, not an address, so no underline */
@@ -240,7 +240,7 @@ canvas.ava-big { image-rendering: pixelated; }
   font: 11px/15px var(--mono); white-space: pre; overflow-wrap: normal; word-break: normal; overscroll-behavior-x: contain; }
 .p-text .p-code.one pre { padding-top: 2px; padding-bottom: 2px; line-height: 14px; }
 .p-code .copy { flex: none; margin: 2px 0 0; padding: 2px 8px; display: inline-flex; align-items: center; position: relative;
-  white-space: nowrap; user-select: none; cursor: default; }
+  white-space: nowrap; user-select: none; -webkit-user-select: none; cursor: default; }
 .p-code.one .copy { margin-top: 0; }
 .p-code .copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .p-code .copy:not(.done) span:last-of-type, .p-code .copy.done span:first-of-type { visibility: hidden; }
@@ -539,7 +539,7 @@ body.mobile #dlg.draw.setup { width: min(330px, calc(100vw - 16px)); }
 .window::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4; box-sizing: border-box;
   box-shadow: inset 1px 1px 0 rgba(255,255,255,.5), inset -1px -1px 0 var(--g600), inset 1px 1px 0 #fff; }
 .titlebar { display: flex; align-items: center; gap: 4px; padding: 2px 4px;
-  background: var(--g400); user-select: none; }
+  background: var(--g400); user-select: none; -webkit-user-select: none; }
 .titlebar .stripe { flex: 1; height: 12px; min-width: 8px; position: relative;
   background-color: var(--g300);
   background-image: linear-gradient(#fff, #fff 50%, #777 50%, #777);
@@ -566,7 +566,7 @@ body.mobile #dlg.draw.setup { width: min(330px, calc(100vw - 16px)); }
 #alert { width: min(380px, calc(100vw - 32px)); }
 #alert .a-row { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
 #alert .a-row svg { flex: none; }
-#alert .a-text { flex: 1; min-width: 0; user-select: text; cursor: text; }
+#alert .a-text { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; cursor: text; }
 #a-msg { font-weight: bold; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 #a-detail { font-size: 11px; line-height: 1.45; margin-top: 7px; overflow-wrap: anywhere; white-space: pre-wrap; }
 #a-detail[hidden] { display: none; }
@@ -576,7 +576,7 @@ body.mobile #dlg.draw.setup { width: min(330px, calc(100vw - 16px)); }
 /* hub-info rows: right-aligned labels, selectable values */
 .irow { display: flex; gap: 8px; margin: 0 0 6px; align-items: baseline; }
 .ilab { width: 70px; flex: none; font-size: 11px; color: #555; text-align: right; }
-.ival { flex: 1; min-width: 0; user-select: text; cursor: text; overflow-wrap: break-word; }
+.ival { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: break-word; }
 .ival.mono { font: 10px/1.5 var(--mono); }
 .ival.copy { color: var(--hl); cursor: pointer; text-decoration: underline; }
 .ival.copy:active { color: #000; }
@@ -667,7 +667,7 @@ body.joining #wrap { visibility: hidden; }
    be copied), under the green check when it may post. Asked again, the
    box keeps the height it had (joinVerdict's keep), so Check Again stays
    under the pointer that pressed it. */
-#j-verdict { margin: 0 0 10px; user-select: text; cursor: text; }
+#j-verdict { margin: 0 0 10px; user-select: text; -webkit-user-select: text; cursor: text; }
 #j-verdict div { margin-top: 10px; }
 #j-verdict.ok { color: #0f6b20; }
 #j-verdict.warn { color: #7a1010; }

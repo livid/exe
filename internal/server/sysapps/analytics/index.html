@@ -21,7 +21,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
-  user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
+  user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
 #bar { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 10px 10px 8px; align-items: center; }
 
@@ -249,7 +249,7 @@ button.ghost.on { background: #888; color: #fff;
 .chart .xs span.first { transform: none; } .chart .xs span.last { transform: translateX(-100%); }
 .chart .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   padding: 0 24px; text-align: center; font-size: 11px; color: #777; }
-.chart .none.err { font-size: 12px; color: var(--black); user-select: text; cursor: text; }
+.chart .none.err { font-size: 12px; color: var(--black); user-select: text; -webkit-user-select: text; cursor: text; }
 /* the reading under the pointer: a 1px line on the bucket and the
    yellow tip Tides wears */
 .chart .cur { position: absolute; top: 0; bottom: 0; width: 0; color: var(--black); border-left: 1px solid currentColor; pointer-events: none; }
