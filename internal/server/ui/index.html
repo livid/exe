@@ -8047,6 +8047,9 @@ $("#nf-go").onclick = async () => {
     else await api(wsUrl(rel), { method: "PUT", body: "" });
     nfClose();
     loadFinder(nfWin);
+    // a new folder opens at once in its own window, in front: you made it
+    // to put something in it
+    if (nfFolder) openFinderWin(rel, nfWin);
   } catch (e) { toast(e.message); }
   $("#nf-go").disabled = false;
 };

@@ -3388,7 +3388,7 @@ of that folder.
 
 Right-click a window's empty space for **New Folder…**,
 **New Text File…**, **Upload…** and **View**. A new name cannot begin with
-a dot or hold a slash.
+a dot or hold a slash. A new folder opens in its own window, in front.
 
 On a phone, a row at the foot of the window holds the View pop-up menu,
 **New Folder…** and **Upload…**. Where the words do not fit,
