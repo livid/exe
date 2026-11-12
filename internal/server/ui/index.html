@@ -4427,6 +4427,16 @@ const toolGeom = {}; // "win-tool-…" → { l, t, w, h, … }
 // desk) keeps its place for it. Dropped when the session ends
 const termGeom = {}; // "win-term-N" → { l, t, w, h, … }
 const isTermSessWin = id => /^win-term-\d+$/.test(id);
+// and of each window made on demand — a Workspace folder's, a document's,
+// an app's. A desk builds one only when it opens, so after a load it has
+// none of the closed ones; it keeps their layout here instead, and its
+// own snapshot carries them, closed, where it would otherwise leave them
+// out: the layout another desk saved stays whole, and the window opens
+// where it was left (winPlaceKept), on whichever desk opens it next. The
+// most recent DOC_KEEP closed ones are kept, by their stacking
+const docGeom = {}; // "win-ws-…", "win-app-…", … → { l, t, w, h, … }
+const DOC_KEEP = 100;
+const isDocWin = id => /^win-(app|ws|ed|iv|pv|mv)-/.test(id);
 
 // a window the user can resize: a grow corner, edge grips, or both
 const winResizable = w => !w._std && (w.classList.contains("grow") || w.classList.contains("edge-grow") || !!w._edge);
@@ -4484,6 +4494,12 @@ function winSnapshot() {
   // and a live Terminal session's window, which may be open elsewhere
   for (const id of Object.keys(st)) if (isTermSessWin(id)) termGeom[id] = st[id];
   for (const [id, g] of Object.entries(termGeom)) if (!st[id] && !document.getElementById(id)) st[id] = { ...g };
+  // and a window made on demand that this desk has not built, or no
+  // longer has under that name (a picture window stepped to the next)
+  for (const id of Object.keys(st)) if (isDocWin(id)) docGeom[id] = st[id];
+  for (const [id, g] of Object.entries(docGeom)) if (!st[id]) st[id] = { ...g, open: false };
+  const shut = Object.keys(st).filter(id => isDocWin(id) && !st[id].open).sort((a, b) => (st[b].z || 0) - (st[a].z || 0));
+  for (const id of shut.slice(DOC_KEEP)) { delete st[id]; delete docGeom[id]; }
   st["win-log"].h = parseInt($("#log-box").style.height) || $("#log-box").offsetHeight || 380;
   st["win-news"].h = parseInt($("#news-list").style.height) || $("#news-list").offsetHeight || 380;
   // the manual's height only once dragged — otherwise it is its contents
@@ -4514,6 +4530,8 @@ function applyWinState(st) {
   // loads, and when the daemon says a session started (termsFollow) —
   // never a snapshot, which may still name a session long gone
   for (const id of Object.keys(st)) if (isTermSessWin(id)) termGeom[id] = st[id];
+  // and a window made on demand: an opener in pass 1 builds it in place
+  for (const id of Object.keys(st)) if (isDocWin(id)) docGeom[id] = st[id];
   winApplying = true;
   try {
     // pass 1: open/close (openers bump z and .front; geometry fixes that after)
@@ -4569,67 +4587,7 @@ function applyWinState(st) {
       const w = document.getElementById(id);
       if (v.z && (w || v.open)) maxZ = Math.max(maxZ, v.z);
       if (!w || w === winDragging) continue;
-      // floor at the window's wired minimum: a snapshot saved by a narrow
-      // viewport (the innerWidth clamp below persists via winSave) must not
-      // pin a resizable window below the width its own drags enforce. A
-      // fixed-size window (About, Get Info, the dialogs) always takes the
-      // width its markup declares: a saved width would pin it to whatever
-      // an older build's markup said, and nothing could ever resize it back.
-      // An app's window of one size (w._std) likewise keeps the size its
-      // app.json names, width and height
-      // a window on a shared tmux session goes by the cells it carries
-      // instead (below), never another screen's pixels
-      const cells = !!(v.cols && v.rows && w._cells);
-      if (v.w && winResizable(w) && !cells) w.style.width = Math.max(w._edge ? w._edge.minW : 0, Math.min(window.innerWidth - 24, v.w)) + "px";
-      // the position is clamped against the width as applied above, not
-      // the saved one (winClampPos): a wide desk's window narrowed to this
-      // viewport would otherwise keep a left edge that put all of it off
-      // screen. A hidden window reads no width of its own: the saved one
-      if (v.l !== undefined) w.style.left = v.l + "px";
-      if (v.t !== undefined) w.style.top = v.t + "px";
-      winClampPos(w, v.w);
-      if (v.z) w.style.zIndex = v.z;
-      w.classList.toggle("shaded", !!v.shaded);
-      if (id === "win-log" && v.h) $("#log-box").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
-      if (id === "win-news" && v.h) $("#news-list").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
-      if (id === "win-docs") $("#docs-body").style.height = v.dh ? Math.max(96, Math.min(window.innerHeight - 170, v.dh)) + "px" : "";
-      if (id === "win-myapps" && v.h) $("#ma-icons").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
-      if (id === "win-icons" && v.h) $("#ic-gallery").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
-      if (id === "win-menu" && v.h) $("#menu-text").style.height = Math.max(160, Math.min(window.innerHeight - 170, v.h)) + "px";
-      // vms/config/detail carry h only once edge-resized — an absent h means
-      // natural content height, so clear any leftover pin instead of keeping it
-      if (id === "win-vms") $("#win-vms .win-body").style.height = v.h ? Math.max(120, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
-      if (id === "win-config") $("#win-config .win-body").style.height = v.h ? Math.max(200, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
-      if (id === "win-detail") $("#win-detail .win-body").style.height = v.h ? Math.max(360, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
-      if (id === "win-chat" && v.h) $(".chat-wrap").style.height = Math.max(240, Math.min(window.innerHeight - 190, v.h)) + "px";
-      if ((id.startsWith("win-ws-") || id.startsWith("win-ed-") || id.startsWith("win-iv-") || id.startsWith("win-mv-")) && v.h) {
-        const g = w.querySelector(".finder-icons, .ed-text, .iv-box, .mv-box");
-        if (g) g.style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
-      }
-      if (id.startsWith("win-app-") && v.h && !w._std) {
-        const fr = w.querySelector(".app-frame");
-        if (fr) fr.style.height = Math.max(120, Math.min(window.innerHeight - 120, v.h)) + "px";
-      }
-      if (agentOfWin(id) || id.startsWith("win-tool-") || isTermSessWin(id)) {
-        // the height floor is the window's own (wireGrow's minH): a tool
-        // window's is its 80×31 cells, which a remote drag cannot undercut
-        if (v.h && !cells) {
-          const g = w.querySelector(".hostterm-box");
-          if (g) g.style.height = Math.max((w._edge && w._edge.opts.minH) || 160, Math.min(window.innerHeight - 170, v.h)) + "px";
-        }
-        if (v.cw) {
-          const sc = w.querySelector(".sess-col");
-          if (sc) sc.style.width = Math.max(100, Math.min((parseInt(w.style.width) || 760) - 400, v.cw)) + "px";
-        }
-        // a shared tmux session goes by its cells, not the pixels of the
-        // desk that saved it: holding the same cols×rows in this screen's
-        // font and pixel ratio, this desk's client asks tmux for the size
-        // the session has, and takes it from no other desk (tmux sizes it
-        // to the client that attached, typed or resized last). The
-        // position is clamped again at the width that gives
-        if (cells && w._cells(v.cols, v.rows, v)) winClampPos(w);
-        if (w._fit) w._fit(); // xterm refits to the remotely applied geometry
-      }
+      winGeomApply(id, v, w);
     }
     zTop = Math.max(zTop, maxZ);
     if (zTop >= Z_CEIL) zCompact(); // a saved stack from before the ceiling
@@ -4638,6 +4596,83 @@ function applyWinState(st) {
     document.querySelectorAll("#desktop .window").forEach(x => x.classList.toggle("front", x === wins[0]));
     termResize();
   } finally { winApplying = false; }
+}
+
+// one window's place, size and stacking from its layout entry: pass 2 of
+// applyWinState, and a window made on demand as it is built (winPlaceKept)
+function winGeomApply(id, v, w) {
+  // floor at the window's wired minimum: a snapshot saved by a narrow
+  // viewport (the innerWidth clamp below persists via winSave) must not
+  // pin a resizable window below the width its own drags enforce. A
+  // fixed-size window (About, Get Info, the dialogs) always takes the
+  // width its markup declares: a saved width would pin it to whatever
+  // an older build's markup said, and nothing could ever resize it back.
+  // An app's window of one size (w._std) likewise keeps the size its
+  // app.json names, width and height
+  // a window on a shared tmux session goes by the cells it carries
+  // instead (below), never another screen's pixels
+  const cells = !!(v.cols && v.rows && w._cells);
+  if (v.w && winResizable(w) && !cells) w.style.width = Math.max(w._edge ? w._edge.minW : 0, Math.min(window.innerWidth - 24, v.w)) + "px";
+  // the position is clamped against the width as applied above, not
+  // the saved one (winClampPos): a wide desk's window narrowed to this
+  // viewport would otherwise keep a left edge that put all of it off
+  // screen. A hidden window reads no width of its own: the saved one
+  if (v.l !== undefined) w.style.left = v.l + "px";
+  if (v.t !== undefined) w.style.top = v.t + "px";
+  winClampPos(w, v.w);
+  if (v.z) w.style.zIndex = v.z;
+  w.classList.toggle("shaded", !!v.shaded);
+  if (id === "win-log" && v.h) $("#log-box").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  if (id === "win-news" && v.h) $("#news-list").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  if (id === "win-docs") $("#docs-body").style.height = v.dh ? Math.max(96, Math.min(window.innerHeight - 170, v.dh)) + "px" : "";
+  if (id === "win-myapps" && v.h) $("#ma-icons").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  if (id === "win-icons" && v.h) $("#ic-gallery").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  if (id === "win-menu" && v.h) $("#menu-text").style.height = Math.max(160, Math.min(window.innerHeight - 170, v.h)) + "px";
+  // vms/config/detail carry h only once edge-resized — an absent h means
+  // natural content height, so clear any leftover pin instead of keeping it
+  if (id === "win-vms") $("#win-vms .win-body").style.height = v.h ? Math.max(120, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
+  if (id === "win-config") $("#win-config .win-body").style.height = v.h ? Math.max(200, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
+  if (id === "win-detail") $("#win-detail .win-body").style.height = v.h ? Math.max(360, Math.min(window.innerHeight - 170, v.h)) + "px" : "";
+  if (id === "win-chat" && v.h) $(".chat-wrap").style.height = Math.max(240, Math.min(window.innerHeight - 190, v.h)) + "px";
+  if ((id.startsWith("win-ws-") || id.startsWith("win-ed-") || id.startsWith("win-iv-") || id.startsWith("win-mv-")) && v.h) {
+    const g = w.querySelector(".finder-icons, .ed-text, .iv-box, .mv-box");
+    if (g) g.style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  }
+  if (id.startsWith("win-app-") && v.h && !w._std) {
+    const fr = w.querySelector(".app-frame");
+    if (fr) fr.style.height = Math.max(120, Math.min(window.innerHeight - 120, v.h)) + "px";
+  }
+  if (agentOfWin(id) || id.startsWith("win-tool-") || isTermSessWin(id)) {
+    // the height floor is the window's own (wireGrow's minH): a tool
+    // window's is its 80×31 cells, which a remote drag cannot undercut
+    if (v.h && !cells) {
+      const g = w.querySelector(".hostterm-box");
+      if (g) g.style.height = Math.max((w._edge && w._edge.opts.minH) || 160, Math.min(window.innerHeight - 170, v.h)) + "px";
+    }
+    if (v.cw) {
+      const sc = w.querySelector(".sess-col");
+      if (sc) sc.style.width = Math.max(100, Math.min((parseInt(w.style.width) || 760) - 400, v.cw)) + "px";
+    }
+    // a shared tmux session goes by its cells, not the pixels of the
+    // desk that saved it: holding the same cols×rows in this screen's
+    // font and pixel ratio, this desk's client asks tmux for the size
+    // the session has, and takes it from no other desk (tmux sizes it
+    // to the client that attached, typed or resized last). The
+    // position is clamped again at the width that gives
+    if (cells && w._cells(v.cols, v.rows, v)) winClampPos(w);
+    if (w._fit) w._fit(); // xterm refits to the remotely applied geometry
+  }
+}
+// a window made on demand, as its opener builds it, takes the place and
+// size the layout keeps for it (docGeom) — where this desk or another
+// left it — rather than a cascade's, and that saved size rather than
+// one fitted to its picture or movie. Without an entry it stays where
+// its opener put it
+function winPlaceKept(w) {
+  const v = !IS_MOBILE && docGeom[w.id];
+  if (!v) return;
+  winGeomApply(w.id, v, w);
+  delete w.dataset.fit;
 }
 
 let winSaveT = null, winPushAt = 0;
@@ -6619,6 +6654,7 @@ function openAppWin(name, args) {
     // the app's grow box lives inside its iframe (postMessage bridge), so
     // the edge grips are wired here, with the bridge's own clamps
     if (!MAC_APPS.includes(name)) wireEdges(w, fr, 240, { minH: 120, hPad: 120 });
+    winPlaceKept(w);
   }
   openWin(w);
 }
@@ -6881,6 +6917,7 @@ function openFinderWin(path, fromWin) {
     wireFinderDrop(w);
     $("#desktop").append(w);
     initWindow(w);
+    winPlaceKept(w);
     wsUpsDraw(); // uploads already going into the folder
   }
   openWin(w);
@@ -8199,6 +8236,7 @@ function openEditorWin(path, fromWin) {
     wireGrow(w.querySelector(".grow-box"), w, ta, 360);
     $("#desktop").append(w);
     initWindow(w);
+    winPlaceKept(w);
   }
   openWin(w);
   loadEditor(w);
@@ -8525,6 +8563,7 @@ function openPageWin(path, fromWin) {
     wireGrow(w.querySelector(".grow-box"), w, w.querySelector(".pv-box"), 240, { minH: 120 });
     $("#desktop").append(w);
     initWindow(w);
+    winPlaceKept(w);
     w.dataset.fresh = "1";
   }
   openWin(w);
@@ -8625,6 +8664,7 @@ function openImageWin(path, fromWin, name, pictures) {
     wireGrow(w.querySelector(".grow-box"), w, w.querySelector(".iv-box"), 240, { minH: 120 });
     $("#desktop").append(w);
     initWindow(w);
+    winPlaceKept(w);
     if (IS_MOBILE) { wireImagePinch(w); wireImageSwipe(w); }
   }
   // the pictures this one is among, when the opener says (an issue's in
@@ -9070,6 +9110,7 @@ function openMovieWin(path, fromWin, name) {
     if (!sound) wireGrow(w.querySelector(".grow-box"), w, w.querySelector(".mv-box"), 240, { minH: 120 });
     $("#desktop").append(w);
     initWindow(w);
+    winPlaceKept(w);
     wireMovie(w);
   }
   openWin(w);

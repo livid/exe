@@ -168,6 +168,10 @@ are open. It is mirrored live to every browser looking at this desk, so
 dragging a window here moves it on your other screens too. A phone shows one
 window at a time and keeps its own.
 
+A folder's window, a file's window and an app's window keep their place when
+closed. Open one again, here or on another screen, and it comes back where it
+was left, at the same size.
+
 Terminal, Claude Code and Codex windows are mirrored the same way. One you open
 here opens on your other screens, and its close box closes it on all of them.
 A terminal window keeps the same columns and rows on every screen, so a program
