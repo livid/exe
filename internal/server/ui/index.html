@@ -1406,6 +1406,28 @@ a.svc:hover { text-decoration: underline; }
 .sess-day:active .ts { fill: #444; }
 .sess-day:active .tu { fill: #555; }
 .sess-row.in { padding-left: 20px; }
+/* a row's information, while a mouse rests on it (sessTipper): a box on
+   the desk left of the window, so it never lies over the terminal as the
+   browser's tooltip did; right of the column when the window has no room
+   at the screen's left edge. Its line and its 7×13 arrow are ink, so the
+   night sees them; the arrow's base opens into the border (one line), and
+   between 1x and 2x it is drawn as geometry */
+.sess-tip { position: fixed; z-index: 4500; box-sizing: border-box; max-width: 280px;
+  padding: 3px 7px 4px 6px; background: #fff; color: var(--black); border: 1px solid currentColor;
+  font: 12px/16px var(--font); pointer-events: none; cursor: default; }
+.sess-tip b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sess-tip .g { color: #666; overflow-wrap: anywhere; }
+.sess-tip .st { display: flex; align-items: center; gap: 5px; }
+.sess-tip .st > :first-child { flex: none; }
+.sess-tip-arr { position: absolute; right: -7px; display: block; }
+.sess-tip.r .sess-tip-arr { right: auto; left: -7px; transform: scaleX(-1); }
+.sess-tip-arr .k { fill: currentColor; }
+.sess-tip-arr .w { fill: #fff; }
+.sess-tip-arr .geo { display: none; }
+@media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) {
+  .sess-tip-arr .px { display: none; }
+  .sess-tip-arr .geo { display: inline; }
+}
 .sess-btns { flex: none; border-top: 1px solid var(--black); padding: 12px; display: flex; justify-content: center; gap: 12px; }
 /* New, and in the Claude Code window Search beside it: one width for the
    set, the HIG's 58px, 12px apart. A column dragged too narrow for both
@@ -10223,6 +10245,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   // frame says so — the browser keeps no note of its own
   const list = w.querySelector(".sess-list"), newBtn = w.querySelector(".sess-new");
   const findBtn = w.querySelector(".sess-find"); // Search, in the Claude Code window alone (below)
+  const sessTip = list ? sessTipper(w, list) : null; // a row's information on a mouse's rest
   let sessions = [{ name: "", number: 1, title: "" }], current = "", shown = "";
   // conversations started elsewhere — Codex's threads from the ChatGPT
   // app on a phone or the Codex app (codexthreads.go), Claude Code's
@@ -10293,8 +10316,15 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     const off = group.filter(s => s.name !== current);
     const wants = !open && off.some(s => s.wants || s.bell), working = !open && !wants && off.some(s => s.working);
     const n = group.length;
-    // no tooltip on the column's rows: it would lie over the terminal
+    // its information goes in the box beside the window (sessTipper),
+    // never a tooltip, which would lie over the terminal
     const row = el("div", { class: "sess-day" });
+    row._tip = { key: "d " + k, lines: () => [
+      el("b", {}, new Date(group[0].created * 1000).toLocaleDateString(UI_LOCALE, { weekday: "long", year: "numeric", month: "long", day: "numeric" })),
+      el("div", {}, L`${n} session${n === 1 ? "" : "s"} started this day`),
+      ...(wants ? [sessTipLine(sessBell, L("A session in it is waiting for you"))]
+        : working ? [sessTipLine(() => el("span", { class: "sess-live" }), L("A session in it is still working"))] : []),
+    ] };
     const tri = el("span", { class: "sess-tri" });
     tri.innerHTML = open ? FL_OPEN : FL_SHUT;
     row.append(tri, el("span", { class: "t" }, dayLabel(group[0].created)));
@@ -10318,6 +10348,21 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // (agentrestart.go)
     const stopped = off && s.stopped;
     const row = el("div", { class: "sess-row" + (inDay ? " in" : "") + (s.name === current ? " sel" : "") + (s.title ? "" : " untitled") });
+    // the box beside the window (sessTipper): its title, its name, how it
+    // stands, with the row's own mark, and when it started
+    const state = stopped ? (s.put_away ? L("Put away") : L("Stopped when this host restarted"))
+      : wants ? (s.state === "waiting" ? L("Waiting for you: a permission, or a question")
+        : s.state === "done" ? L("Finished its turn — waiting for you")
+        : L("Rang the bell while no window was showing it"))
+      : working ? L("Still working") : "";
+    const mark = wants ? sessBell : working ? () => el("span", { class: "sess-live" }) : stopped ? sessAway : null;
+    row._tip = { key: "s " + s.name, lines: () => [
+      el("b", {}, sessTitle(s)),
+      ...(s.name ? [el("div", { class: "g" }, s.name)] : []),
+      ...(state ? [sessTipLine(mark, state)] : []),
+      ...(s.created ? [el("div", {}, L`Started ${sessWhen(s.created)}`)] : []),
+      ...(stopped ? [el("div", { class: "g" }, L("Click to continue it."))] : []),
+    ] };
     if (wants) row.append(sessBell());
     else if (working) row.append(el("span", { class: "sess-live" }));
     else if (stopped) row.append(sessAway());
@@ -10366,8 +10411,20 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       row.append(el("span", { class: "t" }, threadTitle(t)));
       row.onclick = () => { resumeThread(t); term.focus(); };
       row.addEventListener("contextmenu", e => threadMenu(e, t));
+      // the box beside the window (sessTipper): where and when it started,
+      // its folder, whether it is still open there, and what a click does
+      const there = t.open ? (t.working ? L`Still open in ${t.origin}, working` : L`Still open in ${t.origin}`)
+        : t.working ? L("Still working there") : "";
+      row._tip = { key: "t " + t.thread, lines: () => [
+        el("b", {}, threadTitle(t)),
+        el("div", {}, L`Started in ${t.origin} ${sessWhen(t.created)}`),
+        ...(t.cwd ? [el("div", { class: "g" }, t.cwd)] : []),
+        ...(there ? [sessTipLine(() => el("span", { class: "sess-live" }), there)] : []),
+        el("div", { class: "g" }, L("Click to continue it here, in a session of its own.")),
+      ] };
       return row;
     }));
+    if (sessTip) sessTip.refresh();
     // the current row comes into view when the current session changes
     // — the phone's strip slides sideways to the one the window opened
     // on, a tall desktop list down to it — and the list stays put
@@ -11464,6 +11521,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     clearInterval(hb);
     clearTimeout(probe);
     if (colRO) colRO.disconnect();
+    if (sessTip) sessTip.stop();
     if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
     term.dispose();
     if (!sess) return;
@@ -11547,6 +11605,111 @@ function keyRowButtons() {
     + ["left", "up", "down", "right"].map(k => `<button class="ghost" data-k="${k}" aria-label="${k[0].toUpperCase() + k.slice(1)} arrow">${svg(arrow[k], 7)}</button>`).join("");
 }
 // the same dot hollow: a thread that lives elsewhere, not in a session here
+// a row's information in an agent window's column, while a mouse rests on
+// it: a box with a small arrow at the row, on the desk to the left of the
+// window, so it never lies over the terminal as the browser's tooltip did
+// (b78e40f); to the right of the column when the window has no room at
+// the screen's left edge. Each row says what it holds (row._tip: a key
+// that outlives a frame's new rows, and its lines); the column calls
+// refresh() after each render, and the box follows the row under the
+// pointer. 600ms of rest shows it, and while one shows (or one went
+// within 400ms) the next row's shows at once, as a menu bar's menus do
+const SESS_TIP_ARR = (() => {
+  // pixels: column 0 is the box's border, open (white) but for the first
+  // and last rows; the point is column 6 of row 6
+  let k = "", w = "";
+  for (let y = 0; y < 13; y++) {
+    const e = 6 - Math.abs(y - 6);
+    k += `M${e} ${y}h1v1h-1z`;
+    if (e) w += `M0 ${y}h${e}v1h-${e}z`;
+  }
+  return `<svg class="sess-tip-arr" width="7" height="13" viewBox="0 0 7 13" aria-hidden="true">`
+    + `<g class="px" shape-rendering="crispEdges"><path class="k" d="${k}"/><path class="w" d="${w}"/></g>`
+    + `<g class="geo" shape-rendering="geometricPrecision"><path class="k" d="M0 0L7 6.5L0 13z"/><path class="w" d="M0 1.36L5.53 6.5L0 11.64z"/></g></svg>`;
+})();
+function sessTipper(w, list) {
+  let box = null, key = "", wantKey = "", timer = 0, warmUntil = 0, px = 0, py = 0;
+  const rowAt = (x, y) => {
+    const r = document.elementFromPoint(x, y)?.closest(".sess-row, .sess-day");
+    return r && r._tip && list.contains(r) ? r : null;
+  };
+  const hide = () => {
+    clearTimeout(timer); timer = 0; wantKey = "";
+    if (box) { box.remove(); box = null; warmUntil = Date.now() + 400; }
+    key = "";
+  };
+  const place = row => {
+    const dpr = window.devicePixelRatio || 1, snap = v => Math.round(v * dpr) / dpr;
+    const wr = w.getBoundingClientRect(), rr = row.getBoundingClientRect();
+    const cr = (w.querySelector(".sess-col") || list).getBoundingClientRect();
+    box.style.width = "";
+    box.style.left = box.style.top = "0px";
+    // a whole number of device pixels wide, so its right border is one
+    const bw = Math.ceil(box.getBoundingClientRect().width * dpr) / dpr;
+    box.style.width = bw + "px";
+    const bh = box.getBoundingClientRect().height, mid = rr.top + rr.height / 2;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    // left of the window, the arrow's point 2px off its edge (the arrow
+    // stands 6px out of the box); with no room there, right of the column
+    let left = wr.left - 8 - bw;
+    const right = left < 4;
+    if (right) left = cr.right + 8;
+    left = snap(Math.max(4, Math.min(left, vw - 4 - bw)));
+    const top = snap(Math.max(24, Math.min(mid - bh / 2, vh - 4 - bh)));
+    box.classList.toggle("r", right);
+    box.style.left = left + "px"; box.style.top = top + "px";
+    // the arrow's middle row on the row's middle, within the box's sides
+    box.lastChild.style.top = Math.max(0, Math.min(snap(mid - 6.5) - top - 1, bh - 2 - 13)) + "px";
+  };
+  const show = row => {
+    clearTimeout(timer); timer = 0; wantKey = "";
+    if (!box) { box = el("div", { class: "sess-tip", role: "tooltip" }); document.body.append(box); }
+    key = row._tip.key;
+    box.replaceChildren(...row._tip.lines());
+    box.insertAdjacentHTML("beforeend", SESS_TIP_ARR);
+    place(row);
+  };
+  const over = row => {
+    if (!row) { hide(); return; }
+    if (row._tip.key === key || (timer && row._tip.key === wantKey)) return;
+    if (box || Date.now() < warmUntil) { show(row); return; }
+    clearTimeout(timer);
+    wantKey = row._tip.key;
+    timer = setTimeout(() => { timer = 0; const r = rowAt(px, py); if (r && r._tip.key === wantKey) show(r); else hide(); }, 600);
+  };
+  list.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    px = e.clientX; py = e.clientY;
+    over(rowAt(px, py));
+  });
+  list.addEventListener("pointerleave", hide);
+  list.addEventListener("scroll", hide);
+  list.addEventListener("wheel", hide, { passive: true });
+  // a press anywhere (a click on the row, a menu, a drag of the window),
+  // a key, or the page going away puts it away; the window's teardown
+  // takes these back (stop)
+  const ac = new AbortController();
+  document.addEventListener("pointerdown", hide, { capture: true, signal: ac.signal });
+  document.addEventListener("keydown", hide, { capture: true, signal: ac.signal });
+  window.addEventListener("blur", hide, { signal: ac.signal });
+  return {
+    hide,
+    stop() { hide(); ac.abort(); },
+    // after a render: the rows are new, and the one under the pointer may
+    // be another session's now
+    refresh() {
+      if (!key && !timer) return;
+      if (!w.isConnected || w.hidden) { hide(); return; }
+      const r = rowAt(px, py);
+      if (!r) { hide(); return; }
+      if (timer) { wantKey = r._tip.key; return; }
+      show(r);
+    },
+  };
+}
+function sessTipLine(mark, text) {
+  return el("div", { class: "st" }, ...(mark ? [mark()] : []), el("span", {}, text));
+}
 function sessAway() {
   const b = el("span", { class: "sess-away" });
   b.innerHTML = '<svg width="7" height="7" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1zM2 2h3v3h-3z" fill="currentColor"/></svg>';
