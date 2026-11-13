@@ -168,3 +168,121 @@ func TestConfigIcon(t *testing.T) {
 		t.Errorf("a save beside a newer exe's icon: %d", code)
 	}
 }
+
+// The menu bar wears the node's icon at its left, drawn into the desk's
+// page so it is there from the first frame, in the place of exe's
+// computer, which stays in the markup behind it for the Icon Editor. The
+// default, and an icon this node lacks, serve the page as it always was;
+// the page's tag names the icon, and so does the layout stream.
+func TestNodeIconMenuBar(t *testing.T) {
+	cfg := &config.Config{}
+	s := New(cfg, nil, nil, "", t.TempDir())
+	get := func(etag string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", "/", nil)
+		if etag != "" {
+			req.Header.Set("If-None-Match", etag)
+		}
+		s.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+	event := func() string {
+		s.ui.mu.Lock()
+		defer s.ui.mu.Unlock()
+		return string(s.ui.eventLocked("", s.Config()))
+	}
+	if n := bytes.Count(uiIndex, appleMenuTitle); n != 1 {
+		t.Fatalf("the page names the Apple menu %d times, want once", n)
+	}
+	def := get("")
+	if def.Code != http.StatusOK || !bytes.Equal(def.Body.Bytes(), uiPages["en"]) {
+		t.Fatalf("the default icon's page is not the page: %d", def.Code)
+	}
+	if !strings.Contains(event(), `"icon":"exe"`) {
+		t.Errorf("the layout stream does not name the default icon: %.200s", event())
+	}
+	defTag := def.Header().Get("ETag")
+
+	pick := nodeIcons[2]
+	cfg.Icon = pick.ID
+	rec := get("")
+	page := rec.Body.String()
+	at := strings.Index(page, string(appleMenuTitle))
+	open := at + strings.Index(page[at:], ">") + 1
+	want := `<svg class="node-icon" data-icon="` + pick.ID + `" width="16" height="16" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#`
+	if !strings.HasPrefix(page[open:], want) {
+		t.Fatalf("the Apple menu opens with %.160s, want the node's icon", page[open:])
+	}
+	if rest := page[open+len(pick.menuSVG()):]; !strings.HasPrefix(rest, `<svg width="15" height="15" viewBox="0 0 32 32"`) {
+		t.Errorf("exe's computer is not behind the node's icon: %.80s", rest)
+	}
+	if len(page) != len(uiPages["en"])+len(pick.menuSVG()) {
+		t.Errorf("the page grew by %d, want the icon's %d", len(page)-len(uiPages["en"]), len(pick.menuSVG()))
+	}
+	tag := rec.Header().Get("ETag")
+	if tag == defTag || !strings.Contains(tag, pick.ID) {
+		t.Errorf("the picked icon's page has the tag %s (the default's is %s)", tag, defTag)
+	}
+	if again := get(tag); again.Code != http.StatusNotModified {
+		t.Errorf("the picked icon's page asked again: %d, want 304", again.Code)
+	}
+	if again := get(defTag); again.Code != http.StatusOK {
+		t.Errorf("the default's tag kept the old page: %d, want 200", again.Code)
+	}
+	if !strings.Contains(event(), `"icon":"`+pick.ID+`"`) {
+		t.Errorf("the layout stream does not name %s: %.200s", pick.ID, event())
+	}
+
+	// a page in another language wears it too, and another icon replaces it
+	cfg.Language, cfg.Icon = "ja", nodeIcons[3].ID
+	page = get("").Body.String()
+	if !strings.Contains(page, `<html lang="ja">`) || !strings.Contains(page, nodeIcons[3].menuSVG()) || strings.Contains(page, `data-icon="`+pick.ID+`"`) {
+		t.Errorf("the ja page does not wear %s alone", nodeIcons[3].ID)
+	}
+
+	cfg.Language, cfg.Icon = "", "no-such-icon"
+	if rec := get(""); !bytes.Equal(rec.Body.Bytes(), uiPages["en"]) || rec.Header().Get("ETag") != defTag {
+		t.Error("an icon this node lacks did not serve the page as it was")
+	}
+	if !strings.Contains(event(), `"icon":"exe"`) {
+		t.Errorf("an icon this node lacks is not named as the default: %.200s", event())
+	}
+}
+
+// A Save that picks another icon tells every desk, which swaps it into its
+// menu bar; one that keeps it, or names the default either way, tells none.
+func TestConfigIconAnnounced(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("EXE_HOME", home)
+	if filepath.Dir(config.Path()) != home {
+		t.Fatalf("config path %s is not the test's", config.Path())
+	}
+	s := New(config.Default(), nil, nil, "", home)
+	ch := make(chan []byte, 8)
+	s.ui.mu.Lock()
+	s.ui.subs = map[chan []byte]struct{}{ch: {}}
+	s.ui.mu.Unlock()
+	put := func(body, heard string) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, httptest.NewRequest("PUT", "/v1/config", bytes.NewBufferString(body)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: %d", body, rec.Code)
+		}
+		select {
+		case ev := <-ch:
+			if string(ev) != heard {
+				t.Errorf("%s: the desks heard %s, want %s", body, ev, heard)
+			}
+		default:
+			if heard != "" {
+				t.Errorf("%s: no desk was told, want %s", body, heard)
+			}
+		}
+	}
+	id := nodeIcons[5].ID
+	put(`{"icon":"exe"}`, "")
+	put(`{"icon":"`+id+`"}`, `{"icon":"`+id+`"}`)
+	put(`{"icon":"`+id+`","default_cpus":3}`, "")
+	put(`{"icon":""}`, `{"icon":"exe"}`)
+}

@@ -169,6 +169,20 @@ func (ic *nodeIcon) render(size, scale int, onTile bool) []byte {
 // svg is the icon as the desk draws its own: one path of one-pixel-high
 // runs per colour, crisp at every scale.
 func (ic *nodeIcon) svg() []byte {
+	return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">` + ic.paths() + "</svg>")
+}
+
+// menuSVG is the icon as the menu bar wears it, left of the menus, in the
+// place of exe's computer: 16 pixels, half the grid, so a screen at 1x
+// keeps every other row and one at 2x all of them. The desk's nodeIconSvg
+// draws the same markup when a desk hears of a new icon.
+func (ic *nodeIcon) menuSVG() string {
+	return `<svg class="node-icon" data-icon="` + ic.ID + `" width="16" height="16" viewBox="0 0 32 32" shape-rendering="crispEdges">` + ic.paths() + "</svg>"
+}
+
+// paths is the art: a path of runs for each colour, in the order the rows
+// first meet them.
+func (ic *nodeIcon) paths() string {
 	runs := map[color.NRGBA]*strings.Builder{}
 	var order []color.NRGBA
 	for y := 0; y < 32; y++ {
@@ -191,12 +205,51 @@ func (ic *nodeIcon) svg() []byte {
 		}
 	}
 	var out strings.Builder
-	out.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">`)
 	for _, c := range order {
 		fmt.Fprintf(&out, `<path fill="#%02x%02x%02x" d="%s"/>`, c.R, c.G, c.B, runs[c].String())
 	}
-	out.WriteString("</svg>")
-	return []byte(out.String())
+	return out.String()
+}
+
+// The desk's page names the Apple menu's title once, and the menu bar's
+// icon goes first inside it.
+var appleMenuTitle = []byte(`data-m="apple"`)
+
+// nodeIconPageLast is the desk's page as nodeIconPage last drew it: the
+// node keeps one icon, in one language, so one page is all it asks for
+// again; another is drawn when either changes.
+var nodeIconPageLast struct {
+	sync.Mutex
+	key  string
+	page []byte
+}
+
+// nodeIconPage is the desk's page with the node's icon at the left of the
+// menu bar, drawn into the page so the desk shows it from the first frame.
+// exe's computer stays in the markup, behind it (the Icon Editor repaints
+// that one); the default icon serves the page as it is.
+func nodeIconPage(page []byte, lang string, ic *nodeIcon) []byte {
+	if ic.ID == defaultNodeIcon {
+		return page
+	}
+	last := &nodeIconPageLast
+	last.Lock()
+	defer last.Unlock()
+	if key := lang + "/" + ic.ID; last.key != key {
+		at := bytes.Index(page, appleMenuTitle)
+		if at < 0 {
+			return page
+		}
+		end := bytes.IndexByte(page[at:], '>')
+		if end < 0 {
+			return page
+		}
+		at += end + 1
+		b := make([]byte, 0, len(page)+4096)
+		b = append(append(append(b, page[:at]...), ic.menuSVG()...), page[at:]...)
+		last.key, last.page = key, b
+	}
+	return last.page
 }
 
 // nodeIconFile is how each of the desk's icon files is drawn. The four

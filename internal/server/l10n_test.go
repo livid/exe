@@ -330,7 +330,7 @@ func TestConfigLanguage(t *testing.T) {
 	default:
 	}
 	s.ui.mu.Lock()
-	ev := string(s.ui.eventLocked("", s.Config().UILanguage()))
+	ev := string(s.ui.eventLocked("", s.Config()))
 	s.ui.mu.Unlock()
 	if !strings.Contains(ev, `"lang":"ja"`) {
 		t.Errorf("the layout stream does not name the language: %s", ev)

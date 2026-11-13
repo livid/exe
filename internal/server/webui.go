@@ -211,16 +211,21 @@ func (s *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 	// no-cache makes a plain reload always revalidate to the new build, and
 	// the ETag lets that revalidation come back as a 304. The page is stamped
 	// with deskBuild, so that is its tag: a system app changing changes the
-	// page's bytes too. Each language is a page of its own, and its tag says so
-	lang := s.Config().UILanguage()
+	// page's bytes too. Each language is a page of its own, and its tag says
+	// so, and so is each node icon the menu bar wears (nodeIconPage)
+	cfg := s.Config()
+	lang, ic := cfg.UILanguage(), nodeIconFor(cfg.Icon)
 	tag := deskBuild
 	if lang != "en" {
 		tag += "-" + lang
 	}
+	if ic.ID != defaultNodeIcon {
+		tag += "-" + ic.ID
+	}
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("ETag", `"`+tag+`"`)
-	http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(uiPages[lang]))
+	http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(nodeIconPage(uiPages[lang], lang, ic)))
 }
 
 // handleServiceWorker serves the desktop's service worker from the root so
@@ -556,6 +561,11 @@ func (s *Server) handleConfigPut(w http.ResponseWriter, r *http.Request) {
 	// its next layout stream, which names the language too)
 	if old.UILanguage() != nc.UILanguage() {
 		s.uiAnnounce(map[string]any{"lang": nc.UILanguage()})
+	}
+	// and every desk wears the node's icon in its menu bar: each swaps it
+	// in (the layout stream names it too, for a desk that misses this)
+	if was, now := nodeIconFor(old.Icon).ID, nodeIconFor(nc.Icon).ID; was != now {
+		s.uiAnnounce(map[string]any{"icon": now})
 	}
 
 	var restart []string

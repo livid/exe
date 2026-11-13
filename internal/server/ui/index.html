@@ -83,6 +83,13 @@ a { color: #202a87; text-decoration: underline; }
 }
 .menu { display: flex; align-items: center; padding: 0 10px; font-weight: bold; }
 .menu.appl { padding: 0 12px; }
+/* this node's icon (Configuration → General), drawn in by the daemon or
+   swapped in by nodeIconSeen: 16px, half its grid, so 1x keeps every other
+   row; it gives the pixel back so the menus stand where the 15px computer
+   puts them, and its top is the computer's (the bar's 19px would centre it
+   on a half pixel). The computer stays behind it for the Icon Editor */
+.menu.appl > .node-icon { flex: none; margin: 1px -1px 0 0; }
+.menu.appl > .node-icon + svg { display: none; }
 .menu.open { background: var(--hl); color: #fff; }
 .mb-right { margin-left: auto; display: flex; align-items: stretch; }
 /* the three glyph buttons at the right: Show Desktop, Show All Windows, then the magnifier */
@@ -4739,6 +4746,7 @@ function winSubscribe() {
     try { ev = JSON.parse(e.data); } catch (err) { return; }
     buildSeen(ev.build);
     langSeen(ev.lang);
+    nodeIconSeen(ev.icon);
     // not a layout: a Terminal session started, here or elsewhere
     if (ev.term) { if (ev.client !== WIN_CLIENT) termsFollow("win-term-" + ev.term.number, ev.client); return; }
     const stale = (ev.rev || 0) <= winRev;
@@ -7430,8 +7438,10 @@ const ICON_DEFS = [
   { key: "mon-net", label: L("Network port"), size: 16, get: () => MON_NET_ICON, set: s => MON_NET_ICON = s },
   { key: "mon-disk", label: L("Hard disk"), size: 16, get: () => MON_DISK_ICON, set: s => MON_DISK_ICON = s },
   // the menubar Mac is the 32-grid art shown at 15px — edited at 32, the
-  // custom SVG gets its display size re-stamped on the way into the DOM
-  { key: "apple", label: L("Apple Menu"), size: 32, disp: 15, dom: "#menubar .menu.appl svg" },
+  // custom SVG gets its display size re-stamped on the way into the DOM.
+  // A node icon picked in Configuration stands before it, and over it
+  { key: "apple", label: L("Apple Menu"), size: 32, disp: 15, dom: "#menubar .menu.appl > svg:not(.node-icon)",
+    note: L("the menu bar wears the node's icon instead when Configuration picks one") },
   { key: "showdesk", label: L("Show Desktop"), size: 15, dom: "#showdesk-btn svg" },
   { key: "showall", label: L("Show All Windows"), size: 15, dom: "#showall-btn svg" },
   { key: "search", label: L("Search"), size: 15, dom: "#search-btn svg" },
@@ -12998,7 +13008,7 @@ const LANGUAGES = [["en", "English"], ["zh-Hans", "简体中文"], ["ja", "日�
 const CONFIG_FIELDS = [
   { group: "General", fields: [
     { path: "language", label: "Language", languages: true, hint: "the menus, windows and messages of every desk on this node — they load again in it on Save" },
-    { path: "icon", label: "Icon", nodeIcons: true, hint: "this node's icon in the browser tab and on a phone's Home Screen — a phone keeps the icon it was added with, so add the desk to the Home Screen again to see a new one" },
+    { path: "icon", label: "Icon", nodeIcons: true, hint: "this node's icon in the menu bar, the browser tab and on a phone's Home Screen — a phone keeps the icon it was added with, so add the desk to the Home Screen again to see a new one" },
   ]},
   { group: "Daemon", fields: [
     { path: "listen", hint: "rebinds live on Save — bind a Tailscale IP for remote access" },
@@ -13107,6 +13117,24 @@ function nodeIconLinks(id) {
     const l = document.querySelector(sel);
     if (l) l.href = href + q;
   }
+}
+// The menu bar wears this node's icon at its left, before exe's computer
+// (which the Icon Editor repaints, and which shows while the node has the
+// default). The daemon draws it into the page (nodeicon.go, nodeIconPage);
+// a Save here, or the layout stream telling of one made on another desk,
+// swaps it in, with the tab's icon. The stream names the icon the daemon
+// draws: the default for one this desk's set lacks, and so does this.
+let nodeIconId = $("#menubar .menu.appl > .node-icon")?.dataset.icon || "exe";
+async function nodeIconSeen(id) {
+  if (!id || id === nodeIconId) return;
+  nodeIconId = id;
+  nodeIconLinks(id);
+  const set = await nodeIconsOnce().catch(() => null);
+  if (!set || nodeIconId !== id) return; // a newer one came meanwhile
+  const ic = set.find(x => x.id === id) || set[0];
+  const menu = $("#menubar .menu.appl");
+  menu.querySelector(":scope > .node-icon")?.remove();
+  if (ic !== set[0]) menu.insertAdjacentHTML("afterbegin", nodeIconSvg(ic, 16).replace("<svg ", `<svg class="node-icon" data-icon="${ic.id}" `));
 }
 // modelSelect is a dropdown of a backend's live model list (Ollama's
 // /api/tags or the ChatGPT catalog via /v1/chat/models). Until the list
@@ -13309,7 +13337,7 @@ $("#cfg-save").onclick = async () => {
     const body = { ...nc };
     for (const g of cfgGroups) if (g.section) delete body[g.section];
     const res = await j("/v1/config", { method: "PUT", json: body });
-    if ((nc.icon || "") !== (loadedConfig.icon || "")) nodeIconLinks(nc.icon);
+    if ((nc.icon || "") !== (loadedConfig.icon || "")) nodeIconSeen(nc.icon || "exe");
     loadedConfig = nc;
     // a new language: this desk loads again into it at once, and the others
     // hear it from the daemon. Unsaved work holds that, as for a new build
