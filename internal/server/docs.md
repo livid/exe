@@ -684,6 +684,7 @@ at once; a ninth takes the place of the oldest.
 
 On a phone the desktop becomes a home screen of icons, and windows go
 fullscreen, one at a time. They cannot be moved or resized there.
+Newsfeed, Chat and Trash come last in the grid, after the apps.
 
 - Tap an icon to open it. It swells and fades as its window comes up.
 - Closing a window walks back through the windows you opened before it, like

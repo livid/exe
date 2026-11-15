@@ -1888,7 +1888,12 @@ body.mobile .notice { width: auto; max-width: none; }
    windows the way a phone OS switches apps. Desktop icons become a
    home-screen grid and everything opens on a single tap. */
 body.mobile { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-body.mobile #icons { flex-flow: row wrap; align-content: flex-start; justify-content: flex-start; gap: 18px 6px; }
+/* one home-screen grid: both icon groups' boxes step aside (display:
+   contents), so every icon is a tile of the rail itself and the system
+   icons (Newsfeed, Chat, Trash) follow the apps as its last tiles rather
+   than keeping their bottom-anchored column */
+body.mobile #rail { flex-flow: row wrap; align-items: stretch; align-content: flex-start; justify-content: flex-start; gap: 18px 6px; }
+body.mobile #icons, body.mobile #sys-icons { display: contents; }
 body.mobile #desktop .window { position: fixed;
   inset: calc(20px + var(--sat)) var(--sar) auto var(--sal) !important;
   /* as tall as the visual viewport, not the layout one: the keyboard
