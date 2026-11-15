@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,6 +35,7 @@ var alertRules = map[string]alertRule{
 	"PUMP": {5, 12},
 	"MET":  {6, 15},
 	"SKR":  {8, 25},
+	"SPCX": {3, 6}, // from Jupiter's candles: it moves with the stock, at the US open
 }
 
 // alertTokens is the order the ticker shows them; alertPairs is the ticker's
@@ -43,21 +45,15 @@ var alertTokens = []string{"SOL", "PUMP", "MET", "SKR"}
 const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,PUMP-SOL,MET-SOL,SKR-SOL"
 
 // appOnlyTokens are the Solana app's tokens that are not the ticker's. The
-// sampler records their dollar price each minute too, for the app's head,
-// but they have no alertRule, so no move of theirs earns an alert.
+// sampler records their dollar price each minute too, for the app's head
+// and for the rule: one with an alertRule earns alerts like the ticker's.
+// They are no Solana ecosystem tokens, so their alerts say no SOL price.
 var appOnlyTokens = []string{"SPCX"}
 
 // appTokens is the Solana app's list in its order: the ticker's, then its own.
 var appTokens = append(append([]string{}, alertTokens...), appOnlyTokens...)
 
-func isAppToken(tok string) bool {
-	for _, t := range appTokens {
-		if t == tok {
-			return true
-		}
-	}
-	return false
-}
+func isAppToken(tok string) bool { return slices.Contains(appTokens, tok) }
 
 const (
 	alertCap       = 4                // per token per sliding 24h
@@ -146,7 +142,7 @@ func (s *Server) RunAlerts(ctx context.Context) {
 	s.alertMu.Lock()
 	s.alerts = st
 	s.alertMu.Unlock()
-	log.Printf("price alerts: watching %s, sampling %s for the Solana app (%d samples on file, %d alerts)", strings.Join(alertTokens, ", "), strings.Join(appOnlyTokens, ", "), countSamples(st), len(st.Alerts))
+	log.Printf("price alerts: watching %s (%d samples on file, %d alerts)", strings.Join(appTokens, ", "), countSamples(st), len(st.Alerts))
 	for ctx.Err() == nil {
 		s.alertTick(ctx, time.Now())
 		// wake just past the next whole minute so samples land on a steady grid
@@ -214,7 +210,7 @@ func (s *Server) alertTick(ctx context.Context, now time.Time) {
 	}
 	st.LastOK, st.LastErr = now.UTC(), ""
 	var fresh []*alertRec
-	for _, tok := range alertTokens {
+	for _, tok := range appTokens {
 		if quotes[tok+"-USD"] == nil || quotes[tok+"-USD"].Spot <= 0 {
 			continue
 		}
@@ -364,7 +360,7 @@ func alertStep(st *alertState, tok string, now time.Time) *alertRec {
 	} else {
 		rec.Window, rec.Change, rec.From = "24h", r24, ref24.P
 	}
-	if tok != "SOL" { // the same move in SOL terms, from SOL's own samples
+	if tok != "SOL" && !slices.Contains(appOnlyTokens, tok) { // the same move in SOL terms, from SOL's own samples
 		if sol := st.Samples["SOL"]; len(sol) > 0 && sol[len(sol)-1].T == now.Unix() {
 			ref := time.Hour
 			if rec.Window == "24h" {

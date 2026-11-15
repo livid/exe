@@ -14125,7 +14125,7 @@ async function pxPushToggle() {
     const reg = await navigator.serviceWorker.ready;
     pxPushSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pxKeyBytes(key) });
     await j("/v1/push/subscribe", { method: "POST", json: pxPushSub.toJSON() });
-    toast(L("On: big moves of SOL, PUMP, MET and SKR will reach this device."));
+    toast(L("On: big moves of SOL, PUMP, MET, SKR and SPCX will reach this device."));
   } catch (e) { toast(L`Could not turn notifications on: ${e.message}`); }
 }
 async function pxAlertsRefresh() {
@@ -14147,6 +14147,8 @@ function pxRecentItems() {
     const r = t => t + " " + pxAlerts.rules[t].hour + "% / " + pxAlerts.rules[t].day + "%";
     items.push("-", { label: L("A move: in an hour / in a day"), dis: true },
       { label: r("SOL") + " · " + r("PUMP"), dis: true }, { label: r("MET") + " · " + r("SKR"), dis: true },
+      // SPCX, the Solana app's own token: a line of its own, when the daemon has its rule
+      ...(pxAlerts.rules.SPCX ? [{ label: r("SPCX"), dis: true }] : []),
       { label: L`at most ${pxAlerts.cap} a day per token`, dis: true });
   }
   return items;

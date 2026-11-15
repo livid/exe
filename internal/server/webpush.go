@@ -185,7 +185,7 @@ func (s *Server) handlePushSubscribe(w http.ResponseWriter, r *http.Request) {
 // POST /v1/push/test — a hello to every subscribed browser, so a phone can
 // be checked right after turning notifications on.
 func (s *Server) handlePushTest(w http.ResponseWriter, r *http.Request) {
-	n, errs := s.pushAll(r.Context(), pushMessage{Title: "exe notifications work", Body: "Big moves of SOL, PUMP, MET and SKR will arrive like this.", Tag: "px-test"})
+	n, errs := s.pushAll(r.Context(), pushMessage{Title: "exe notifications work", Body: "Big moves of SOL, PUMP, MET, SKR and SPCX will arrive like this.", Tag: "px-test"})
 	writeJSON(w, http.StatusOK, map[string]any{"sent": n, "errors": errs})
 }
 

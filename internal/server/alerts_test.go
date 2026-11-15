@@ -129,8 +129,8 @@ func TestSampleNear(t *testing.T) {
 	}
 }
 
-// The Solana app's own token has its day of samples like the ticker's, no
-// rule and no moves; a token neither follows is refused.
+// The Solana app's own token has its day of samples like the ticker's and
+// its rule; a token neither follows is refused.
 func TestPriceHistoryAppOnly(t *testing.T) {
 	s := &Server{alerts: &alertState{Samples: map[string][]priceSample{
 		"SPCX": {{T: 1793466000, P: 138.5}}, "SOL": {{T: 1793466000, P: 72}},
@@ -143,16 +143,54 @@ func TestPriceHistoryAppOnly(t *testing.T) {
 		return rec.Code, out
 	}
 	code, out := get("?token=spcx")
-	if code != http.StatusOK || out["token"] != "SPCX" || out["rule"] != nil || len(out["samples"].([]any)) != 1 || len(out["moves"].([]any)) != 0 {
+	if rule, _ := out["rule"].(map[string]any); code != http.StatusOK || out["token"] != "SPCX" || len(out["samples"].([]any)) != 1 || rule["hour"] != 3.0 || rule["day"] != 6.0 {
 		t.Errorf("SPCX: %d %v", code, out)
-	}
-	if _, out := get("?token=SOL"); out["rule"] == nil {
-		t.Errorf("SOL keeps its rule: %v", out)
 	}
 	if code, _ := get("?token=DOGE"); code != http.StatusBadRequest {
 		t.Errorf("DOGE: %d, want 400", code)
 	}
-	if _, ok := alertRules["SPCX"]; ok {
-		t.Error("SPCX earns no alert")
+}
+
+// SPCX, off the ticker, alerts by its own rule on its own samples, and its
+// text is in dollars alone: it is a share, not a Solana token, so no SOL
+// price and no move in SOL terms, though SOL moved that hour too.
+func TestAlertAppOnlyToken(t *testing.T) {
+	st := &alertState{Samples: map[string][]priceSample{}, PrevHit: map[string]bool{}, NextID: 1}
+	t0 := time.Date(2026, 11, 12, 13, 0, 0, 0, time.UTC)
+	var r *alertRec
+	for m := 0; m <= 95; m++ {
+		now := t0.Add(time.Duration(m) * time.Minute)
+		p, sol := 140.0, 72.0
+		if m >= 94 { // the US open: +3.2% within the hour
+			p, sol = 144.5, 73.0
+		}
+		st.Samples["SOL"] = appendSample(st.Samples["SOL"], priceSample{T: now.Unix(), P: sol}, now)
+		st.Samples["SPCX"] = appendSample(st.Samples["SPCX"], priceSample{T: now.Unix(), P: p}, now)
+		if got := alertStep(st, "SPCX", now); got != nil {
+			if r != nil || m != 95 {
+				t.Fatalf("minute %d: %+v", m, *got)
+			}
+			r = got
+		}
+	}
+	if r == nil || r.Window != "1h" || r.SOLChange != 0 || r.InSOL != 0 {
+		t.Fatalf("the alert: %+v", r)
+	}
+	title, body := alertText(r, t0.Add(95*time.Minute))
+	if title != "SPCX +3.2% in the last hour" || body != "$144.50, from $140.00 · 1st of 4 today" {
+		t.Errorf("text: %q / %q", title, body)
+	}
+	// a 2.9% hour is not news for it
+	st2 := &alertState{Samples: map[string][]priceSample{}, PrevHit: map[string]bool{}, NextID: 1}
+	for m := 0; m <= 95; m++ {
+		now := t0.Add(time.Duration(m) * time.Minute)
+		p := 140.0
+		if m >= 94 {
+			p = 144.06
+		}
+		st2.Samples["SPCX"] = appendSample(st2.Samples["SPCX"], priceSample{T: now.Unix(), P: p}, now)
+		if got := alertStep(st2, "SPCX", now); got != nil {
+			t.Fatalf("a 2.9%% hour alerted: %+v", *got)
+		}
 	}
 }

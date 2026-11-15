@@ -4,12 +4,14 @@
 `internal/server/webpush.go` (delivery), the ticker's menu in `ui/index.html`
 and the push handlers in `ui/sw.js`. The numbers come from
 `docs/price-alerts-calibrate.py`, which fetches a month of five-minute
-candles from Coinbase (Aug 17 to Sep 16, 2026, UTC) and replays the rule
-below; rerun it when a token's temperament changes.*
+candles from Coinbase (Aug 17 to Sep 16, 2026, UTC; SPCX's from Jupiter's
+charts, Oct 16 to Nov 15) and replays the rule below; rerun it when a
+token's temperament changes.*
 
 The Control Strip's ticker shows SOL, PUMP, MET and SKR when you look. This
 is the other half: a notification when one of them moves in a way worth
-looking at, and never more than four per token in any 24 hours.
+looking at, and never more than four per token in any 24 hours. SPCX, which
+the Solana app follows beside them, has its alerts too (since 2026-11-15).
 
 ## What counts as a move
 
@@ -25,6 +27,7 @@ notch under that line:
 | PUMP | ±5%   | ±12% | 8.4%  | 17 alerts on 14 days, busiest day 3 |
 | MET  | ±6%   | ±15% | 12.4% | 10 alerts on 6 days, busiest day 4 |
 | SKR  | ±8%   | ±25% | 17.3% (11.3% over the last 14 days) | 13 alerts on 6 days, the cap hit on the listing days |
+| SPCX | ±3%   | ±6%  | 4.7% (Oct 16 to Nov 15) | 14 alerts on 11 days, busiest day 2 |
 
 Read it as: SOL moving 2.5% within an hour, or 6% within a day, is news; for
 PUMP it takes twice that; MET and SKR are noisier still. Three or four
@@ -41,6 +44,13 @@ alerts a week per token in a month like this one, none on most days.
   regime since (daily volatility 11%, hours rarely past 9%), which is why
   they sit below what its 30-day distribution alone would say. Re-check
   next month.
+- **The SPCX note.** SPCX is SpaceX's tokenized share (Backpack
+  Securities), and it moves with the stock: over Sep 16 to Nov 15 its hours
+  past 3% fell at 13:00 to 15:00 UTC, about the US open, on weekdays only.
+  Its first weeks from Jun 12 were wilder (an hour of 20%, a day of 34.5%);
+  the thresholds fit the months since, a notch under its top half-percent
+  of hours (3.5%) and top five percent of days (7.7%). Coinbase does not
+  list it, so its candles are Jupiter's.
 
 ## The rule
 
@@ -49,7 +59,7 @@ Everything runs in the daemon, whether or not a desktop is open.
 1. **Sample.** Every minute, just past the whole minute, the spot price of
    the four USD pairs and the three SOL cross rates, from the same Coinbase
    call the ticker uses (Jupiter's price API for a pair Coinbase cannot
-   quote); the sampler fills the `/v1/prices` cache, so the tiles' own
+   quote), and SPCX's dollar price from Jupiter; the sampler fills the `/v1/prices` cache, so the tiles' own
    polls cost nothing. It keeps 25 hours of samples per token and writes them with the alert state to `~/.exe/alerts-state.json` each
    minute, so a restart loses nothing.
 2. **Measure.** For each token, the change against the sample nearest to 60
@@ -97,7 +107,8 @@ Title and body, in the ticker's own number formats:
     $0.004629 = 0.00004936 SOL (+7.9% in SOL) · 24h +18.2% · 2nd of 4 today
 
 Ecosystem tokens carry their SOL price and their change in SOL over the same
-window, so a move of their own can be told from a move of SOL's. Alerts fire
+window, so a move of their own can be told from a move of SOL's. SPCX, a
+share and no Solana token, is in dollars alone. Alerts fire
 on dollar moves only; a token flat in dollars while SOL moves is not news
 about that token. A held-back move is recorded with "held back: the day's 4
 alerts are spent" and never sent.
@@ -151,12 +162,14 @@ by rule).
 ## Calibration
 
 `python3 docs/price-alerts-calibrate.py` fetches 30 days of 5-minute candles
-for the four pairs from Coinbase Exchange's public API, prints the move
+for the five pairs from Coinbase Exchange's public API (SPCX's from
+Jupiter's charts), prints the move
 distributions for the month and for the last 14 days, and replays the whole
 rule with the thresholds at the top of the file (kept equal to
 `alertRules` in `alerts.go`), listing every alert it would have sent and
 every move the cap held back. Change `THRESHOLDS` to try others;
-`--cache file.json` reuses a fetch. The replay steps every five minutes
+`--cache file.json` reuses a fetch, `--days N` fetches another span, and a
+pair's name (`SPCX-USD`) fetches that pair alone. The replay steps every five minutes
 where the daemon samples every minute, so it errs quiet: "two consecutive
 samples" is ten minutes there.
 

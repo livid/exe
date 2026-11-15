@@ -179,8 +179,7 @@ async function api(url) {
 // the four tokens of the Control Strip's ticker, in its order, then the
 // app's own (SPCX, SpaceX's tokenized share), each with its coin — the
 // strip's own struck coin in the token's colour — and the colour its line
-// is drawn in. A token Coinbase does not list has Jupiter's candles, and
-// a token off the ticker has no move alerts.
+// is drawn in. A token Coinbase does not list has Jupiter's candles.
 const TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX"];
 const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker", SPCX: "SpaceX" };
 const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6", SPCX: "#4a6f96" };

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Calibrate the ticker's price alerts (docs/price-alerts.md).
 
-Pulls 5-minute candles for the ticker's tokens from Coinbase Exchange's
-public API, prints how big their hourly and daily moves are, and replays the
+Pulls 5-minute candles for the alerts' tokens from Coinbase Exchange's
+public API (Jupiter's charts for a token Coinbase does not list), prints how big their hourly and daily moves are, and replays the
 alert rule over the month so a threshold can be judged by what it would have
 sent: how many alerts, on how many days, how often the 4-per-24h cap bound.
 
     python3 docs/price-alerts-calibrate.py            # fetch 30 days, replay
     python3 docs/price-alerts-calibrate.py --cache c.json   # reuse a fetch
+    python3 docs/price-alerts-calibrate.py --days 90 SPCX-USD   # one pair, longer
 
 Change THRESHOLDS to try other numbers. The replay steps every 5 minutes
 where the daemon samples every minute, so "two consecutive samples" here is
@@ -17,15 +18,50 @@ import bisect, datetime as dt, json, os, statistics, sys, time, urllib.request
 from collections import defaultdict
 
 # token: (1h move %, 24h move %) that earns a notification — what alerts.go uses
-THRESHOLDS = {"SOL-USD": (2.5, 6), "PUMP-USD": (5, 12), "MET-USD": (6, 15), "SKR-USD": (8, 25)}
+THRESHOLDS = {"SOL-USD": (2.5, 6), "PUMP-USD": (5, 12), "MET-USD": (6, 15), "SKR-USD": (8, 25),
+              "SPCX-USD": (3, 6)}
 CAP, COOLDOWN, LADDER_MULTS = 4, 30 * 60, (1, 1.5, 2, 2)
 DAYS, GRANULARITY = 30, 300
+# pairs Coinbase does not list: their mint, for Jupiter's charts (candles.go)
+JUPITER_MINTS = {"SPCX-USD": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"}
+JUPITER_CHARTS = ("https://datapi.jup.ag/v2/charts/{mint}?interval=5_MINUTE&to={to}"
+                  "&candles=300&type=price&quote=usd")
+
+
+def fetch_jupiter(p, days):
+    """Jupiter's 5-minute candles of the pair's mint, paged back from now,
+    as Coinbase's rows: time, low, high, open, close, volume."""
+    end = int(time.time()) // GRANULARITY * GRANULARITY + GRANULARITY
+    since, rows, to = end - days * 86400, {}, end
+    while to > since:
+        req = urllib.request.Request(JUPITER_CHARTS.format(mint=JUPITER_MINTS[p], to=to * 1000),
+                                     headers={"User-Agent": "exe-price-alerts"})
+        cs = []
+        for _ in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    cs = json.load(r)["candles"]
+                break
+            except Exception:
+                time.sleep(1.5)
+        if not cs:
+            break  # before its first pool
+        for c in cs:
+            if c["time"] >= since:
+                rows[c["time"]] = [c["time"], c["low"], c["high"], c["open"], c["close"], c["volume"]]
+        to = min(c["time"] for c in cs)  # Jupiter leaves the candle at to out
+        time.sleep(0.15)
+    return sorted(rows.values())
 
 
 def fetch(pairs, days):
     end = dt.datetime.now(dt.timezone.utc).replace(second=0, microsecond=0)
     out = {}
     for p in pairs:
+        if p in JUPITER_MINTS:
+            out[p] = fetch_jupiter(p, days)
+            print(f"{p}: {len(out[p])} candles (Jupiter)", file=sys.stderr)
+            continue
         rows, t = {}, end - dt.timedelta(days=days)
         while t < end:
             t2 = min(t + dt.timedelta(seconds=GRANULARITY * 300), end)
@@ -100,11 +136,14 @@ def replay(rows, J, D):
 
 
 def main():
-    cache = sys.argv[sys.argv.index("--cache") + 1] if "--cache" in sys.argv else None
+    args = sys.argv[1:]
+    cache = args[args.index("--cache") + 1] if "--cache" in args else None
+    days = int(args[args.index("--days") + 1]) if "--days" in args else DAYS
+    only = [a for a in args if a in THRESHOLDS]
     if cache and os.path.exists(cache):
         data = json.load(open(cache))
     else:
-        data = fetch(list(THRESHOLDS), DAYS)
+        data = fetch(only or list(THRESHOLDS), days)
         if cache:
             json.dump(data, open(cache, "w"))
     when = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%m-%d %H:%M")
@@ -114,7 +153,7 @@ def main():
         r1, r24, vol = moves(rows)
         r1b, r24b, volb = moves(rows, rows[-1][0] - 14 * 86400)
         print(f"{p:9s} {vol:8.1f}% | {pct(r1, 99):6.2f} {pct(r1, 99.5):6.2f} {max(r1):6.2f} |"
-              f" {pct(r24, 90):7.2f} {pct(r24, 95):6.2f} {max(r24):6.2f}   (30 days)")
+              f" {pct(r24, 90):7.2f} {pct(r24, 95):6.2f} {max(r24):6.2f}   ({(rows[-1][0] - rows[0][0]) / 86400:.0f} days)")
         print(f"{'':9s} {volb:8.1f}% | {pct(r1b, 99):6.2f} {pct(r1b, 99.5):6.2f} {max(r1b):6.2f} |"
               f" {pct(r24b, 90):7.2f} {pct(r24b, 95):6.2f} {max(r24b):6.2f}   (last 14)")
     print("\nReplay of the rule with THRESHOLDS")

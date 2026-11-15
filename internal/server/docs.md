@@ -565,8 +565,8 @@ connectivity and the device's notification settings still apply.
 
 ### Notifications: big price moves
 
-You hear when SOL, PUMP, MET or SKR makes a move that is rare for it, within
-an hour or within a day:
+You hear when SOL, PUMP, MET, SKR or SPCX makes a move that is rare for it,
+within an hour or within a day:
 
 | Token | In an hour | In a day |
 | --- | --- | --- |
@@ -574,6 +574,7 @@ an hour or within a day:
 | PUMP | 5% | 12% |
 | MET | 6% | 15% |
 | SKR | 8% | 25% |
+| SPCX | 3% | 6% |
 
 There are never more than four per token in 24 hours. A move that qualifies
 while the four are spent is counted into the next one. Each move is also a
@@ -5267,9 +5268,8 @@ stream open.
 Control Strip's ticker, and of SPCX, SpaceX's tokenized share (Backpack
 Securities), drawn from Coinbase's candles the way a trading chart draws
 them. Coinbase does not list SPCX, so its candles and its price are
-Jupiter's, and since it is not on the ticker it has no move alerts. Each
-big move of the token stands on its candle as a dot, red down and green
-up, with its change beside it.
+Jupiter's. Each big move of the token stands on its candle as a dot, red
+down and green up, with its change beside it.
 
 - **Open it** from its desktop icon, from **Open Solana…** in the Solana
   ticker's menu, or by a click on the words of a big-move notice. Opened
@@ -5318,7 +5318,7 @@ page of candles, each `[time, open, high, low, close, volume]`, oldest
 first, up to the one holding now; `end=<unix seconds>` asks for the page
 up to that time. `GET /v1/prices/history?token=SOL` is the head's data:
 the day's samples (`t` in seconds, `p` in dollars), the token's moves of
-the last two days, and its rule (null for SPCX). A candles page says its
+the last two days, and its rule. A candles page says its
 `source`, `coinbase` or `jupiter`. A link opens the app on a move:
 `#show=app:solana?coin=SOL&at=<ms>` on the desktop's address, `at` the
 move's time in milliseconds. The push a big move sends carries that link,
