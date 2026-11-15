@@ -949,6 +949,14 @@ td.actions button + button { margin-left: 8px; }
   display: flex; align-items: center; justify-content: center; }
 .window.modal { position: relative; z-index: 2001; width: 92%; max-width: 540px; }
 .window.modal .win-body { max-height: 74vh; }
+/* a phone: a dialog stands in the part of the screen the keyboard leaves,
+   under the menu bar. The overlay is as tall as the visual viewport
+   (fitViewport keeps --vvh), not the screen: centred on the whole screen,
+   the dialog's field and buttons went behind the keys. A dialog taller
+   than that room starts at its top and the overlay scrolls. */
+body.mobile .overlay { bottom: auto; height: var(--vvh, 100%); overflow-y: auto;
+  padding: calc(20px + var(--sat)) var(--sar) var(--sab) var(--sal); }
+body.mobile .overlay > .window.modal { margin: auto; }
 /* The API token dialog. A bold line says why it is here, the guide under
    it is in the dialog's 16px lines, and the command to run stands apart,
    to be selected. Under the field one line is always there (what the
@@ -3070,6 +3078,10 @@ if (IS_MOBILE && window.visualViewport) {
     document.documentElement.style.setProperty("--vvh", h + "px");
     document.body.classList.toggle("kb", h < window.innerHeight - 120);
     window.dispatchEvent(new Event("resize"));
+    // a dialog's field the keys came up for is scrolled into the room
+    // they leave, when the dialog is taller than it
+    const ae = document.activeElement;
+    if (ae && ae.closest(".overlay")) ae.scrollIntoView({ block: "nearest" });
   };
   vv.addEventListener("resize", fitViewport);
   vv.addEventListener("scroll", fitViewport);
