@@ -1143,6 +1143,17 @@ reader's system.
   and raises none when it was down. Off a phone the row is `display:
   none`. `~/tools/playwright/exe-term-keyrow-test.js` checks it.
 
+- An agent window's upload row on a phone (`.uprow`): under the key row,
+  in its shape — two ghost buttons, Picture… and File…, sharing the
+  width, 8px apart and 12px from the edges, 20px tall in a 32px row
+  whose top line is its one seam with the key row. A press takes no
+  focus, as a key's does. While the files go (`.going`) the buttons give
+  way to the Workspace's upload line (`wsUpRow`: name, figure, Stop) in
+  the same 20px, its progress line along the row's foot, and come back
+  when it is done; the row never changes height. Claude Code and Codex
+  only: a plain Terminal has no prompt to type a path into.
+  `~/tools/playwright/exe-term-uprow-test.js` checks it.
+
 - A Workspace window's row on a phone (`.ws-tools`): what the desk's
   menus give the window, in the foot row of a stack's screen. The View
   pop-up (as Icons, as List) is at the left at the button's 20px, and

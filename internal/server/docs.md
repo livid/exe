@@ -701,6 +701,13 @@ fullscreen, one at a time. They cannot be moved or resized there.
   Code's turn or clears its composer, Shift-Tab cycles its modes, and the
   arrows walk a menu or the prompt history. The keyboard stays up while you
   tap them. Terminal windows have the row too.
+- A second row in a Claude Code or Codex window hands the agent something
+  from the phone: **Picture…** for photos, from the library or the camera,
+  and **File…** for any file. Each goes to the Workspace root and its path
+  is typed into the composer, as a file dropped on the window is (Hand the
+  agent a file). While it goes, the row shows its progress and a **Stop**
+  button. A name the Workspace has already gets a number, so a second photo
+  from the camera (image.jpg) does not replace the first.
 - In Todo and Weather a finger scrolls the list. To move a row, press and
   hold it for half a second until it tints, then drag it to its new place.
 - A picture window swipes down to close, the window under it showing through
@@ -1398,6 +1405,9 @@ computer onto the window.
 2. Its path on this machine is typed at the cursor, quoted if it needs it.
 3. "look at this" is all the prompt then needs: the agent reads the file
   from there. Claude Code shows an image it is given a path to.
+
+On a phone, the **Picture…** and **File…** buttons under the terminal do
+the same with what you pick there.
 
 Several files arrive as several paths. A file over 1 GB is refused, and a
 folder cannot be dropped. A plain Terminal window takes a drop the same way;

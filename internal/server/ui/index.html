@@ -724,12 +724,25 @@ body.mobile .ws-tools.tight .ws-new .gl { display: block; }
    gets the whole row's height and half of each gap (::before) while the
    button keeps its own 20px look. The glyphs are 7px pixel arrows in
    currentColor, white under a press like a word */
-.keyrow { display: none; }
-body.mobile .term-window .keyrow { display: flex; gap: 8px; padding: 6px 12px;
+/* an agent window's upload row on a phone (openHostTermWin, .uprow),
+   under the key row: what a drop is on a desk. Picture… asks the phone
+   for photos (its library or its camera), File… for any file, and each
+   lands in the Workspace root with its path typed into the agent's
+   prompt. The key row's shape: two ghost buttons share the width, 8px
+   apart and 12px from the edges, 20px tall in a 32px row whose top line
+   is its one seam with the key row. While the files go (.going) the
+   upload's line stands in the buttons' place — its name, its figure,
+   Stop, and the progress line along the row's foot — so the row keeps
+   its height, and the buttons come back when it is done */
+.keyrow, .uprow { display: none; }
+body.mobile .term-window .keyrow, body.mobile .term-window .uprow { display: flex; gap: 8px; padding: 6px 12px;
   border-top: 1px solid var(--black); background: var(--g300); }
-.keyrow button { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; position: relative;
-  display: flex; align-items: center; justify-content: center; gap: 3px; }
-.keyrow button::before { content: ""; box-sizing: border-box; position: absolute; inset: -6px -4px; }
+.keyrow button, .uprow > button { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; position: relative; }
+.keyrow button { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.keyrow button::before, .uprow > button::before { content: ""; box-sizing: border-box; position: absolute; inset: -6px -4px; }
+.uprow.going > button { display: none; }
+.uprow .up-row { flex: 1; min-width: 0; padding: 0; }
+.uprow .up-row i { bottom: -4px; }
 .keyrow svg { display: block; flex: none; shape-rendering: crispEdges; fill: currentColor; }
 
 /* Get Info window, OS 9 style: icon + name header, groove rule, then
@@ -9553,12 +9566,12 @@ function wsUpsDraw() {
       box.scrollTop = Math.max(0, now.offsetTop + now.offsetHeight - box.clientHeight);
     box._now = now;
   }
-  const up = $("#up-status .up-row");
-  if (up) wsUpPaint(up);
+  // the Upload window's line, and an agent window's upload row's
+  for (const r of document.querySelectorAll("#up-status .up-row, .uprow .up-row")) wsUpPaint(r);
 }
-function wsUpRow(u, name) {
+function wsUpRow(u, name, onStop = () => wsUpStop(u)) {
   const stop = el("button", { class: "ghost" }, L("Stop"));
-  stop.addEventListener("click", () => wsUpStop(u));
+  stop.addEventListener("click", onStop);
   const r = el("div", { class: "up-row", title: name }, el("span", { class: "nm" }, name), el("span", { class: "pc" }), stop, el("i"));
   r._up = u;
   return r;
@@ -9683,6 +9696,24 @@ function wireTermDrop(w, box, onFiles) {
     w.classList.remove("drop");
     const files = dndDropFiles(e);
     if (files.length) onFiles(files);
+  });
+}
+// files named so that none takes the place of another in the Workspace
+// folder dir: a name the folder has, or one earlier in the list, gets
+// the next free number before its extension (image.jpg, image-2.jpg) —
+// a dash, not a space, so its path stays bare in a prompt. Should the
+// folder not list, the names stay as they are
+async function wsFreeNames(dir, files) {
+  let taken;
+  try { taken = new Set((await wsList(dir)).entries.map(e => e.name)); }
+  catch (e) { return files; }
+  return files.map(f => {
+    const dot = f.name.lastIndexOf("."), base = dot > 0 ? f.name.slice(0, dot) : f.name,
+      ext = dot > 0 ? f.name.slice(dot) : "";
+    let name = f.name, n = 1;
+    while (taken.has(name)) name = base + "-" + ++n + ext;
+    taken.add(name);
+    return name === f.name ? f : new File([f], name, { type: f.type, lastModified: f.lastModified });
   });
 }
 // a path as a shell (or an agent's prompt) takes it: bare when it is
@@ -10154,6 +10185,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
         ? `<div class="agent-wrap"><div class="sess-col"><div class="sess-list vflush"></div><div class="sess-btns"><button class="ghost sess-new">${L("New…")}</button>${app === "claude" ? `<button class="ghost sess-find" aria-label="Search" title="${L`Search every ${agent.title} conversation on this machine`}">${sessFindGlyph()}<span>Search</span></button>` : ""}</div><div class="sess-grip"></div></div><div class="agent-main">${app === "claude" ? `<div class="sess-last none"><span class="t">…</span><span class="n"></span></div>` : ""}<div class="hostterm-box"></div></div></div>`
         : `<div class="hostterm-box${sess ? " tmux" : ""}"></div>`}</div>
       <div class="keyrow">${keyRowButtons()}</div>
+      ${agent && !vm ? `<div class="uprow"><button class="ghost" data-pick="image">${L("Picture…")}</button><button class="ghost" data-pick="file">${L("File…")}</button><input type="file" multiple hidden></div>` : ""}
       <div class="held" hidden><span class="held-text"></span><button class="ghost held-copy">Copy</button><button class="ghost held-drop">Dismiss</button><button class="ghost held-insert">Insert</button></div>
       <div class="statusbar"><span class="term-status">…</span><span class="term-usage" hidden></span></div>
       ${GROW_TILE}
@@ -11223,13 +11255,65 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     } catch (e) { toast(L("Couldn't write the clipboard")); }
   };
   heldRow.querySelector(".held-drop").onclick = () => { heldPaths.length = 0; syncHeld(); };
-  if (!vm) wireTermDrop(w, box, async files => {
-    const paths = await wsUpload("", files);
-    if (!paths.length) return;
-    if (live()) { term.paste(pathLine(paths)); term.focus(); return; }
+  // the files go up, and their paths are typed — or held, the link down.
+  // True when they were typed
+  const upFiles = async (files, report) => {
+    const paths = await wsUpload("", files, report);
+    if (!paths.length) return false;
+    if (live()) { term.paste(pathLine(paths)); return true; }
     for (const p of paths) if (!heldPaths.includes(p)) heldPaths.push(p);
     syncHeld();
-  });
+    return false;
+  };
+  if (!vm) wireTermDrop(w, box, async files => { if (await upFiles(files)) term.focus(); });
+  // A phone has no drop: its upload row (.uprow, an agent window's; shown
+  // by the mobile CSS alone) asks it for the files instead — Picture… for
+  // photos, from its library or its camera, File… for anything — and they
+  // go as a dropped file does. A phone names what it hands over plainly
+  // (a photo from the camera is image.jpg every time), so a name the
+  // Workspace root has already, or one earlier in the same pick, is
+  // numbered on (wsFreeNames): a second photo never takes the place of a
+  // first that a prompt names. While they go, the row is the upload's
+  // line, and its Stop stops the whole pick. A press takes no focus, as a
+  // key's in the row above, and the paths typed raise no keyboard
+  const upRow = w.querySelector(".uprow");
+  if (upRow) {
+    const pick = upRow.querySelector("input");
+    for (const b of upRow.querySelectorAll("button[data-pick]")) {
+      b.addEventListener("pointerdown", e => e.preventDefault());
+      b.addEventListener("mousedown", e => e.preventDefault());
+      b.addEventListener("click", () => {
+        pick.accept = b.dataset.pick === "image" ? "image/*" : "";
+        pick.value = "";
+        pick.click();
+      });
+    }
+    pick.addEventListener("change", async () => {
+      const files = [...pick.files];
+      pick.value = "";
+      if (!files.length || upRow.classList.contains("going")) return;
+      upRow.classList.add("going");
+      try {
+        const named = await wsFreeNames("", files);
+        let mine = [];
+        const n0 = wsUps.length;
+        // wsUpload lists the pick's files before its first wait, and hands
+        // over each file's upload as it starts. Stop stops them all in the
+        // one handler: the next file would start between two
+        const going = upFiles(named, u => {
+          const r = wsUpRow(u, u.name, () => mine.forEach(wsUpStop));
+          const old = upRow.querySelector(".up-row");
+          if (old) old.replaceWith(r); else upRow.append(r);
+        });
+        mine = wsUps.slice(n0);
+        await going;
+      } finally {
+        upRow.classList.remove("going");
+        const r = upRow.querySelector(".up-row");
+        if (r) r.remove();
+      }
+    });
+  }
   // the link's pulse, the browser's side: a {"ping":t} every 25 s, which
   // the daemon answers {"pong":t}. A beat that finds the last one
   // unanswered has a link that died under a socket still saying open —

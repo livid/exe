@@ -531,6 +531,8 @@
 "No conversations yet.": "还没有对话。",
 "Search {0} conversations": "搜索 {0} 对话",
 "Couldn't list the conversations: {0}": "无法列出对话：{0}",
+"Picture…": "图片…",
+"File…": "文件…",
 "Uploaded, not inserted: {0}": "已上传，未插入：{0}",
 "Copied the path": "已复制路径",
 "Copied {0} paths": "已复制 {0} 个路径",

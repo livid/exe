@@ -6,8 +6,8 @@ before it said is kept in CHANGELOG.md.
 -->
 
 - **Claude Code** and **Codex**: a session's details show beside the window on a hover, not over the terminal.
+- **Claude Code** and **Codex** on a phone: **Picture…** and **File…** hand the agent a photo or a file.
 - **Terminal** window: its title bar shows the title a program sets, such as Claude Code's task.
-- **Workspace**: a folder made with New Folder… opens in its own window, in front.
 - **Workspace** and app windows open where they were left, on every screen, and stay closed once closed.
 - **Desk** in Safari: dragging a window with a trackpad no longer paints blue selection over the desk.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
