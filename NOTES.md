@@ -5,7 +5,6 @@ docs/release.md, "The notes", says how it is written. What every release
 before it said is kept in CHANGELOG.md.
 -->
 
-- **Claude Code** window: the two arrows before "auto mode on" are drawn in every browser, not as boxes.
 - **Claude Code** and **Codex**: a session's details show beside the window on a hover, not over the terminal.
 - **Terminal** window: its title bar shows the title a program sets, such as Claude Code's task.
 - **Workspace**: a folder made with New Folder… opens in its own window, in front.
@@ -13,3 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Desk** in Safari: dragging a window with a trackpad no longer paints blue selection over the desk.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
 - **Configuration → General → Icon**: the icon you pick for a computer stands at the left of its menu bar.
+- **Solana** app: a fifth button, SPCX, SpaceX's tokenized share, its chart and price from Jupiter.

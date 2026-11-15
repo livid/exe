@@ -36,14 +36,21 @@ var (
 )
 
 // solanaMints is the mint behind each symbol the fallback can price: the
-// ticker's tokens, each Jupiter's verified token of that symbol. USD needs
-// none — Jupiter's prices are in dollars.
+// ticker's tokens, each Jupiter's verified token of that symbol, and the
+// Solana app's own (alerts.go, appOnlyTokens). USD needs none — Jupiter's
+// prices are in dollars.
 var solanaMints = map[string]string{
 	"SOL":  "So11111111111111111111111111111111111111112", // wrapped SOL
 	"PUMP": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
 	"MET":  "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
 	"SKR":  "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+	"SPCX": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb", // SpaceX, Backpack Securities' tokenized share
 }
+
+// jupiterOnly are the symbols Coinbase is never asked about: it does not
+// list them, and a symbol it lists one day could be another asset's. Their
+// pairs go to Jupiter straight away, by mint.
+var jupiterOnly = map[string]bool{"SPCX": true}
 
 const (
 	pricesTTL      = 60 * time.Second // Coinbase's own cache hint for spot prices
@@ -150,6 +157,10 @@ func fetchCoinbase(ctx context.Context, pairs []string) map[string]*priceQuote {
 	for _, pair := range pairs {
 		q := &priceQuote{}
 		out[pair] = q
+		if base, quote, _ := strings.Cut(pair, "-"); jupiterOnly[base] || jupiterOnly[quote] {
+			q.Error = "coinbase does not quote this pair"
+			continue
+		}
 		wg.Add(2)
 		go func() {
 			defer wg.Done()

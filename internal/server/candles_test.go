@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -107,5 +108,72 @@ func TestCandlesHandler(t *testing.T) {
 	}
 	if !strings.Contains(seen[0], "granularity=3600") {
 		t.Errorf("the first fetch: %s", seen[0])
+	}
+}
+
+// SPCX is not on Coinbase: its page comes from Jupiter's charts in one
+// call, asked up to the candle after end (Jupiter leaves the candle at to
+// out), the same shape and its source named.
+func TestCandlesJupiter(t *testing.T) {
+	var seen []string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.Path+"?"+r.URL.RawQuery)
+		to, _ := strconv.ParseInt(r.URL.Query().Get("to"), 10, 64)
+		n, _ := strconv.Atoi(r.URL.Query().Get("candles"))
+		step := map[string]int64{"1_HOUR": 3600, "4_HOUR": 14400}[r.URL.Query().Get("interval")]
+		var cs []map[string]any
+		last := (to/1000 - 1) - (to/1000-1)%step // the newest candle before to
+		for i := n - 1; i >= 0; i-- {
+			x := last - int64(i)*step
+			p := float64(x%1000) + 1
+			cs = append(cs, map[string]any{"time": x, "open": p, "high": p + 2, "low": p - 1, "close": p + 1, "volume": 7})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"candles": cs})
+	}))
+	defer ts.Close()
+	was := jupiterChartsURL
+	jupiterChartsURL = ts.URL + "/charts/%s?interval=%s&to=%d&candles=%d&type=price&quote=usd"
+	defer func() { jupiterChartsURL = was }()
+	cbWas := coinbaseCandlesURL
+	coinbaseCandlesURL = "http://127.0.0.1:1/%s?%d%s%s" // never asked
+	defer func() { coinbaseCandlesURL = cbWas }()
+
+	s := &Server{}
+	get := func(q string) (int, map[string]any) {
+		rec := httptest.NewRecorder()
+		s.handleCandles(rec, httptest.NewRequest(http.MethodGet, "/v1/prices/candles"+q, nil))
+		var out map[string]any
+		json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	end := int64(1793466000) + 1800
+	code, out := get(fmt.Sprintf("?token=spcx&tf=1h&end=%d", end))
+	if code != http.StatusOK || out["token"] != "SPCX" || out["source"] != "jupiter" {
+		t.Fatalf("1h: %d %v", code, out)
+	}
+	if len(seen) != 1 || !strings.HasPrefix(seen[0], "/charts/"+solanaMints["SPCX"]+"?interval=1_HOUR&to=1793469600000&candles=300&") {
+		t.Errorf("the call: %v", seen)
+	}
+	cs := out["candles"].([]any)
+	if len(cs) != 300 || int64(cs[299].([]any)[0].(float64)) != 1793466000 || int64(cs[0].([]any)[0].(float64)) != 1793466000-299*3600 {
+		t.Fatalf("1h page: %d candles, %v … %v", len(cs), cs[0], cs[len(cs)-1])
+	}
+	p := float64(1793466000%1000) + 1
+	if last := cs[299].([]any); last[1].(float64) != p || last[2].(float64) != p+2 || last[3].(float64) != p-1 || last[4].(float64) != p+1 || last[5].(float64) != 7 {
+		t.Errorf("open, high, low, close, volume: %v", last[1:])
+	}
+	seen = nil
+	code, out = get(fmt.Sprintf("?token=SPCX&tf=4h&end=%d", end))
+	cs = out["candles"].([]any)
+	if code != http.StatusOK || len(cs) != 150 || len(seen) != 1 || !strings.Contains(seen[0], "interval=4_HOUR") {
+		t.Errorf("4h: %d, %d candles (want 150), calls %v", code, len(cs), seen)
+	}
+	if last := cs[149].([]any); int64(last[0].(float64)) != 1793466000-1793466000%14400 {
+		t.Errorf("4h page ends on a four-hour boundary: %v", last[0])
+	}
+	seen = nil
+	get(fmt.Sprintf("?token=SOL&tf=1h&end=%d", end))
+	if len(seen) != 0 {
+		t.Errorf("SOL's candles stay Coinbase's: %v", seen)
 	}
 }

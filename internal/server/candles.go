@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"sort"
 	"strconv"
@@ -25,8 +26,23 @@ import (
 // empty, which tells the app it has reached the beginning. The page that
 // holds now is kept 30 seconds; a closed page never changes and is kept
 // six hours.
+//
+// A token Coinbase does not list (jupiterOnly, prices.go) has its candles
+// from Jupiter's charts instead, the ones jup.ag draws: priced in dollars
+// across the token's pools, every timeframe native, 4h too. The page keeps
+// the same shape, and its source says whose candles they are.
 
-var coinbaseCandlesURL = "https://api.exchange.coinbase.com/products/%s/candles?granularity=%d&start=%s&end=%s"
+var (
+	coinbaseCandlesURL = "https://api.exchange.coinbase.com/products/%s/candles?granularity=%d&start=%s&end=%s"
+	// mint, interval, to (unix ms, the candle at to not included), count
+	jupiterChartsURL = "https://datapi.jup.ag/v2/charts/%s?interval=%s&to=%d&candles=%d&type=price&quote=usd"
+)
+
+// jupiterIntervals names each timeframe as Jupiter's charts do.
+var jupiterIntervals = map[string]string{
+	"1m": "1_MINUTE", "5m": "5_MINUTE", "15m": "15_MINUTE",
+	"1h": "1_HOUR", "4h": "4_HOUR", "1d": "1_DAY",
+}
 
 type candleTF struct {
 	Step int64 // seconds a candle covers
@@ -61,8 +77,8 @@ func (s *Server) handleCandles(w http.ResponseWriter, r *http.Request) {
 	if tok == "" {
 		tok = "SOL"
 	}
-	if _, ok := alertRules[tok]; !ok {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(alertTokens, ", ")))
+	if !isAppToken(tok) {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(appTokens, ", ")))
 		return
 	}
 	tfName := q.Get("tf")
@@ -101,7 +117,18 @@ func (s *Server) handleCandles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	start := end - int64(tf.Page-1)*tf.Step
-	cs, err := fetchCandles(r.Context(), tok+"-USD", tf.Gran, start, end+tf.Step-1)
+	source := "coinbase"
+	var cs []candle
+	var err error
+	if jupiterOnly[tok] {
+		source = "jupiter"
+		cs, err = fetchJupiterCandles(r.Context(), solanaMints[tok], jupiterIntervals[tfName], start, end, tf.Step)
+	} else {
+		cs, err = fetchCandles(r.Context(), tok+"-USD", tf.Gran, start, end+tf.Step-1)
+		if err == nil && tf.Gran != tf.Step {
+			cs = aggregateCandles(cs, tf.Step)
+		}
+	}
 	if err != nil {
 		if had { // a stale page over none
 			writeJSON(w, http.StatusOK, e.res)
@@ -110,11 +137,8 @@ func (s *Server) handleCandles(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadGateway, err)
 		return
 	}
-	if tf.Gran != tf.Step {
-		cs = aggregateCandles(cs, tf.Step)
-	}
 	res := map[string]any{"token": tok, "tf": tfName, "step": tf.Step, "start": start, "end": end,
-		"candles": cs, "live": live, "fetched_at": time.Now().UTC()}
+		"candles": cs, "live": live, "source": source, "fetched_at": time.Now().UTC()}
 	s.candlesMu.Lock()
 	if s.candles == nil {
 		s.candles = map[string]candlesEntry{}
@@ -173,6 +197,49 @@ func fetchCandles(ctx context.Context, product string, gran, from, to int64) ([]
 		kept = []candle{}
 	}
 	return kept, nil
+}
+
+// fetchJupiterCandles is every candle of Jupiter's chart for mint whose
+// time lies in [from, to] (unix seconds, step apart), oldest first, in one
+// call. A page from before the token's first pool is empty.
+func fetchJupiterCandles(ctx context.Context, mint, interval string, from, to, step int64) ([]candle, error) {
+	n := (to-from)/step + 1
+	url := fmt.Sprintf(jupiterChartsURL, mint, interval, (to+step)*1000, n)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "exe")
+	res, err := pricesClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("jupiter: %w", err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if err != nil {
+		return nil, fmt.Errorf("jupiter: %w", err)
+	}
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("jupiter answered %d", res.StatusCode)
+	}
+	var v struct {
+		Candles []struct {
+			Time                           int64
+			Open, High, Low, Close, Volume float64
+		} `json:"candles"`
+	}
+	if err := json.Unmarshal(body, &v); err != nil {
+		return nil, fmt.Errorf("jupiter candles: %w", err)
+	}
+	out := []candle{}
+	for _, c := range v.Candles {
+		if c.Time >= from && c.Time <= to && c.Time%step == 0 {
+			out = append(out, candle{float64(c.Time), c.Open, c.High, c.Low, c.Close, c.Volume})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i][0] < out[j][0] })
+	return out, nil
 }
 
 // aggregateCandles folds candles, oldest first, into ones step seconds

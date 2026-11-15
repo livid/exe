@@ -1,11 +1,13 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -188,5 +190,42 @@ func TestPricesJupiterFallback(t *testing.T) {
 	get(s, "?pairs=SOL-USD,FOO-USD")
 	if jupHits.Load() != n {
 		t.Error("Jupiter was asked although no pair needed it")
+	}
+}
+
+// A jupiterOnly symbol never goes to Coinbase, whose same symbol could be
+// another asset: Jupiter prices it by mint straight away.
+func TestPricesJupiterOnly(t *testing.T) {
+	var cbPaths []string
+	var mu sync.Mutex
+	cb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		cbPaths = append(cbPaths, r.URL.Path)
+		mu.Unlock()
+		fmt.Fprint(w, `{"data":{"amount":"7","base":"X","currency":"USD"}}`) // a price Coinbase would give
+	}))
+	defer cb.Close()
+	var ids atomic.Value
+	jup := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ids.Store(r.URL.Query().Get("ids"))
+		fmt.Fprintf(w, `{"%s":{"usdPrice":138.5,"priceChange24h":2}}`, solanaMints["SPCX"])
+	}))
+	defer jup.Close()
+	oldSpot, oldStats, oldJup, oldLite := coinbaseSpotURL, coinbaseStatsURL, jupiterPriceURL, jupiterLiteURL
+	coinbaseSpotURL, coinbaseStatsURL = cb.URL+"/spot/%s", cb.URL+"/stats/%s"
+	jupiterPriceURL, jupiterLiteURL = jup.URL+"/api/price/v3", jup.URL+"/lite/price/v3"
+	defer func() {
+		coinbaseSpotURL, coinbaseStatsURL, jupiterPriceURL, jupiterLiteURL = oldSpot, oldStats, oldJup, oldLite
+	}()
+
+	out := fetchPrices(context.Background(), []string{"SPCX-USD"}, "")
+	if len(cbPaths) != 0 {
+		t.Errorf("Coinbase was asked: %v", cbPaths)
+	}
+	if ids.Load() != solanaMints["SPCX"] {
+		t.Errorf("Jupiter ids: %v", ids.Load())
+	}
+	if q := out["SPCX-USD"]; q.Spot != 138.5 || q.Source != "jupiter" || q.Error != "" {
+		t.Errorf("SPCX-USD: %+v", q)
 	}
 }

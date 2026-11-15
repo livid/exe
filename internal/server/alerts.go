@@ -42,6 +42,23 @@ var alertTokens = []string{"SOL", "PUMP", "MET", "SKR"}
 
 const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,PUMP-SOL,MET-SOL,SKR-SOL"
 
+// appOnlyTokens are the Solana app's tokens that are not the ticker's. The
+// sampler records their dollar price each minute too, for the app's head,
+// but they have no alertRule, so no move of theirs earns an alert.
+var appOnlyTokens = []string{"SPCX"}
+
+// appTokens is the Solana app's list in its order: the ticker's, then its own.
+var appTokens = append(append([]string{}, alertTokens...), appOnlyTokens...)
+
+func isAppToken(tok string) bool {
+	for _, t := range appTokens {
+		if t == tok {
+			return true
+		}
+	}
+	return false
+}
+
 const (
 	alertCap       = 4                // per token per sliding 24h
 	alertCooldown  = 30 * time.Minute // between a token's alerts, held-back ones included
@@ -129,7 +146,7 @@ func (s *Server) RunAlerts(ctx context.Context) {
 	s.alertMu.Lock()
 	s.alerts = st
 	s.alertMu.Unlock()
-	log.Printf("price alerts: watching %s (%d samples on file, %d alerts)", strings.Join(alertTokens, ", "), countSamples(st), len(st.Alerts))
+	log.Printf("price alerts: watching %s, sampling %s for the Solana app (%d samples on file, %d alerts)", strings.Join(alertTokens, ", "), strings.Join(appOnlyTokens, ", "), countSamples(st), len(st.Alerts))
 	for ctx.Err() == nil {
 		s.alertTick(ctx, time.Now())
 		// wake just past the next whole minute so samples land on a steady grid
@@ -150,11 +167,21 @@ func countSamples(st *alertState) int {
 	return n
 }
 
-// alertTick fetches, records, evaluates, delivers and saves.
+// alertTick fetches, records, evaluates, delivers and saves. One fetch
+// covers the ticker's pairs and the app's own tokens; the ticker's cache
+// entry holds only its own pairs, the answer its tile would have had.
 func (s *Server) alertTick(ctx context.Context, now time.Time) {
 	pairs, _ := parsePricePairs(alertPairs)
+	tick := len(pairs)
+	for _, tok := range appOnlyTokens {
+		pairs = append(pairs, tok+"-USD")
+	}
 	quotes := fetchPrices(ctx, pairs, s.Config().Jupiter.APIKey)
-	res := map[string]any{"checked_at": now.UTC(), "prices": quotes}
+	ticker := make(map[string]*priceQuote, tick)
+	for _, p := range pairs[:tick] {
+		ticker[p] = quotes[p]
+	}
+	res := map[string]any{"checked_at": now.UTC(), "prices": ticker}
 	s.pricesMu.Lock()
 	if s.prices == nil {
 		s.prices = map[string]pricesEntry{}
@@ -169,7 +196,7 @@ func (s *Server) alertTick(ctx context.Context, now time.Time) {
 		return
 	}
 	ok := 0
-	for _, tok := range alertTokens {
+	for _, tok := range appTokens {
 		q := quotes[tok+"-USD"]
 		if q == nil || q.Spot <= 0 {
 			continue
@@ -488,16 +515,20 @@ func (s *Server) handleAlerts(w http.ResponseWriter, r *http.Request) {
 // samples (one a minute, the 25 hours the alerts keep), its moves of the
 // last two days and the rule they qualified by, out of the alerts' own
 // state. The samples are what the rule judged, so a move marked on the
-// line sits on the price it was judged at.
+// line sits on the price it was judged at. A token of the app alone has
+// samples, no moves, and a null rule.
 func (s *Server) handlePriceHistory(w http.ResponseWriter, r *http.Request) {
 	tok := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("token")))
 	if tok == "" {
 		tok = "SOL"
 	}
-	rule, ok := alertRules[tok]
-	if !ok {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(alertTokens, ", ")))
+	if !isAppToken(tok) {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(appTokens, ", ")))
 		return
+	}
+	var rule map[string]float64
+	if ar, ok := alertRules[tok]; ok {
+		rule = map[string]float64{"hour": ar.Hour, "day": ar.Day}
 	}
 	samples, moves := []priceSample{}, []alertRec{}
 	var status map[string]any
@@ -514,7 +545,7 @@ func (s *Server) handlePriceHistory(w http.ResponseWriter, r *http.Request) {
 	s.alertMu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token": tok, "samples": samples, "moves": moves,
-		"rule": map[string]float64{"hour": rule.Hour, "day": rule.Day}, "cap": alertCap,
+		"rule": rule, "cap": alertCap,
 		"status": status, "now": time.Now().UTC(),
 	})
 }

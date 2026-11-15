@@ -176,13 +176,17 @@ async function api(url) {
   return r.json();
 }
 
-// the four tokens of the Control Strip's ticker, in its order, each with
-// its coin — the strip's own struck coin in the token's colour — and the
-// colour its line is drawn in
-const TOKENS = ["SOL", "PUMP", "MET", "SKR"];
-const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker" };
-const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6" };
-const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1" };
+// the four tokens of the Control Strip's ticker, in its order, then the
+// app's own (SPCX, SpaceX's tokenized share), each with its coin — the
+// strip's own struck coin in the token's colour — and the colour its line
+// is drawn in. A token Coinbase does not list has Jupiter's candles, and
+// a token off the ticker has no move alerts.
+const TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX"];
+const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker", SPCX: "SpaceX" };
+const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6", SPCX: "#4a6f96" };
+const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1", SPCX: "#e4ebf2" };
+const SOURCE = { SPCX: "Jupiter" };
+const source = () => SOURCE[token] || "Coinbase";
 // The chart is a canvas, and the daemon that gives the page its night
 // (docs/platinum.md, "Appearance") cannot read one: it has its colours
 // twice, and draw() takes the set the page is in. By night the grid and
@@ -196,7 +200,7 @@ const NIGHT = { axis: "#9e9e9e", grid: "#2a2a2a", rule: "#4c4c4c", label: "#b4b4
   up: "#5fcf85", down: "#ff8a80", upVol: "rgba(95,207,133,.45)", downVol: "rgba(255,138,128,.45)",
   bb: "130,160,255", bbBand: ".10", rsi: "#b39ddb", rsiBand: "rgba(179,157,219,.10)",
   ring: "#e2e2e2", halo: "#1c1c1c", box: "#2b2b2b", boxEdge: "#e2e2e2", tag: "#e2e2e2", tagText: "#1c1c1c",
-  under: { SOL: "#332345", PUMP: "#1b3a2e", MET: "#432517", SKR: "#1b3835" } };
+  under: { SOL: "#332345", PUMP: "#1b3a2e", MET: "#432517", SKR: "#1b3835", SPCX: "#1f2935" } };
 let P = DAY;
 const coinIcon = (face, hi, lo, mark) => `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <path fill="${face}" d="M5 1h6v1H5zM3 2h10v1H3zM2 3h12v2H2zM1 5h14v6H1zM2 11h12v2H2zM3 13h10v1H3zM5 14h6v1H5z"/>
@@ -220,10 +224,17 @@ const COINS = {
   SKR: coinIcon("#14b8a6", "#8ee8dc", "#0b7a6e",
     `<path fill="#000" d="M5 3h6v10H5z"/>
   <path fill="#fff" d="M6 5h4v6H6z"/>`),
+  // a rocket: its window dark, its fins out, its flame under it
+  SPCX: coinIcon("#5c7a99", "#a9c0d6", "#3d5470",
+    `<path fill="#fff" d="M7 3h2v1H7zM6 4h4v2H6zM6 6h1v2H6zM9 6h1v2H9zM6 8h4v2H6zM5 10h6v1H5zM5 11h1v1H5zM7 11h2v1H7zM10 11h1v1H10z"/>
+  <path fill="#000" d="M7 6h2v2H7z"/>
+  <path fill="#ffd000" d="M7 12h2v1H7z"/>
+  <path fill="#ff6a00" d="M7 13h2v1H7z"/>`),
 };
 
 // the timeframes, as a trading chart names them, each the seconds a
-// candle covers; the daemon serves them from Coinbase's candles
+// candle covers; the daemon serves them from Coinbase's candles, or
+// Jupiter's for a token Coinbase does not list
 const TFS = [["1m", 60], ["5m", 300], ["15m", 900], ["1h", 3600], ["4h", 14400], ["1d", 86400]];
 const STEP = Object.fromEntries(TFS);
 
@@ -435,7 +446,7 @@ function draw() {
   }
   $("#empty").hidden = seen.length > 0 || series.loading;
   $("#empty").textContent = series.err ? "The daemon did not answer: " + series.err
-    : series.exhausted && !series.map.size ? "Coinbase has no " + tf + " candles of " + token + "." : "";
+    : series.exhausted && !series.map.size ? source() + " has no " + tf + " candles of " + token + "." : "";
   if (!seen.length) { cv._dots = []; needMore(leftT); return; }
   // the price scale: the view's low and high, the bands within it when
   // they show, padded, on a nice step
@@ -638,7 +649,7 @@ function draw() {
   needMore(leftT);
 }
 // the past: when the view nears the oldest candle loaded, the page before
-// it is asked for, until Coinbase answers with none
+// it is asked for, until the source answers with none
 function needMore(leftT) {
   if (series.exhausted || series.loading || !series.oldest) return;
   if (leftT - 20 * step() < series.oldest) loadPage(series.oldest - step());
@@ -729,7 +740,8 @@ function paint() {
   const moves = data ? data.moves.map(m => ({ ...m, ms: new Date(m.t).getTime() })).sort((a, b) => b.ms - a.ms) : [];
   if (!moves.length) {
     const d = document.createElement("div"); d.className = "none";
-    d.textContent = data ? `No big move of ${token} in the last two days.` : "";
+    d.textContent = !data ? "" : data.rule ? `No big move of ${token} in the last two days.`
+      : `${token} is not on the ticker, so it has no move alerts.`;
     list.append(d);
   }
   for (const m of moves.slice(0, 6)) {
@@ -762,7 +774,7 @@ function status() {
   if (series.err) $("#st-left").textContent = "The daemon did not answer: " + series.err;
   else if (!series.fetched) $("#st-left").textContent = "Checking…";
   else if (st && st.last_err && (!st.last_ok || Date.now() - new Date(st.last_ok).getTime() > 5 * 60 * 1000)) $("#st-left").textContent = "Coinbase did not answer: " + st.last_err;
-  else $("#st-left").textContent = "Coinbase candles · " + tf + " · updated " + clock(series.fetched) + (series.exhausted ? " · the beginning" : "");
+  else $("#st-left").textContent = source() + " candles · " + tf + " · updated " + clock(series.fetched) + (series.exhausted ? " · the beginning" : "");
   // the span in view
   const box = $("#field"), slots = Math.floor((box.clientWidth - 64) / cw), right = Math.min(viewRight(), series.newest || viewRight());
   const left = right - slots * step();

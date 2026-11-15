@@ -3607,7 +3607,7 @@ These are part of exe itself, and each has a chapter of its own.
 | **Blue Pencil** | `bluepencil` | A proofreader that runs on your own model. | [Blue Pencil](https://exe.v2core.com/docs/using/blue-pencil) |
 | **Dict** | `dict` | A dictionary from English and five other languages into Chinese, Japanese or Korean. | [Dict](https://exe.v2core.com/docs/using/dict) |
 | **Analytics** | `analytics` | The traffic Cloudflare's edge saw for the hostnames this node publishes. | [Analytics](https://exe.v2core.com/docs/using/analytics) |
-| **Solana** | `solana` | A trading chart of SOL, PUMP, MET or SKR, candles or a line, its big moves marked. | [Solana](https://exe.v2core.com/docs/using/solana) |
+| **Solana** | `solana` | A trading chart of SOL, PUMP, MET, SKR or SPCX, candles or a line, its big moves marked. | [Solana](https://exe.v2core.com/docs/using/solana) |
 | **Activity Monitor** | `activity` | Each core and each graphics card of this node or a joined one, live, as pixel art. | [Activity Monitor](https://exe.v2core.com/docs/using/activity-monitor) |
 | **Welcome** | `welcome` | exe in six cards. It has no desktop icon: choose **Help → Welcome…**. | [The desktop](https://exe.v2core.com/docs/using/the-desktop) |
 | **Extras** | `extras` | Turns the extra apps, Planet, Easel and Projects on and off. It has no desktop icon: press **Extras…** on Welcome's Apps card. | This chapter, under **Extras** |
@@ -5264,15 +5264,18 @@ stream open.
 ## Solana
 
 **Solana** is a price chart of SOL, PUMP, MET or SKR, the tokens of the
-Control Strip's ticker, drawn from Coinbase's candles the way a trading
-chart draws them. Each big move of the token stands on its candle as a
-dot, red down and green up, with its change beside it.
+Control Strip's ticker, and of SPCX, SpaceX's tokenized share (Backpack
+Securities), drawn from Coinbase's candles the way a trading chart draws
+them. Coinbase does not list SPCX, so its candles and its price are
+Jupiter's, and since it is not on the ticker it has no move alerts. Each
+big move of the token stands on its candle as a dot, red down and green
+up, with its change beside it.
 
 - **Open it** from its desktop icon, from **Open Solana…** in the Solana
   ticker's menu, or by a click on the words of a big-move notice. Opened
   on a move, the app brings that move into view, rings it, and writes its
   words in a box.
-- **Pick a token** with the four buttons at the top.
+- **Pick a token** with the five buttons at the top.
 - **Bookmark a chart**: open the app at its own address, `/apps/solana/`
   on the desktop's host, and the address ends in the token and the
   timeframe, such as `#coin=PUMP&tf=15m`. It follows each button you press,
@@ -5303,7 +5306,8 @@ dot, red down and green up, with its change beside it.
 The candles are Coinbase Exchange's, fetched by the daemon and shared by
 every desktop open on the node: a page of 300 at a time (150 for 4h,
 which the daemon folds from the hour's candles on four-hour UTC
-boundaries). A minute with no trade has no candle on Coinbase; the chart
+boundaries). SPCX's are Jupiter's chart candles, the ones jup.ag draws,
+in the same pages; the status line says whose candles you see. A minute with no trade has no candle on Coinbase; the chart
 fills such a slot with a flat candle at the last close, as TradingView
 does, so a quiet pair reads as a line. A big move is one that passed the ticker's thresholds
 (**Notifications: big price moves**, under The desktop); a move the day's
@@ -5314,7 +5318,8 @@ page of candles, each `[time, open, high, low, close, volume]`, oldest
 first, up to the one holding now; `end=<unix seconds>` asks for the page
 up to that time. `GET /v1/prices/history?token=SOL` is the head's data:
 the day's samples (`t` in seconds, `p` in dollars), the token's moves of
-the last two days, and its rule. A link opens the app on a move:
+the last two days, and its rule (null for SPCX). A candles page says its
+`source`, `coinbase` or `jupiter`. A link opens the app on a move:
 `#show=app:solana?coin=SOL&at=<ms>` on the desktop's address, `at` the
 move's time in milliseconds. The push a big move sends carries that link,
 so a tap on it lands on the move.

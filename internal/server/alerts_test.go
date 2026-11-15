@@ -1,6 +1,9 @@
 package server
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -123,5 +126,33 @@ func TestSampleNear(t *testing.T) {
 	}
 	if s := sampleNear(nil, now); s != nil {
 		t.Fatal("empty")
+	}
+}
+
+// The Solana app's own token has its day of samples like the ticker's, no
+// rule and no moves; a token neither follows is refused.
+func TestPriceHistoryAppOnly(t *testing.T) {
+	s := &Server{alerts: &alertState{Samples: map[string][]priceSample{
+		"SPCX": {{T: 1793466000, P: 138.5}}, "SOL": {{T: 1793466000, P: 72}},
+	}}}
+	get := func(q string) (int, map[string]any) {
+		rec := httptest.NewRecorder()
+		s.handlePriceHistory(rec, httptest.NewRequest(http.MethodGet, "/v1/prices/history"+q, nil))
+		var out map[string]any
+		json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	code, out := get("?token=spcx")
+	if code != http.StatusOK || out["token"] != "SPCX" || out["rule"] != nil || len(out["samples"].([]any)) != 1 || len(out["moves"].([]any)) != 0 {
+		t.Errorf("SPCX: %d %v", code, out)
+	}
+	if _, out := get("?token=SOL"); out["rule"] == nil {
+		t.Errorf("SOL keeps its rule: %v", out)
+	}
+	if code, _ := get("?token=DOGE"); code != http.StatusBadRequest {
+		t.Errorf("DOGE: %d, want 400", code)
+	}
+	if _, ok := alertRules["SPCX"]; ok {
+		t.Error("SPCX earns no alert")
 	}
 }
