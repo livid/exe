@@ -6,7 +6,7 @@ before it said is kept in CHANGELOG.md.
 -->
 
 - **Claude Code** and **Codex**: a session's details show beside the window on a hover, not over the terminal.
-- **Claude Code** and **Codex** on a phone: **Picture…** and **File…** hand the agent a photo or a file.
+- **Claude Code** and **Codex** on a phone: **Upload…** under the terminal hands the agent a photo or a file.
 - **Terminal** window: its title bar shows the title a program sets, such as Claude Code's task.
 - **Workspace** and app windows open where they were left, on every screen, and stay closed once closed.
 - **Desk** in Safari: dragging a window with a trackpad no longer paints blue selection over the desk.

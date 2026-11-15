@@ -725,15 +725,15 @@ body.mobile .ws-tools.tight .ws-new .gl { display: block; }
    button keeps its own 20px look. The glyphs are 7px pixel arrows in
    currentColor, white under a press like a word */
 /* an agent window's upload row on a phone (openHostTermWin, .uprow),
-   under the key row: what a drop is on a desk. Picture… asks the phone
-   for photos (its library or its camera), File… for any file, and each
-   lands in the Workspace root with its path typed into the agent's
-   prompt. The key row's shape: two ghost buttons share the width, 8px
-   apart and 12px from the edges, 20px tall in a 32px row whose top line
+   under the key row: what a drop is on a desk. Upload… asks the phone
+   for files — its sheet offers the photo library, the camera and its
+   files — and each lands in the Workspace root with its path typed into
+   the agent's prompt. The key row's shape: the one ghost button takes
+   the width, 12px from the edges, 20px tall in a 32px row whose top line
    is its one seam with the key row. While the files go (.going) the
-   upload's line stands in the buttons' place — its name, its figure,
+   upload's line stands in the button's place — its name, its figure,
    Stop, and the progress line along the row's foot — so the row keeps
-   its height, and the buttons come back when it is done */
+   its height, and the button comes back when it is done */
 .keyrow, .uprow { display: none; }
 body.mobile .term-window .keyrow, body.mobile .term-window .uprow { display: flex; gap: 8px; padding: 6px 12px;
   border-top: 1px solid var(--black); background: var(--g300); }
@@ -10185,7 +10185,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
         ? `<div class="agent-wrap"><div class="sess-col"><div class="sess-list vflush"></div><div class="sess-btns"><button class="ghost sess-new">${L("New…")}</button>${app === "claude" ? `<button class="ghost sess-find" aria-label="Search" title="${L`Search every ${agent.title} conversation on this machine`}">${sessFindGlyph()}<span>Search</span></button>` : ""}</div><div class="sess-grip"></div></div><div class="agent-main">${app === "claude" ? `<div class="sess-last none"><span class="t">…</span><span class="n"></span></div>` : ""}<div class="hostterm-box"></div></div></div>`
         : `<div class="hostterm-box${sess ? " tmux" : ""}"></div>`}</div>
       <div class="keyrow">${keyRowButtons()}</div>
-      ${agent && !vm ? `<div class="uprow"><button class="ghost" data-pick="image">${L("Picture…")}</button><button class="ghost" data-pick="file">${L("File…")}</button><input type="file" multiple hidden></div>` : ""}
+      ${agent && !vm ? `<div class="uprow"><button class="ghost up-pick">${L("Upload…")}</button><input type="file" multiple hidden></div>` : ""}
       <div class="held" hidden><span class="held-text"></span><button class="ghost held-copy">Copy</button><button class="ghost held-drop">Dismiss</button><button class="ghost held-insert">Insert</button></div>
       <div class="statusbar"><span class="term-status">…</span><span class="term-usage" hidden></span></div>
       ${GROW_TILE}
@@ -11267,10 +11267,11 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   };
   if (!vm) wireTermDrop(w, box, async files => { if (await upFiles(files)) term.focus(); });
   // A phone has no drop: its upload row (.uprow, an agent window's; shown
-  // by the mobile CSS alone) asks it for the files instead — Picture… for
-  // photos, from its library or its camera, File… for anything — and they
-  // go as a dropped file does. A phone names what it hands over plainly
-  // (a photo from the camera is image.jpg every time), so a name the
+  // by the mobile CSS alone) asks it for the files instead — Upload…,
+  // whose sheet offers the photo library, the camera and the phone's
+  // files, with no type asked for — and they go as a dropped file does.
+  // A phone names what it hands over plainly (a photo from the camera is
+  // image.jpg every time), so a name the
   // Workspace root has already, or one earlier in the same pick, is
   // numbered on (wsFreeNames): a second photo never takes the place of a
   // first that a prompt names. While they go, the row is the upload's
@@ -11279,15 +11280,10 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   const upRow = w.querySelector(".uprow");
   if (upRow) {
     const pick = upRow.querySelector("input");
-    for (const b of upRow.querySelectorAll("button[data-pick]")) {
-      b.addEventListener("pointerdown", e => e.preventDefault());
-      b.addEventListener("mousedown", e => e.preventDefault());
-      b.addEventListener("click", () => {
-        pick.accept = b.dataset.pick === "image" ? "image/*" : "";
-        pick.value = "";
-        pick.click();
-      });
-    }
+    const b = upRow.querySelector(".up-pick");
+    b.addEventListener("pointerdown", e => e.preventDefault());
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", () => { pick.value = ""; pick.click(); });
     pick.addEventListener("change", async () => {
       const files = [...pick.files];
       pick.value = "";
