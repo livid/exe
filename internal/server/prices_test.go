@@ -208,7 +208,7 @@ func TestPricesJupiterOnly(t *testing.T) {
 	var ids atomic.Value
 	jup := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ids.Store(r.URL.Query().Get("ids"))
-		fmt.Fprintf(w, `{"%s":{"usdPrice":138.5,"priceChange24h":2}}`, solanaMints["SPCX"])
+		fmt.Fprintf(w, `{"%s":{"usdPrice":138.5,"priceChange24h":2},"%s":{"usdPrice":72.5}}`, solanaMints["SPCX"], solanaMints["SOL"])
 	}))
 	defer jup.Close()
 	oldSpot, oldStats, oldJup, oldLite := coinbaseSpotURL, coinbaseStatsURL, jupiterPriceURL, jupiterLiteURL
@@ -218,14 +218,17 @@ func TestPricesJupiterOnly(t *testing.T) {
 		coinbaseSpotURL, coinbaseStatsURL, jupiterPriceURL, jupiterLiteURL = oldSpot, oldStats, oldJup, oldLite
 	}()
 
-	out := fetchPrices(context.Background(), []string{"SPCX-USD"}, "")
+	out := fetchPrices(context.Background(), []string{"SPCX-USD", "SPCX-SOL"}, "")
 	if len(cbPaths) != 0 {
 		t.Errorf("Coinbase was asked: %v", cbPaths)
 	}
-	if ids.Load() != solanaMints["SPCX"] {
-		t.Errorf("Jupiter ids: %v", ids.Load())
+	if got := strings.Split(ids.Load().(string), ","); len(got) != 2 {
+		t.Errorf("Jupiter ids, SPCX's and SOL's for the cross rate: %v", got)
 	}
 	if q := out["SPCX-USD"]; q.Spot != 138.5 || q.Source != "jupiter" || q.Error != "" {
 		t.Errorf("SPCX-USD: %+v", q)
+	}
+	if q := out["SPCX-SOL"]; q.Spot != 138.5/72.5 || q.Source != "jupiter" || q.Error != "" {
+		t.Errorf("SPCX-SOL, its dollar price over SOL's: %+v", q)
 	}
 }

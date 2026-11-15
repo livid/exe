@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -152,9 +153,9 @@ func TestPriceHistoryAppOnly(t *testing.T) {
 	}
 }
 
-// SPCX alerts by its own rule on its own samples, and its text is in
-// dollars alone: it is a share, not a Solana token, so no SOL price and no
-// move in SOL terms, though SOL moved that hour too.
+// SPCX alerts by its own rule on its own samples, and, like the ecosystem
+// tokens, says its price in SOL and the move in SOL terms: +3.2% in
+// dollars while SOL rose 1.4% is +1.8% in SOL.
 func TestAlertAppOnlyToken(t *testing.T) {
 	st := &alertState{Samples: map[string][]priceSample{}, PrevHit: map[string]bool{}, NextID: 1}
 	t0 := time.Date(2026, 11, 12, 13, 0, 0, 0, time.UTC)
@@ -174,11 +175,12 @@ func TestAlertAppOnlyToken(t *testing.T) {
 			r = got
 		}
 	}
-	if r == nil || r.Window != "1h" || r.SOLChange != 0 || r.InSOL != 0 {
+	if r == nil || r.Window != "1h" || math.Abs(r.SOLChange-1.80) > 0.01 {
 		t.Fatalf("the alert: %+v", r)
 	}
+	r.InSOL = 144.5 / 73 // the tick sets it from the SPCX-SOL quote
 	title, body := alertText(r, t0.Add(95*time.Minute))
-	if title != "SPCX +3.2% in the last hour" || body != "$144.50, from $140.00 · 1st of 4 today" {
+	if title != "SPCX +3.2% in the last hour" || body != "$144.50 = 1.979 SOL (+1.8% in SOL) · 1st of 4 today" {
 		t.Errorf("text: %q / %q", title, body)
 	}
 	// a 2.9% hour is not news for it
@@ -218,7 +220,9 @@ func TestTickerPairsMatchDesk(t *testing.T) {
 	if got := list("PX_TOKENS"); got != strings.Join(alertTokens, ",") {
 		t.Errorf("PX_TOKENS %s, alertTokens %v", got, alertTokens)
 	}
-	if hasSOLCross("SPCX") || !hasSOLCross("PUMP") || hasSOLCross("SOL") {
-		t.Error("hasSOLCross: SPCX and SOL have none, PUMP has one")
+	for _, tok := range alertTokens {
+		if hasSOLCross(tok) != (tok != "SOL") {
+			t.Errorf("hasSOLCross(%s) = %v: every token but SOL has its SOL cross rate", tok, hasSOLCross(tok))
+		}
 	}
 }

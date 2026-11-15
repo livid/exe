@@ -57,7 +57,7 @@ alerts a week per token in a month like this one, none on most days.
 Everything runs in the daemon, whether or not a desktop is open.
 
 1. **Sample.** Every minute, just past the whole minute, the spot price of
-   the five USD pairs and the three SOL cross rates, from the same Coinbase
+   the five USD pairs and the four SOL cross rates, from the same Coinbase
    call the ticker uses (Jupiter's price API for a pair Coinbase cannot
    quote, and for SPCX always); the sampler fills the `/v1/prices` cache, so the tiles' own
    polls cost nothing. It keeps 25 hours of samples per token and writes them with the alert state to `~/.exe/alerts-state.json` each
@@ -106,9 +106,10 @@ Title and body, in the ticker's own number formats:
     PUMP +8.6% in the last hour
     $0.004629 = 0.00004936 SOL (+7.9% in SOL) · 24h +18.2% · 2nd of 4 today
 
-Ecosystem tokens carry their SOL price and their change in SOL over the same
-window, so a move of their own can be told from a move of SOL's. SPCX, a
-share and no Solana token, is in dollars alone. Alerts fire
+Every token but SOL carries its SOL price and its change in SOL over the
+same window, so a move of its own can be told from a move of SOL's. SPCX,
+a share, carries them too (its price in SOL is Jupiter's two dollar prices
+divided). Alerts fire
 on dollar moves only; a token flat in dollars while SOL moves is not news
 about that token. A held-back move is recorded with "held back: the day's 4
 alerts are spent" and never sent.

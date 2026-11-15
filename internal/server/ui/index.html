@@ -14022,10 +14022,10 @@ cfStripPaint();
 
 // ---- Control Strip: Solana prices ----
 // The price ticker is a wide module, the way OS 9's battery module was: the
-// chosen token's coin and dollar price, and a menu with them all — SOL, the
-// ecosystem tokens PUMP, MET and SKR with their prices in SOL as well, and
-// SPCX, SpaceX's tokenized share, in dollars alone (it is no Solana token),
-// each row beside its coin the way the Application menu showed programs.
+// chosen token's coin and dollar price, and a menu with them all — SOL, and
+// the ecosystem tokens PUMP, MET and SKR and SPCX, SpaceX's tokenized
+// share, with their prices in SOL as well, each row beside its coin the
+// way the Application menu showed programs.
 // The figures are Coinbase's public spot prices by way of the daemon
 // (/v1/prices caches them a minute for every desktop on the node), and
 // Jupiter's for a token Coinbase cannot quote (prices.go). Picking
@@ -14033,7 +14033,7 @@ cfStripPaint();
 // PX_PAIRS is the daemon's alertPairs, in its order: the sampler fills the
 // cache under that list (go test ./internal/server says when they differ)
 const PX_TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX"];
-const PX_PAIRS = ["SOL-USD", "PUMP-USD", "MET-USD", "SKR-USD", "SPCX-USD", "PUMP-SOL", "MET-SOL", "SKR-SOL"];
+const PX_PAIRS = ["SOL-USD", "PUMP-USD", "MET-USD", "SKR-USD", "SPCX-USD", "PUMP-SOL", "MET-SOL", "SKR-SOL", "SPCX-SOL"];
 const PX_ICON = { SOL: "solana", PUMP: "pump", MET: "meteora", SKR: "seeker", SPCX: "spcx" }; // ICON_DEFS keys
 const csSol = $("#cs-sol");
 let pxShown = "SOL";

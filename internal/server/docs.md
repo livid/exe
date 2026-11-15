@@ -457,10 +457,10 @@ once at the machine.
 The tile shows a token's coin and its dollar price: SOL, PUMP, MET, SKR or
 SPCX, SpaceX's tokenized share. Pick the one the tile wears from its menu.
 
-The menu lists all five with their day change, and PUMP, MET and SKR with
-their price in SOL as well. SPCX is no Solana token, so it has its dollar
-price alone. Its first line names the source of the prices
-and their time, and **Update Now** fetches them again.
+The menu lists all five with their day change, and the four after SOL with
+their price in SOL as well: SPCX at about 1.9 SOL reads 1.916 SOL. Its
+first line names the source of the prices and their time, and **Update
+Now** fetches them again.
 
 A long run of zeros after the point folds into a small sunk count, so PUMP's
 0.00003717 SOL reads 0.0₄3717 SOL, MET's 0.002404 SOL reads 0.0₂2404 SOL,

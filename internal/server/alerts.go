@@ -41,11 +41,11 @@ var alertRules = map[string]alertRule{
 // alertTokens is the order the ticker shows them, and the Solana app's
 // list; alertPairs is the ticker's exact pair list (PX_PAIRS in the
 // desk's index.html), so the sampler's answer is the one the tile asks
-// for. The ecosystem tokens have a SOL cross rate too; SPCX, a share and
-// no Solana token, has its dollar price alone.
+// for. Every token but SOL has its SOL cross rate too (SPCX's, a share's,
+// from Jupiter: its dollar price over SOL's).
 var alertTokens = []string{"SOL", "PUMP", "MET", "SKR", "SPCX"}
 
-const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,SPCX-USD,PUMP-SOL,MET-SOL,SKR-SOL"
+const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,SPCX-USD,PUMP-SOL,MET-SOL,SKR-SOL,SPCX-SOL"
 
 func isAppToken(tok string) bool { return slices.Contains(alertTokens, tok) }
 
