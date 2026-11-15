@@ -3111,6 +3111,24 @@ if (IS_MOBILE && window.visualViewport) {
   window.addEventListener("scroll", fitViewport);
   fitViewport();
 }
+// An iPad's desk with a hardware keyboard: iPadOS 26 keeps the bottom of
+// the screen for its shortcut bar (183pt on a 13-inch iPad in landscape,
+// though all it draws there is a small pill), and Safari slid the whole
+// desk up by that much as a field took the keys — the menu bar and the
+// tops of the windows off the screen, an empty band under the Control
+// Strip. The desk slides back. An on-screen keyboard keeps its slide: it
+// takes 260pt and more, and the slide is what shows the field above it.
+// Nor is a pinch-zoomed page's pan undone.
+if (IS_IOS && !IS_MOBILE && window.visualViewport) {
+  const vv = window.visualViewport;
+  const unslide = () => {
+    if (vv.scale > 1.01 || document.documentElement.clientHeight - vv.height > 250) return;
+    if (vv.offsetTop > 0 || window.scrollY > 0) window.scrollTo(0, 0);
+  };
+  vv.addEventListener("resize", unslide);
+  vv.addEventListener("scroll", unslide);
+  window.addEventListener("scroll", unslide);
+}
 // icons and list rows open on double-click on the desktop, single tap on
 // mobile — double-tap is the browser's zoom gesture and fires unreliably.
 // A phone's desktop icon launches like a home-screen app: the tapped tile
