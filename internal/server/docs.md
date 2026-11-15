@@ -1678,6 +1678,7 @@ needs a label before it, as in `My terminal<TAB>terminal`.
 | `winlog` | Open the Log Viewer. |
 | `search` | Open desktop Search. |
 | `trash` | Open the Trash. |
+| `emptytrash` | Empty the Trash, after the same question as **Special → Empty Trash…**. |
 | `join` | Open the Node Sync dialog (**Special → Node Sync…**) to pair another exe node. |
 | `hubjoin` | Open the Hub app on **Join a Hub**, its four steps for joining a hub. |
 | `cfstatus` | Open Cloudflare Status. |
@@ -3413,15 +3414,10 @@ gallery.
 | **Open** | The same as a double-click. |
 | **Open in New Window** | Shows a web page in a browser window. Web pages only. |
 | **Edit Source** | Opens a web page's text in the editor. Web pages under 1 MB only. |
-| **Move To Trash** | Moves the item into the Workspace's hidden `.Trash` folder. |
+| **Move To Trash** | Moves the item into the Trash. |
 | **Get Info** | Shows the item's kind, size, place and date modified, with a **Download** button. |
 | **Duplicate** | Makes a copy beside the file. Files only. |
 | **Download** | Saves the file to the computer your browser runs on. Files only. |
-
-An item moved to the Trash is not deleted. It sits in
-`~/.exe/workspace/.Trash`, under its name with a number in front, and the
-desktop's **Trash** window does not list it. To restore it, move it out
-of that folder.
 
 Right-click a window's empty space for **New Folder…**,
 **New Text File…**, **Upload…** and **View**. A new name cannot begin with
@@ -3431,6 +3427,37 @@ On a phone, a row at the foot of the window holds the View pop-up menu,
 **New Folder…** and **Upload…**. Where the words do not fit,
 **New Folder…** shows as a plus. Press and hold the window's empty space
 for **New Text File…**, and press and hold an item for what it can do.
+
+### The Trash
+
+An item in the Trash is not deleted yet. Put it in the Trash in one of
+these ways:
+
+- Right-click it in a Workspace window and choose **Move To Trash**.
+- Drag it onto the **Trash** icon on the desktop, or into the open Trash
+  window. Press Escape during the drag to stop it.
+
+While the Trash holds something, its icon is full: the lid sits on a heap
+of paper. Double-click the icon to open the Trash window, which lists
+what is in it.
+
+- **Put Back.** Right-click an item, or press and hold it on a phone, and
+  choose **Put Back**. It goes back to the folder it came from, and exe
+  makes that folder again if it is gone. The menu's first line names the
+  folder. If an item of the same name is there now, the item stays in the
+  Trash. An item put in the Trash before exe recorded folders goes back to
+  the top of the Workspace.
+- **Open.** Double-click an item to look at it where it is.
+- **Empty Trash.** Choose **Special → Empty Trash…**, or right-click the
+  Trash icon or the window's empty space. exe says how many items there
+  are and how much disk space they use, and removes them only when you
+  click **Empty Trash**. This cannot be undone. On a phone the button is
+  in the row at the foot of the Trash window.
+
+The Trash is the hidden folder `~/.exe/workspace/.Trash`. It does not
+sync: each node has its own Trash, and an item put in the Trash on one
+node is deleted from the Workspace of the nodes joined to it. A deleted VM
+does not go to the Trash.
 
 ### Bring files in, take files out
 
@@ -3504,6 +3531,10 @@ this machine works in the folder itself.
 | `POST /v1/workspace/<path>` with `{"to": "<new path>"}` | Moves or renames a file or a folder. |
 | `POST /v1/workspace/<path>?mkdir=1` | Makes a folder. |
 | `DELETE /v1/workspace/<path>` | Deletes the file. |
+| `GET /v1/trash` | Lists the Trash: each item's `id`, name, size, when it went in and the path it came from. |
+| `POST /v1/trash` with `{"path": "<path>"}` | Moves a file or a folder into the Trash. |
+| `POST /v1/trash/<id>/put-back` | Moves an item back to the path it came from. An item already at that path stops it. |
+| `DELETE /v1/trash` | Empties the Trash. |
 
 Paths are relative to the Workspace, and one that leaves it is refused.
 When `api_token` is set, each call needs the

@@ -700,6 +700,11 @@ body.mobile .ws-tools.tight .ws-new .gl { display: block; }
 .fl-tri:active .tu { fill: #555; }
 /* drag-and-drop upload targets */
 .finder-window.drop .finder-icons { box-shadow: inset 0 0 0 2px var(--hl); }
+/* a Workspace item dragged to the Trash (wireTrashDrag): the item goes
+   with the pointer half see-through, as the Finder drags an icon, and the
+   Trash window takes the drop ring while the item is over it */
+#win-trash.drop #tr-icons { box-shadow: inset 0 0 0 2px var(--hl); }
+.drag-ghost { position: fixed; z-index: 4000; pointer-events: none; opacity: .5; margin: 0; box-sizing: border-box; }
 #desktop.drop { box-shadow: inset 0 0 0 3px var(--hl); }
 /* a terminal window's ring rides over the screen (the xterm canvases
    would paint over an inset shadow on the box itself) */
@@ -2052,6 +2057,8 @@ body.mobile th.sorted {
   <div class="dd-item" data-act="winlog">Log Viewer</div>
 </div>
 <div class="dropdown" id="dd-special" hidden>
+  <div class="dd-item dis" data-act="emptytrash" id="dd-empty-trash">Empty Trash…</div>
+  <div class="dd-sep"></div>
   <div class="dd-item" data-act="macos9">Mac OS 9</div>
   <div class="dd-item" data-act="macosx">Mac OS X</div>
   <div class="dd-item" data-act="macosxintel" id="dd-mac-intel" hidden>Mac OS X Intel</div>
@@ -2575,14 +2582,25 @@ body.mobile th.sorted {
   </div>
 
   <!-- Trash -->
-  <div class="window" id="win-trash" style="left:340px; top:180px; width:300px;" hidden>
+  <!-- Trash: a Finder window over the Workspace's hidden .Trash folder
+       (trash.go); a phone's foot row holds Empty Trash…, as a Workspace
+       window's holds New Folder… and Upload… -->
+  <div class="window grow" id="win-trash" style="left:340px; top:180px; width:440px;" hidden>
     <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
       <div class="title">Trash</div>
-      <div class="stripe"></div><button class="tbox shade"></button></div>
+      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
     <div class="win-frame">
-      <div class="win-body" style="text-align:center; padding:26px">
-        <span class="muted">The Trash is empty.<br>(Deleted VMs skip the Trash — sorry.)</span>
-      </div>
+      <div class="finder-status ws-status"><span id="tr-items">…</span></div>
+      <div class="finder-icons doc-scroll" id="tr-icons" style="height:200px"></div>
+      <div class="ws-tools"><span class="sp"></span><button class="ghost" id="tr-empty">Empty Trash…</button></div>
+      <svg id="tr-grow" class="grow-box" width="15" height="15" viewBox="0 0 15 15" shape-rendering="crispEdges">
+        <rect width="15" height="15" fill="#ccc"/>
+        <path fill="#000" d="M0 0h15v1H0zM0 1h1v14H0z"/>
+        <path fill="#fff" d="M1 1h14v1H1zM1 2h1v13H1z"/>
+        <path fill="#fff" d="M9 4h2v1H9zM8 5h1v1H8zM7 6h1v1H7zM6 7h1v1H6zM5 8h1v1H5zM4 9h1v1H4zM11 6h2v1h-2zM10 7h1v1h-1zM9 8h1v1H9zM8 9h1v1H8zM7 10h1v1H7zM6 11h1v1H6zM13 8h2v1h-2zM12 9h1v1h-1zM11 10h1v1h-1zM10 11h1v1h-1zM9 12h1v1H9zM8 13h1v1H8z"/>
+        <path fill="#777" d="M10 5h1v1h-1zM9 6h1v1H9zM8 7h1v1H8zM7 8h1v1H7zM6 9h1v1H6zM5 10h1v1H5zM12 7h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1H9zM8 11h1v1H8zM7 12h1v1H7zM14 9h1v1h-1zM13 10h1v1h-1zM12 11h1v1h-1zM11 12h1v1h-1zM10 13h1v1h-1zM9 14h1v1H9z"/>
+        <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
+      </svg>
     </div>
   </div>
 
@@ -3271,7 +3289,9 @@ async function api(path, opts = {}) {
   if (!r.ok) {
     let m = "HTTP " + r.status;
     try { const j = await r.json(); if (j.error) m = j.error; } catch (e) {}
-    throw new Error(m);
+    const err = new Error(m);
+    err.status = r.status; // a caller with words of its own for a status reads it here
+    throw err;
   }
   return r;
 }
@@ -4371,6 +4391,7 @@ function wireGrow(grip, w, body, minW, opts = {}) {
 wireGrow($("#chat-grow"), $("#win-chat"), $(".chat-wrap"), 560, { minH: 240, stickEl: $("#chat-msgs") });
 wireGrow($("#news-grow"), $("#win-news"), $("#news-list"), 320, { minH: 160 });
 wireGrow($("#ma-grow"), $("#win-myapps"), $("#ma-icons"), 320);
+wireGrow($("#tr-grow"), $("#win-trash"), $("#tr-icons"), 280);
 wireGrow($("#ic-grow"), $("#win-icons"), $("#ic-gallery"), 400);
 wireGrow($("#docs-grow"), $("#win-docs"), $("#docs-body"), 420, { minH: 160 });
 // Virtual Machines has no grow corner (its statusbar is full of buttons),
@@ -4408,7 +4429,7 @@ const WIN_CLIENT = Math.random().toString(36).slice(2) + Date.now().toString(36)
 // windows whose open/closed state is restored and synced; win-detail needs a
 // current VM and the dialogs are transient, so those only keep geometry
 const WIN_SYNC_OPEN = new Set(["win-vms", "win-config", "win-log", "win-chat", "win-news", "win-trash", "win-docs", "win-myapps", "win-icons", "win-menu"]);
-const WIN_OPENERS = { "win-update": () => openUpdateWin(), "win-log": () => openLogWin(), "win-chat": () => openChatWin(), "win-news": () => openNewsWin(), "win-config": () => openConfigWin(), "win-docs": () => openDocsWin(), "win-myapps": () => openMyAppsWin(), "win-icons": () => openIconsWin(), "win-menu": () => openMenuEditor() };
+const WIN_OPENERS = { "win-update": () => openUpdateWin(), "win-log": () => openLogWin(), "win-chat": () => openChatWin(), "win-news": () => openNewsWin(), "win-config": () => openConfigWin(), "win-docs": () => openDocsWin(), "win-myapps": () => openMyAppsWin(), "win-icons": () => openIconsWin(), "win-menu": () => openMenuEditor(), "win-trash": () => openTrashWin() };
 let winApplying = false; // applying a stored/remote snapshot — don't echo it back
 let winDragging = null;  // window under the local pointer — remote moves lose
 let winRev = 0;
@@ -4685,6 +4706,7 @@ function winGeomApply(id, v, w) {
   if (id === "win-news" && v.h) $("#news-list").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
   if (id === "win-docs") $("#docs-body").style.height = v.dh ? Math.max(96, Math.min(window.innerHeight - 170, v.dh)) + "px" : "";
   if (id === "win-myapps" && v.h) $("#ma-icons").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
+  if (id === "win-trash" && v.h) $("#tr-icons").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
   if (id === "win-icons" && v.h) $("#ic-gallery").style.height = Math.max(96, Math.min(window.innerHeight - 170, v.h)) + "px";
   if (id === "win-menu" && v.h) $("#menu-text").style.height = Math.max(160, Math.min(window.innerHeight - 170, v.h)) + "px";
   // vms/config/detail carry h only once edge-resized — an absent h means
@@ -4948,13 +4970,17 @@ const ACTIONS = {
   join: () => joinOpen(),
   hubjoin: () => openHubJoin(),
   token: () => tokOpen(),
+  emptytrash: () => trashEmptyAsk(),
   welcome: () => openWelcomeWin(),
   mountws: () => openAppWin("mountworkspace"),
   docs: where => openDocsWin(where),
   skillguide: () => openSkillWin(),
 };
 document.querySelectorAll(".dd-item").forEach(it => {
-  it.addEventListener("click", () => { menuClose(); const a = ACTIONS[it.dataset.act]; if (a) a(); });
+  it.addEventListener("click", () => {
+    if (it.classList.contains("dis")) return; // a dimmed command does nothing, and the menu stays
+    menuClose(); const a = ACTIONS[it.dataset.act]; if (a) a();
+  });
 });
 // Apple menu: About This Computer, and under a rule every open window,
 // the way OS 9's Application menu listed the running programs beside
@@ -6931,7 +6957,7 @@ function openFinderWin(path, fromWin) {
         <span class="sp"></span><button class="ghost ws-new"><svg class="gl" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg><span></span></button><button class="ghost ws-up"></button></div>
         ${GROW_TILE}
       </div>`;
-    w.querySelector(".title").textContent = path ? path.split("/").pop() : L("Workspace");
+    w.querySelector(".title").textContent = path ? wsLeaf(path) : L("Workspace");
     // the phone's foot row (.ws-tools): the View submenu as a pop-up, and
     // the window menu's New Folder… and Upload…
     const view = w.querySelector(".ws-view");
@@ -7076,6 +7102,7 @@ function renderFinder(w) {
     };
     hit.addEventListener("click", e => { e.stopPropagation(); select(); });
     tapOpen(hit, () => openEntry(en, full, w));
+    if (!IS_MOBILE) wireTrashDrag(hit, full, w);
     hit.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
       select();
@@ -7411,6 +7438,21 @@ async function maLoadIcon(it, host) {
 // place in the DOM) or `get`+`set` (when it lives in a JS variable — which
 // must be `let`, and every draw site must reread it or go through
 // applyIconOverrides). `disp` re-stamps art displayed smaller than its grid.
+// the Trash's two pictures: empty, and full, its lid up on a heap of
+// crumpled paper, which it wears while it holds anything (trashPaint)
+let TRASH_ICON = $("#trash-icon svg").outerHTML;
+let TRASH_FULL_ICON = `<svg width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <rect x="13.5" y="1.5" width="5" height="2" fill="#C8C3B8" stroke="#000"/>
+  <rect x="8.5" y="3.5" width="15" height="3" fill="#DAD5CA" stroke="#000"/>
+  <rect x="9.5" y="10.5" width="13" height="18" fill="#C8C3B8" stroke="#000"/>
+  <path d="M12.5 13v13M15.5 13v13M18.5 13v13M21.5 13v13" stroke="#8B867B"/>
+  <path fill="#fff" d="M9 7h14v1H9zM8 8h16v2H8z"/>
+  <path fill="#B7B2A7" d="M11 7h1v2h-1zM18 7h1v1h-1zM14 8h1v1h-1zM20 8h1v1h-1zM9 9h1v1H9zM17 9h1v1h-1zM22 9h1v1h-1z"/>
+  <path d="M8 7h1v1H8zM12 7h1v1h-1zM16 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM7 8h1v2H7zM15 8h1v1h-1zM24 8h1v2h-1zM12 9h1v1h-1zM19 9h1v1h-1zM7 10h18v1H7z"/>
+</svg>`;
+// what is in the Trash, as GET /v1/trash last said (trashLoad); known
+// once it has said anything
+let trashState = { items: [], size: 0, free: 0, known: false };
 const ICON_DEFS = [
   { key: "vm", label: "VM", size: 32, get: () => macIcon("running", 32),
     note: L("the green screen follows each VM's state") },
@@ -7432,7 +7474,9 @@ const ICON_DEFS = [
   { key: "app", label: L("App"), size: 32, get: () => APP_FALLBACK_ICON, set: s => APP_FALLBACK_ICON = s },
   { key: "news", label: L("Newsfeed"), size: 32, dom: "#news-icon svg" },
   { key: "chat", label: L("Chat"), size: 32, dom: "#chat-icon svg" },
-  { key: "trash", label: L("Trash"), size: 32, dom: "#trash-icon svg" },
+  { key: "trash", label: L("Trash"), size: 32, get: () => TRASH_ICON, set: s => { TRASH_ICON = s; trashPaint(true); } },
+  { key: "trash-full", label: L("Trash (full)"), size: 32, get: () => TRASH_FULL_ICON, set: s => { TRASH_FULL_ICON = s; trashPaint(true); },
+    note: L("the Trash wears it while it holds something") },
   { key: "window", label: L("Window"), size: 32, get: () => WINDOW_ICON, set: s => WINDOW_ICON = s,
     note: L("the Windows lists' icon for windows with no art of their own") },
   { key: "deskmenu", label: L("Desktop Menu"), size: 32, get: () => MENU_ICON, set: s => MENU_ICON = s,
@@ -8123,14 +8167,6 @@ document.addEventListener("mousedown", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideCtxMenu(); });
 
-// Move To Trash parks the item in the dot-hidden .Trash folder (the move
-// endpoint creates it); a timestamp prefix keeps trashed names unique
-async function wsTrash(rel, w) {
-  try {
-    await api(wsUrl(rel), { method: "POST", body: JSON.stringify({ to: ".Trash/" + Date.now() + "-" + rel.split("/").pop() }) });
-  } catch (e) {}
-  loadFinder(w);
-}
 // Download fetches with the auth header, then hands the blob to an <a download>
 async function wsDownload(en, rel) {
   try {
@@ -8281,7 +8317,7 @@ function openEditorWin(path, fromWin) {
         <textarea class="ed-text doc-scroll" wrap="off" spellcheck="false" autocomplete="off"></textarea>
         ${GROW_TILE}
       </div>`;
-    w.querySelector(".title").textContent = path.split("/").pop();
+    w.querySelector(".title").textContent = wsLeaf(path);
     // classic Mac colon path, with the workspace as the volume
     w.querySelector(".ed-path").textContent = "Workspace :" + path.split("/").join(" :");
     w.dataset.path = path;
@@ -8341,7 +8377,7 @@ const DESK_ACTS = {
   claude: { run: () => openAgentWin("claude"), dis: () => !hostAgents.claude },
   codex: { run: () => openAgentWin("codex"), dis: () => !hostAgents.codex },
   search: { run: () => openSearchWin() },
-  trash: { run: () => openWin("#win-trash") },
+  trash: { run: () => openTrashWin() },
   customize: { run: () => openMenuEditor() },
   workspace: { run: p => openFinderWin(p || "") },
   edit: { run: p => openEditorWin(p) },
@@ -8748,7 +8784,7 @@ function openImageWin(path, fromWin, name, pictures) {
 function imageWinName(w, path, name) {
   w.id = "win-iv-" + encodeURIComponent(path);
   w.dataset.path = path;
-  w.querySelector(".title").textContent = name || path.split("/").pop();
+  w.querySelector(".title").textContent = name || wsLeaf(path);
   w.querySelector(".iv-path").textContent = isWebURL(path)
     ? new URL(path).host + " :" + (name || path.split("/").pop())
     : "Workspace :" + path.split("/").join(" :");
@@ -9172,7 +9208,7 @@ function openMovieWin(path, fromWin, name) {
         ${sound ? "" : GROW_TILE}
       </div>`;
     l10nDom(w);
-    w.querySelector(".title").textContent = name || path.split("/").pop();
+    w.querySelector(".title").textContent = name || wsLeaf(path);
     w.querySelector(".iv-path").textContent = "Workspace :" + path.split("/").join(" :");
     w.dataset.path = path;
     if (!sound) wireGrow(w.querySelector(".grow-box"), w, w.querySelector(".mv-box"), 240, { minH: 120 });
@@ -9289,8 +9325,202 @@ $("#desktop").addEventListener("mousedown", e => {
 });
 const trashIcon = $("#trash-icon");
 trashIcon.addEventListener("click", e => { e.stopPropagation(); trashIcon.classList.add("sel"); selectedIcon = null; });
-tapOpen(trashIcon, () => openWin("#win-trash"));
+tapOpen(trashIcon, () => openTrashWin());
+// the Finder's menu on the Trash: Open, and Empty Trash…
+trashIcon.addEventListener("contextmenu", e => {
+  e.preventDefault(); e.stopPropagation();
+  trashIcon.classList.add("sel"); selectedIcon = null;
+  showCtxMenu(e.clientX, e.clientY, [
+    { label: L("Open"), act: () => openTrashWin() },
+    { label: L("Empty Trash…"), dis: !trashState.items.length, act: () => trashEmptyAsk() },
+  ]);
+});
 document.addEventListener("mousedown", e => { if (!e.target.closest("#trash-icon")) trashIcon.classList.remove("sel"); });
+
+// ---- the Trash ----
+// The Workspace's hidden .Trash folder (trash.go). Move To Trash, or an
+// item dragged onto the Trash, parks it there with a record of the folder
+// it left; the Trash window lists what is there, Put Back takes an item
+// back, and Empty Trash… removes it all for good. The icon is full while
+// anything is in it. Each node has a Trash of its own: nothing in it syncs.
+let trashTurn = 0, trashPainted = null;
+async function trashLoad() {
+  const turn = ++trashTurn;
+  let d;
+  try { d = await j("/v1/trash"); }
+  catch (e) { if (turn === trashTurn && !$("#win-trash").hidden) $("#tr-items").textContent = e.message; return; }
+  if (turn !== trashTurn) return; // a later load has the answer now
+  trashState = { items: d.items || [], size: d.size || 0, free: d.free || 0, known: true };
+  trashPaint();
+  if (!$("#win-trash").hidden) trashRender();
+}
+// the icon in the picture for what the Trash holds, Empty Trash… dimmed
+// while it holds nothing; again redraws it (new art from the Icon Editor)
+function trashPaint(again) {
+  const full = trashState.items.length > 0;
+  if (again || trashPainted !== full) {
+    trashPainted = full;
+    const n = $("#trash-icon svg");
+    if (n) n.outerHTML = full ? TRASH_FULL_ICON : TRASH_ICON;
+  }
+  $("#dd-empty-trash").classList.toggle("dis", !full);
+  $("#tr-empty").disabled = !full;
+}
+function openTrashWin() {
+  const w = $("#win-trash");
+  openWin(w);
+  if (trashState.known) trashRender(); // what is known now, and then what is there
+  trashLoad();
+}
+// an item's id in the Trash is "<ms>-<name>"; what it shows is the name
+const trashShown = id => { const m = /^\d{10,16}-(.+)$/.exec(id); return m ? m[1] : id; };
+// the name a Workspace path shows: its last part, but a Trash item's own name
+const wsLeaf = p => { const s = p.split("/"), last = s.pop(); return s.length === 1 && s[0] === ".Trash" ? trashShown(last) : last; };
+// "Workspace :Docs :Old", the folder a path is in, as Get Info writes it
+const wsWhere = rel => ["Workspace", ...rel.split("/").slice(0, -1)].join(" :");
+function trashRender() {
+  const box = $("#tr-icons"), items = trashState.items;
+  const was = box.querySelector(".fitem.sel")?.dataset.id;
+  $("#tr-items").textContent = L`${items.length} item${items.length === 1 ? "" : "s"}, ${fmtBytes(trashState.free)} available`;
+  box.replaceChildren();
+  for (const t of items) {
+    const en = { name: t.name, dir: !!t.dir, size: t.size || 0 };
+    const it = el("div", { class: "fitem", title: t.from ? L`${t.name} — from ${wsWhere(t.from)}` : t.name });
+    it.dataset.id = t.id;
+    it.innerHTML = fileIcon(en);
+    it.append(el("span", { class: "lbl" }, t.name));
+    if (t.id === was) it.classList.add("sel");
+    const select = () => {
+      box.querySelectorAll(".fitem").forEach(d => d.classList.remove("sel"));
+      it.classList.add("sel");
+    };
+    const menu = (x, y) => {
+      select();
+      showCtxMenu(x, y, [
+        ...(t.from ? [{ label: L`From ${wsWhere(t.from)}`, dis: true, info: true }, "-"] : []),
+        { label: L("Open"), act: () => openEntry(en, ".Trash/" + t.id, $("#win-trash")) },
+        { label: L("Put Back"), act: () => trashPutBack(t) },
+      ]);
+    };
+    it.addEventListener("click", e => { e.stopPropagation(); select(); });
+    tapOpen(it, () => openEntry(en, ".Trash/" + t.id, $("#win-trash")));
+    it.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); menu(e.clientX, e.clientY); });
+    // iOS fires no contextmenu: a held press (550ms, still) asks for the
+    // menu, since a tap opens the item
+    let pressT = 0;
+    it.addEventListener("touchstart", e => {
+      clearTimeout(pressT);
+      if (e.touches.length !== 1) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      pressT = setTimeout(() => { ctxGuardUntil = Date.now() + 700; menu(x, y); }, 550);
+    }, { passive: true });
+    for (const ev of ["touchmove", "touchend", "touchcancel"]) it.addEventListener(ev, () => clearTimeout(pressT), { passive: true });
+    box.append(it);
+  }
+}
+$("#tr-icons").addEventListener("click", () => $("#tr-icons").querySelectorAll(".fitem").forEach(d => d.classList.remove("sel")));
+$("#tr-icons").addEventListener("contextmenu", e => {
+  e.preventDefault();
+  showCtxMenu(e.clientX, e.clientY, [{ label: L("Empty Trash…"), dis: !trashState.items.length, act: () => trashEmptyAsk() }]);
+});
+$("#tr-empty").addEventListener("click", () => trashEmptyAsk());
+// Move To Trash, from a Workspace window's menu or a drag onto the Trash
+async function wsTrash(rel, w) {
+  try { await j("/v1/trash", { method: "POST", json: { path: rel } }); }
+  catch (e) { toast(e.message); }
+  if (w) loadFinder(w);
+  trashLoad();
+}
+// Put Back: back to the folder it left (made again if it is gone). An item
+// of that name already there keeps its place, and this one stays in the Trash
+async function trashPutBack(t) {
+  try { await j("/v1/trash/" + encodeURIComponent(t.id) + "/put-back", { method: "POST" }); }
+  catch (e) {
+    toast(e.status === 409 ? L`“${t.name}” can’t be put back: ${wsWhere(t.from || t.name)} has an item of that name` : e.message);
+    return;
+  }
+  trashLoad();
+  document.querySelectorAll('[id^="win-ws-"]').forEach(w => { if (!w.hidden) loadFinder(w); });
+}
+// Empty Trash…: the Finder's alert, with what is in it and how much room
+// it takes, then everything in it goes for good
+async function trashEmptyAsk() {
+  await trashLoad();
+  const n = trashState.items.length;
+  if (!n) return;
+  const ok = await confirmDialog({
+    message: n === 1 ? L("Are you sure you want to permanently remove this item?")
+      : L("Are you sure you want to permanently remove these items?"),
+    detail: n === 1 ? L`The Trash contains 1 item, which uses ${trashState.size ? fmtBytes(trashState.size) : L("zero K")} of disk space.`
+      : L`The Trash contains ${n} items, which use ${trashState.size ? fmtBytes(trashState.size) : L("zero K")} of disk space.`,
+    action: L("Empty Trash"), danger: true,
+  });
+  if (!ok) return;
+  try { await j("/v1/trash", { method: "DELETE" }); }
+  catch (e) { toast(e.message); }
+  trashLoad();
+  // a window still showing something that was in the Trash closes with it
+  document.querySelectorAll('#desktop .window[id*="-.Trash%2F"]').forEach(w => closeWin(w));
+}
+// A Workspace item dragged onto the Trash goes into it, as in the Finder.
+// Past 4px the item follows the pointer, half see-through; the Trash icon
+// darkens, or the Trash window takes its ring, while the pointer is over
+// it, and a drop there is Move To Trash. Let go anywhere else, or press
+// Escape, and nothing moves. A mouse only: a finger's press is a scroll,
+// and its held press the item's menu.
+function wireTrashDrag(hit, rel, w) {
+  hit.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.pointerType !== "mouse") return;
+    const sx = e.clientX, sy = e.clientY;
+    let ghost = null, dx = 0, dy = 0, over = null;
+    const target = (x, y) => {
+      const t = document.elementFromPoint(x, y);
+      return t && (t.closest("#trash-icon") || t.closest("#win-trash"));
+    };
+    const mark = t => {
+      if (t === over) return;
+      if (over) over.classList.remove(over.id === "trash-icon" ? "sel" : "drop");
+      over = t;
+      if (over) over.classList.add(over.id === "trash-icon" ? "sel" : "drop");
+    };
+    const move = ev => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+        const r = hit.getBoundingClientRect();
+        ghost = hit.cloneNode(true);
+        ghost.classList.add("drag-ghost");
+        ghost.removeAttribute("title");
+        Object.assign(ghost.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+        dx = sx - r.left; dy = sy - r.top;
+        document.body.append(ghost);
+      }
+      ghost.style.left = ev.clientX - dx + "px";
+      ghost.style.top = ev.clientY - dy + "px";
+      mark(target(ev.clientX, ev.clientY));
+    };
+    const stop = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", stop);
+      removeEventListener("keydown", esc, true);
+      if (!ghost) return false;
+      ghost.remove();
+      const on = over;
+      mark(null);
+      // the click that ends a drag is the drag's, not a select or an open
+      const eat = ev => ev.stopPropagation();
+      addEventListener("click", eat, true);
+      setTimeout(() => removeEventListener("click", eat, true), 0);
+      return on;
+    };
+    const up = () => { if (stop()) wsTrash(rel, w); };
+    const esc = ev => { if (ev.key === "Escape") { ev.stopPropagation(); stop(); } };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", stop);
+    addEventListener("keydown", esc, true);
+  });
+}
 const chatIcon = $("#chat-icon");
 chatIcon.addEventListener("click", e => { e.stopPropagation(); chatIcon.classList.add("sel"); selectedIcon = null; });
 tapOpen(chatIcon, () => openChatWin());
@@ -15589,6 +15819,7 @@ function appFramesAgain() {
 // (unless it holds unsaved typing) or picture viewer on the changed file.
 function workspaceChanged(path, deleted, client) {
   if (client && client === WIN_CLIENT) return; // our own write; already refreshed
+  if (path === ".Trash" || path.startsWith(".Trash/")) trashLoad();
   document.querySelectorAll('[id^="win-ws-"]').forEach(w => { if (!w.hidden) loadFinder(w); });
   const ed = document.getElementById("win-ed-" + encodeURIComponent(path));
   if (ed && !ed.hidden && !deleted) loadEditor(ed);
@@ -15673,6 +15904,7 @@ loadVMs().catch(e => toast(e.message));
 const appsReady = loadApps().catch(() => {});
 loadIcons().catch(() => {});
 loadDeskMenu().catch(() => {});
+trashLoad(); // the Trash icon full or empty
 // hosts with an agent CLI (Claude Code, Codex) get its desktop icon
 hostOnce().then(h => {
   if (takeHostAgents(h)) renderIcons(lastVMs);

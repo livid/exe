@@ -11,5 +11,5 @@ before it said is kept in CHANGELOG.md.
 - **Workspace** and app windows open where they were left, on every screen, and stay closed once closed.
 - **Desk** on a phone: a dialog stays above the keys, and Newsfeed, Chat and Trash end the icon grid.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
-- **Configuration → General → Icon**: the icon you pick for a computer stands at the left of its menu bar.
+- **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
 - **Solana** ticker and app: SPCX, the tokenized SpaceX share, with alerts. The app shows on-chain volume.

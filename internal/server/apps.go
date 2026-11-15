@@ -943,16 +943,15 @@ func (s *Server) handleWorkspaceMkdir(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleWorkspaceMove renames/moves a file or folder inside the workspace
-// (body: {"to": "rel/path"}). The Finder's Move To Trash uses it to park
-// items under the dot-hidden .Trash folder instead of hard-deleting.
+// (body: {"to": "rel/path"}). Move To Trash has its own way in, which also
+// records where the item came from (trash.go).
 func (s *Server) handleWorkspaceMove(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Has("mkdir") {
 		s.handleWorkspaceMkdir(w, r)
 		return
 	}
 	root := s.workspaceDir()
-	src, err := scopedPath(root, r.PathValue("path"))
-	if err != nil {
+	if _, err := scopedPath(root, r.PathValue("path")); err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
@@ -963,35 +962,15 @@ func (s *Server) handleWorkspaceMove(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, errors.New("bad request body"))
 		return
 	}
-	dst, err := scopedPath(root, body.To)
-	if err != nil {
+	if _, err := scopedPath(root, body.To); err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	moved := false
-	s.withFileLock(func() {
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			writeErr(w, http.StatusInternalServerError, err)
-			return
-		}
-		if err := os.Rename(src, dst); err != nil {
-			writeErr(w, http.StatusInternalServerError, err)
-			return
-		}
-		moved = true
-		// A file move syncs as delete-at-src + write-at-dst; the engine drops
-		// the hidden half of a trash move or restore on its own. A folder move
-		// is many files — leave it to the scanner, kicked to run now.
-		if s.Peers != nil {
-			if fi, serr := os.Stat(dst); serr == nil && !fi.IsDir() {
-				s.Peers.LocalDelete(peer.WorkspaceNS, r.PathValue("path"))
-				s.Peers.LocalWrite(peer.WorkspaceNS, body.To)
-			} else {
-				s.Peers.ReconcileNow()
-			}
-		}
-	})
-	if !moved {
+	// A file move syncs as delete-at-src + write-at-dst; the engine drops
+	// the hidden half of a trash move or restore on its own. A folder move
+	// is many files — left to the scanner, kicked to run now (trash.go).
+	if err := s.workspaceRename(r.PathValue("path"), body.To, false); err != nil {
+		writeErr(w, renameErrCode(err), err)
 		return
 	}
 	client := r.Header.Get("X-Exe-Client")

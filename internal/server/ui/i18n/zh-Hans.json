@@ -1036,5 +1036,17 @@
 "Light appearance": "浅色外观",
 "Dark appearance": "深色外观",
 "Auto appearance": "自动外观",
-"the Control Strip's Appearance module wears the choice in force": "控制条的“外观”模块显示当前生效的选择"
+"the Control Strip's Appearance module wears the choice in force": "控制条的“外观”模块显示当前生效的选择",
+"Empty Trash…": "清倒废纸篓…",
+"Empty Trash": "清倒废纸篓",
+"Put Back": "放回原处",
+"Trash (full)": "废纸篓（满）",
+"the Trash wears it while it holds something": "废纸篓里有东西时显示这个图标",
+"{0} — from {1}": "{0} — 来自 {1}",
+"From {0}": "来自 {0}",
+"“{0}” can’t be put back: {1} has an item of that name": "无法放回“{0}”：{1} 中已有同名项目",
+"Are you sure you want to permanently remove this item?": "确定要永久删除此项目吗？",
+"Are you sure you want to permanently remove these items?": "确定要永久删除这些项目吗？",
+"The Trash contains 1 item, which uses {0} of disk space.": "废纸篓中有 1 个项目，占用 {0} 磁盘空间。",
+"The Trash contains {0} items, which use {1} of disk space.": "废纸篓中有 {0} 个项目，占用 {1} 磁盘空间。"
 }

@@ -377,6 +377,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/workspace/{path...}", s.handleWorkspacePut)
 	mux.HandleFunc("POST /v1/workspace/{path...}", s.handleWorkspaceMove)
 	mux.HandleFunc("DELETE /v1/workspace/{path...}", s.handleWorkspaceDelete)
+	// the Trash: the Workspace's hidden .Trash folder (trash.go)
+	mux.HandleFunc("GET /v1/trash", s.handleTrashList)
+	mux.HandleFunc("POST /v1/trash", s.handleTrashAdd)
+	mux.HandleFunc("POST /v1/trash/{id}/put-back", s.handleTrashPutBack)
+	mux.HandleFunc("DELETE /v1/trash", s.handleTrashEmpty)
 	// The Workspace as a volume on a Mac (dav.go): /Workspace/ is outside /v1 and
 	// behind the share's own password, never the token.
 	mux.HandleFunc("GET /v1/dav", s.handleShare)

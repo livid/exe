@@ -1036,5 +1036,17 @@
 "Light appearance": "ライト外観",
 "Dark appearance": "ダーク外観",
 "Auto appearance": "自動外観",
-"the Control Strip's Appearance module wears the choice in force": "コントロールバーの「外観」モジュールは、いま有効な選択のアイコンを表示します"
+"the Control Strip's Appearance module wears the choice in force": "コントロールバーの「外観」モジュールは、いま有効な選択のアイコンを表示します",
+"Empty Trash…": "ゴミ箱を空にする…",
+"Empty Trash": "ゴミ箱を空にする",
+"Put Back": "戻す",
+"Trash (full)": "ゴミ箱（いっぱい）",
+"the Trash wears it while it holds something": "ゴミ箱に何か入っている間はこのアイコンになります",
+"{0} — from {1}": "{0} — {1} から",
+"From {0}": "{0} から",
+"“{0}” can’t be put back: {1} has an item of that name": "「{0}」を戻せません: {1} に同じ名前の項目があります",
+"Are you sure you want to permanently remove this item?": "この項目を完全に削除してもよろしいですか？",
+"Are you sure you want to permanently remove these items?": "これらの項目を完全に削除してもよろしいですか？",
+"The Trash contains 1 item, which uses {0} of disk space.": "ゴミ箱には 1 個の項目があり、{0} のディスク領域を使っています。",
+"The Trash contains {0} items, which use {1} of disk space.": "ゴミ箱には {0} 個の項目があり、{1} のディスク領域を使っています。"
 }
