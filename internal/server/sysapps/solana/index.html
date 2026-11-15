@@ -52,10 +52,12 @@ button.ghost:disabled { color: #999; border-color: #999;
 #tools { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 0 12px 6px; align-items: center; }
 #tools .seg button { padding: 2px 7px; font-variant-numeric: tabular-nums; }
 #now { margin-left: auto; }
-/* a narrow window (a phone's) keeps the coins and drops the words */
+/* a narrow window (a phone's) keeps the coins and drops the words, and
+   the volume its word */
 @media (max-width: 400px) {
   #tokens button .w { display: none; }
   #tokens button svg { margin-right: 0; }
+  #vol .w { display: none; }
   #tools .seg button { padding: 2px 5px; }
 }
 
@@ -71,6 +73,11 @@ button.ghost:disabled { color: #999; border-color: #999;
   padding: 1px 6px; border: 1px solid var(--black); border-radius: 3px; background: #fff; min-width: 44px; text-align: center; }
 #change.up { color: var(--up); } #change.down { color: var(--down); }
 #change.none { color: #999; border-color: #999; }
+/* the day on chain, beside the change: the first to give way when the
+   row is narrow */
+#price, #change { flex: none; white-space: nowrap; }
+#vol { font-size: 11px; color: #555; line-height: 14px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #sub { font-size: 11px; color: #555; line-height: 14px; font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
 
@@ -120,7 +127,7 @@ body.mobile #status { padding-right: 8px; }
 <div id="head">
   <div id="coin"></div>
   <div id="figs">
-    <div id="top"><span id="price">—</span><span id="change" class="none">—</span></div>
+    <div id="top"><span id="price">—</span><span id="change" class="none">—</span><span id="vol"></span></div>
     <div id="sub"></div>
   </div>
 </div>
@@ -717,6 +724,7 @@ const isSel = m => selAt > 0 && Math.abs(m.ms - selAt) < 90 * 1000;
 // from the daemon's own minute samples; and the moves of two days
 function paint() {
   $("#coin").innerHTML = COINS[token].replace('width="16" height="16"', 'width="32" height="32"');
+  paintVol();
   const price = $("#price"), change = $("#change"), sub = $("#sub");
   const xs = data && data.samples.length ? data.samples : null;
   if (!xs) {
@@ -780,7 +788,24 @@ function status() {
   $("#st-right").textContent = series.newest ? (step() >= 86400 || right - left > 2 * 86400 ? dayYear(left * 1000) + " – " + dayYear(right * 1000) : dayClock(left * 1000) + " – " + clock(right * 1000)) : "";
 }
 
+// the token's day on chain: the dollars it traded in 24 hours across every
+// Solana pool, Jupiter's figure, which the daemon keeps a minute. It comes
+// on its own, after the head, into the place kept for it
+let stats = null;
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+async function loadStats() {
+  const t = token;
+  try { const r = await api("/v1/prices/stats?token=" + t); if (r.token === token) stats = r; } catch (e) {}
+  paintVol();
+}
+function paintVol() {
+  const s = stats && stats.token === token ? stats.stats : null;
+  if (!s || !(s.volume_24h > 0)) { $("#vol").replaceChildren(); return; }
+  const w = document.createElement("span"); w.className = "w"; w.textContent = " volume";
+  $("#vol").replaceChildren("On-chain", w, " $" + compact.format(s.volume_24h));
+}
 async function loadDay() {
+  loadStats();
   try {
     data = await api("/v1/prices/history?token=" + token);
     dataT = Date.now();

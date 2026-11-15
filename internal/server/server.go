@@ -140,6 +140,10 @@ type Server struct {
 	// and page (candles.go).
 	candlesMu sync.Mutex
 	candles   map[string]candlesEntry
+	// The Solana app tokens' day on chain, Jupiter's, kept a minute
+	// (tokenstats.go).
+	tokenStatsMu sync.Mutex
+	tokenStats   tokenStatsEntry
 
 	// Cached tailscale CLI answer for the Control Strip's Tailscale
 	// module (tailscale.go).
@@ -428,6 +432,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/prices", s.handlePrices)
 	mux.HandleFunc("GET /v1/prices/history", s.handlePriceHistory)
 	mux.HandleFunc("GET /v1/prices/candles", s.handleCandles)
+	mux.HandleFunc("GET /v1/prices/stats", s.handleTokenStats)
 	mux.HandleFunc("GET /v1/alerts", s.handleAlerts)
 	mux.HandleFunc("GET /v1/push/key", s.handlePushKey)
 	mux.HandleFunc("POST /v1/push/subscribe", s.handlePushSubscribe)

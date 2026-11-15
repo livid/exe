@@ -5282,7 +5282,9 @@ down and green up, with its change beside it.
   so a bookmark of the page opens on that token and timeframe.
 - **The head** gives the price now, its change over 24 hours, and the
   day's high and low with their times, from the daemon's own minute
-  samples.
+  samples. Beside the change, **On-chain volume** is what the token
+  traded in 24 hours across every Solana pool, Jupiter's figure, the one
+  explorers such as Orb show.
 - **The chart's row**, at its top left: **1m**, **5m**, **15m**, **1h**,
   **4h** and **1d** set what a candle covers, **Line** and **Candles**
   set how the chart is drawn, **Vol** and **RSI** show or hide the two
@@ -5319,7 +5321,10 @@ first, up to the one holding now; `end=<unix seconds>` asks for the page
 up to that time. `GET /v1/prices/history?token=SOL` is the head's data:
 the day's samples (`t` in seconds, `p` in dollars), the token's moves of
 the last two days, and its rule. A candles page says its
-`source`, `coinbase` or `jupiter`. A link opens the app on a move:
+`source`, `coinbase` or `jupiter`. `GET /v1/prices/stats?token=SPCX` is
+the token's day on chain from Jupiter, kept a minute: `volume_24h` in
+dollars, the `organic_volume_24h` part of it that Jupiter does not count
+as bots', and `liquidity`. A link opens the app on a move:
 `#show=app:solana?coin=SOL&at=<ms>` on the desktop's address, `at` the
 move's time in milliseconds. The push a big move sends carries that link,
 so a tap on it lands on the move.
