@@ -78,7 +78,7 @@ func (s *Server) handleCandles(w http.ResponseWriter, r *http.Request) {
 		tok = "SOL"
 	}
 	if !isAppToken(tok) {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(appTokens, ", ")))
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(alertTokens, ", ")))
 		return
 	}
 	tfName := q.Get("tf")

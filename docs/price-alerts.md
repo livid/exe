@@ -8,10 +8,10 @@ candles from Coinbase (Aug 17 to Sep 16, 2026, UTC; SPCX's from Jupiter's
 charts, Oct 16 to Nov 15) and replays the rule below; rerun it when a
 token's temperament changes.*
 
-The Control Strip's ticker shows SOL, PUMP, MET and SKR when you look. This
-is the other half: a notification when one of them moves in a way worth
-looking at, and never more than four per token in any 24 hours. SPCX, which
-the Solana app follows beside them, has its alerts too (since 2026-11-15).
+The Control Strip's ticker shows SOL, PUMP, MET, SKR and SPCX when you look.
+This is the other half: a notification when one of them moves in a way
+worth looking at, and never more than four per token in any 24 hours. (SPCX
+joined the ticker and its alerts on 2026-11-15.)
 
 ## What counts as a move
 
@@ -57,9 +57,9 @@ alerts a week per token in a month like this one, none on most days.
 Everything runs in the daemon, whether or not a desktop is open.
 
 1. **Sample.** Every minute, just past the whole minute, the spot price of
-   the four USD pairs and the three SOL cross rates, from the same Coinbase
+   the five USD pairs and the three SOL cross rates, from the same Coinbase
    call the ticker uses (Jupiter's price API for a pair Coinbase cannot
-   quote), and SPCX's dollar price from Jupiter; the sampler fills the `/v1/prices` cache, so the tiles' own
+   quote, and for SPCX always); the sampler fills the `/v1/prices` cache, so the tiles' own
    polls cost nothing. It keeps 25 hours of samples per token and writes them with the alert state to `~/.exe/alerts-state.json` each
    minute, so a restart loses nothing.
 2. **Measure.** For each token, the change against the sample nearest to 60

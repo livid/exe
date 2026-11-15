@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -151,9 +152,9 @@ func TestPriceHistoryAppOnly(t *testing.T) {
 	}
 }
 
-// SPCX, off the ticker, alerts by its own rule on its own samples, and its
-// text is in dollars alone: it is a share, not a Solana token, so no SOL
-// price and no move in SOL terms, though SOL moved that hour too.
+// SPCX alerts by its own rule on its own samples, and its text is in
+// dollars alone: it is a share, not a Solana token, so no SOL price and no
+// move in SOL terms, though SOL moved that hour too.
 func TestAlertAppOnlyToken(t *testing.T) {
 	st := &alertState{Samples: map[string][]priceSample{}, PrevHit: map[string]bool{}, NextID: 1}
 	t0 := time.Date(2026, 11, 12, 13, 0, 0, 0, time.UTC)
@@ -192,5 +193,32 @@ func TestAlertAppOnlyToken(t *testing.T) {
 		if got := alertStep(st2, "SPCX", now); got != nil {
 			t.Fatalf("a 2.9%% hour alerted: %+v", *got)
 		}
+	}
+}
+
+// The sampler fills the price cache under alertPairs, and the tile asks
+// for PX_PAIRS: the two must be the same list in the same order, or every
+// desk's poll misses the cache and goes to Coinbase itself. The tile's
+// tokens are the sampler's too.
+func TestTickerPairsMatchDesk(t *testing.T) {
+	page, err := uiFS.ReadFile("ui/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := func(name string) string {
+		m := regexp.MustCompile(`const ` + name + ` = \[([^\]]*)\];`).FindSubmatch(page)
+		if m == nil {
+			t.Fatalf("%s not found in index.html", name)
+		}
+		return strings.NewReplacer(`"`, "", " ", "").Replace(string(m[1]))
+	}
+	if got := list("PX_PAIRS"); got != alertPairs {
+		t.Errorf("PX_PAIRS %s, alertPairs %s", got, alertPairs)
+	}
+	if got := list("PX_TOKENS"); got != strings.Join(alertTokens, ",") {
+		t.Errorf("PX_TOKENS %s, alertTokens %v", got, alertTokens)
+	}
+	if hasSOLCross("SPCX") || !hasSOLCross("PUMP") || hasSOLCross("SOL") {
+		t.Error("hasSOLCross: SPCX and SOL have none, PUMP has one")
 	}
 }

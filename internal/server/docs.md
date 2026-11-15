@@ -454,11 +454,12 @@ once at the machine.
 
 ### Control Strip: Solana ticker
 
-The tile shows a token's coin and its dollar price: SOL, PUMP, MET or SKR.
-Pick the one the tile wears from its menu.
+The tile shows a token's coin and its dollar price: SOL, PUMP, MET, SKR or
+SPCX, SpaceX's tokenized share. Pick the one the tile wears from its menu.
 
-The menu lists all four with their day change, and PUMP, MET and SKR with
-their price in SOL as well. Its first line names the source of the prices
+The menu lists all five with their day change, and PUMP, MET and SKR with
+their price in SOL as well. SPCX is no Solana token, so it has its dollar
+price alone. Its first line names the source of the prices
 and their time, and **Update Now** fetches them again.
 
 A long run of zeros after the point folds into a small sunk count, so PUMP's
@@ -5264,8 +5265,8 @@ stream open.
 
 ## Solana
 
-**Solana** is a price chart of SOL, PUMP, MET or SKR, the tokens of the
-Control Strip's ticker, and of SPCX, SpaceX's tokenized share (Backpack
+**Solana** is a price chart of SOL, PUMP, MET, SKR or SPCX, the tokens of
+the Control Strip's ticker (SPCX is SpaceX's tokenized share, from Backpack
 Securities), drawn from Coinbase's candles the way a trading chart draws
 them. Coinbase does not list SPCX, so its candles and its price are
 Jupiter's. Each big move of the token stands on its candle as a dot, red

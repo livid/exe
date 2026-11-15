@@ -36,8 +36,8 @@ var (
 )
 
 // solanaMints is the mint behind each symbol the fallback can price: the
-// ticker's tokens, each Jupiter's verified token of that symbol, and the
-// Solana app's own (alerts.go, appOnlyTokens). USD needs none — Jupiter's
+// ticker's tokens, each Jupiter's verified token of that symbol (SPCX the
+// one Backpack Securities issues for SpaceX). USD needs none — Jupiter's
 // prices are in dollars.
 var solanaMints = map[string]string{
 	"SOL":  "So11111111111111111111111111111111111111112", // wrapped SOL

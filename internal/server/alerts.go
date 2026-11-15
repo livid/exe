@@ -38,22 +38,22 @@ var alertRules = map[string]alertRule{
 	"SPCX": {3, 6}, // from Jupiter's candles: it moves with the stock, at the US open
 }
 
-// alertTokens is the order the ticker shows them; alertPairs is the ticker's
-// exact pair list, so the sampler's answer is the one the tile asks for.
-var alertTokens = []string{"SOL", "PUMP", "MET", "SKR"}
+// alertTokens is the order the ticker shows them, and the Solana app's
+// list; alertPairs is the ticker's exact pair list (PX_PAIRS in the
+// desk's index.html), so the sampler's answer is the one the tile asks
+// for. The ecosystem tokens have a SOL cross rate too; SPCX, a share and
+// no Solana token, has its dollar price alone.
+var alertTokens = []string{"SOL", "PUMP", "MET", "SKR", "SPCX"}
 
-const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,PUMP-SOL,MET-SOL,SKR-SOL"
+const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,SPCX-USD,PUMP-SOL,MET-SOL,SKR-SOL"
 
-// appOnlyTokens are the Solana app's tokens that are not the ticker's. The
-// sampler records their dollar price each minute too, for the app's head
-// and for the rule: one with an alertRule earns alerts like the ticker's.
-// They are no Solana ecosystem tokens, so their alerts say no SOL price.
-var appOnlyTokens = []string{"SPCX"}
+func isAppToken(tok string) bool { return slices.Contains(alertTokens, tok) }
 
-// appTokens is the Solana app's list in its order: the ticker's, then its own.
-var appTokens = append(append([]string{}, alertTokens...), appOnlyTokens...)
-
-func isAppToken(tok string) bool { return slices.Contains(appTokens, tok) }
+// hasSOLCross says whether the ticker prices tok in SOL as well: its alert
+// then says the move in SOL terms.
+func hasSOLCross(tok string) bool {
+	return slices.Contains(strings.Split(alertPairs, ","), tok+"-SOL")
+}
 
 const (
 	alertCap       = 4                // per token per sliding 24h
@@ -142,7 +142,7 @@ func (s *Server) RunAlerts(ctx context.Context) {
 	s.alertMu.Lock()
 	s.alerts = st
 	s.alertMu.Unlock()
-	log.Printf("price alerts: watching %s (%d samples on file, %d alerts)", strings.Join(appTokens, ", "), countSamples(st), len(st.Alerts))
+	log.Printf("price alerts: watching %s (%d samples on file, %d alerts)", strings.Join(alertTokens, ", "), countSamples(st), len(st.Alerts))
 	for ctx.Err() == nil {
 		s.alertTick(ctx, time.Now())
 		// wake just past the next whole minute so samples land on a steady grid
@@ -163,21 +163,11 @@ func countSamples(st *alertState) int {
 	return n
 }
 
-// alertTick fetches, records, evaluates, delivers and saves. One fetch
-// covers the ticker's pairs and the app's own tokens; the ticker's cache
-// entry holds only its own pairs, the answer its tile would have had.
+// alertTick fetches, records, evaluates, delivers and saves.
 func (s *Server) alertTick(ctx context.Context, now time.Time) {
 	pairs, _ := parsePricePairs(alertPairs)
-	tick := len(pairs)
-	for _, tok := range appOnlyTokens {
-		pairs = append(pairs, tok+"-USD")
-	}
 	quotes := fetchPrices(ctx, pairs, s.Config().Jupiter.APIKey)
-	ticker := make(map[string]*priceQuote, tick)
-	for _, p := range pairs[:tick] {
-		ticker[p] = quotes[p]
-	}
-	res := map[string]any{"checked_at": now.UTC(), "prices": ticker}
+	res := map[string]any{"checked_at": now.UTC(), "prices": quotes}
 	s.pricesMu.Lock()
 	if s.prices == nil {
 		s.prices = map[string]pricesEntry{}
@@ -192,7 +182,7 @@ func (s *Server) alertTick(ctx context.Context, now time.Time) {
 		return
 	}
 	ok := 0
-	for _, tok := range appTokens {
+	for _, tok := range alertTokens {
 		q := quotes[tok+"-USD"]
 		if q == nil || q.Spot <= 0 {
 			continue
@@ -210,7 +200,7 @@ func (s *Server) alertTick(ctx context.Context, now time.Time) {
 	}
 	st.LastOK, st.LastErr = now.UTC(), ""
 	var fresh []*alertRec
-	for _, tok := range appTokens {
+	for _, tok := range alertTokens {
 		if quotes[tok+"-USD"] == nil || quotes[tok+"-USD"].Spot <= 0 {
 			continue
 		}
@@ -360,7 +350,7 @@ func alertStep(st *alertState, tok string, now time.Time) *alertRec {
 	} else {
 		rec.Window, rec.Change, rec.From = "24h", r24, ref24.P
 	}
-	if tok != "SOL" && !slices.Contains(appOnlyTokens, tok) { // the same move in SOL terms, from SOL's own samples
+	if hasSOLCross(tok) { // the same move in SOL terms, from SOL's own samples
 		if sol := st.Samples["SOL"]; len(sol) > 0 && sol[len(sol)-1].T == now.Unix() {
 			ref := time.Hour
 			if rec.Window == "24h" {
@@ -519,7 +509,7 @@ func (s *Server) handlePriceHistory(w http.ResponseWriter, r *http.Request) {
 		tok = "SOL"
 	}
 	if !isAppToken(tok) {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(appTokens, ", ")))
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(alertTokens, ", ")))
 		return
 	}
 	var rule map[string]float64

@@ -12,4 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Desk** in Safari: dragging a window with a trackpad no longer paints blue selection over the desk.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
 - **Configuration → General → Icon**: the icon you pick for a computer stands at the left of its menu bar.
-- **Solana** app: SPCX, the tokenized SpaceX share, with alerts. Each token shows its on-chain volume.
+- **Solana** ticker and app: SPCX, the tokenized SpaceX share, with alerts. The app shows on-chain volume.

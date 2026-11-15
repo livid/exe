@@ -53,7 +53,7 @@ func TestTokenStats(t *testing.T) {
 	if lastKey.Load() != "k1" {
 		t.Errorf("key: %v", lastKey.Load())
 	}
-	if q := strings.Split(lastQuery.Load().(string), ","); len(q) != len(appTokens) {
+	if q := strings.Split(lastQuery.Load().(string), ","); len(q) != len(alertTokens) {
 		t.Errorf("one call for every app token: %v", q)
 	}
 	if _, out := get("?token=SOL"); hits.Load() != 1 || out["stats"].(map[string]any)["volume_24h"] != 2.5e9 {

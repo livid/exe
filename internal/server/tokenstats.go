@@ -46,7 +46,7 @@ func (s *Server) handleTokenStats(w http.ResponseWriter, r *http.Request) {
 		tok = "SOL"
 	}
 	if !isAppToken(tok) {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(appTokens, ", ")))
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("token is one of %s", strings.Join(alertTokens, ", ")))
 		return
 	}
 	// one fetch at a time: a desktop that asks while another's fetch is
@@ -77,8 +77,8 @@ func (s *Server) handleTokenStats(w http.ResponseWriter, r *http.Request) {
 // one call.
 func fetchTokenStats(ctx context.Context, key string) (map[string]tokenStats, error) {
 	bySym := map[string]string{} // mint → symbol
-	mints := make([]string, 0, len(appTokens))
-	for _, t := range appTokens {
+	mints := make([]string, 0, len(alertTokens))
+	for _, t := range alertTokens {
 		if m := solanaMints[t]; m != "" {
 			bySym[m] = t
 			mints = append(mints, m)
