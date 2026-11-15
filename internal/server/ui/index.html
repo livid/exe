@@ -729,25 +729,33 @@ body.mobile .ws-tools.tight .ws-new .gl { display: block; }
    gets the whole row's height and half of each gap (::before) while the
    button keeps its own 20px look. The glyphs are 7px pixel arrows in
    currentColor, white under a press like a word */
-/* an agent window's upload row on a phone (openHostTermWin, .uprow),
-   under the key row: what a drop is on a desk. Upload… asks the phone
-   for files — its sheet offers the photo library, the camera and its
-   files — and each lands in the Workspace root with its path typed into
-   the agent's prompt. The key row's shape: the one ghost button takes
-   the width, 12px from the edges, 20px tall in a 32px row whose top line
-   is its one seam with the key row. While the files go (.going) the
-   upload's line stands in the button's place — its name, its figure,
-   Stop, and the progress line along the row's foot — so the row keeps
-   its height, and the button comes back when it is done */
-.keyrow, .uprow { display: none; }
+/* an agent window's toolbar (openHostTermWin, .uprow): Upload… for now,
+   what a drop is, by a button. It asks for files — a phone's sheet
+   offers the photo library, the camera and its files — and each lands
+   in the Workspace root with its path typed into the agent's prompt.
+   On a desk it closes the session's side (.agent-main) under the
+   terminal: the column's button row's shape, so their top lines are one
+   line across the window — 12px round 20px ghost buttons, 12px apart,
+   from the left, Upload… at least the HIG's 58px. On a phone it is a row
+   under the key row in the key row's shape — the button takes the
+   width, 12px from the edges, 20px tall in a 32px row. Its top line is
+   its one seam either way. While the files go (.going) the upload's
+   line stands in the buttons' place — its name, its figure, Stop, and
+   the progress line along the row's foot, 2px up — so the row keeps its
+   height, and the buttons come back when it is done */
+.keyrow { display: none; }
+.uprow { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px;
+  border-top: 1px solid var(--black); background: var(--g300); }
+.uprow > button { flex: none; min-width: 58px; }
 body.mobile .term-window .keyrow, body.mobile .term-window .uprow { display: flex; gap: 8px; padding: 6px 12px;
   border-top: 1px solid var(--black); background: var(--g300); }
-.keyrow button, .uprow > button { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; position: relative; }
+.keyrow button, body.mobile .uprow > button { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; position: relative; }
 .keyrow button { display: flex; align-items: center; justify-content: center; gap: 3px; }
-.keyrow button::before, .uprow > button::before { content: ""; box-sizing: border-box; position: absolute; inset: -6px -4px; }
+.keyrow button::before, body.mobile .uprow > button::before { content: ""; box-sizing: border-box; position: absolute; inset: -6px -4px; }
 .uprow.going > button { display: none; }
 .uprow .up-row { flex: 1; min-width: 0; padding: 0; }
-.uprow .up-row i { bottom: -4px; }
+.uprow .up-row i { bottom: -10px; }
+body.mobile .uprow .up-row i { bottom: -4px; }
 .keyrow svg { display: block; flex: none; shape-rendering: crispEdges; fill: currentColor; }
 
 /* Get Info window, OS 9 style: icon + name header, groove rule, then
@@ -10442,15 +10450,18 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     if (v.t !== undefined) w.style.top = v.t + "px";
     winClampPos(w);
   }
+  // an agent window's toolbar (.uprow): under the terminal on a desk, in
+  // the session's side when there is a column; under the key row on a phone
+  const toolbar = agent && !vm ? `<div class="uprow"><button class="ghost up-pick">${L("Upload…")}</button><input type="file" multiple hidden></div>` : "";
   w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
     <div class="title"></div>
     <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
     <div class="win-frame">
       <div class="win-body" style="padding:0">${column
-        ? `<div class="agent-wrap"><div class="sess-col"><div class="sess-list vflush"></div><div class="sess-btns"><button class="ghost sess-new">${L("New…")}</button>${app === "claude" ? `<button class="ghost sess-find" aria-label="Search" title="${L`Search every ${agent.title} conversation on this machine`}">${sessFindGlyph()}<span>Search</span></button>` : ""}</div><div class="sess-grip"></div></div><div class="agent-main">${app === "claude" ? `<div class="sess-last none"><span class="t">…</span><span class="n"></span></div>` : ""}<div class="hostterm-box"></div></div></div>`
-        : `<div class="hostterm-box${sess ? " tmux" : ""}"></div>`}</div>
+        ? `<div class="agent-wrap"><div class="sess-col"><div class="sess-list vflush"></div><div class="sess-btns"><button class="ghost sess-new">${L("New…")}</button>${app === "claude" ? `<button class="ghost sess-find" aria-label="Search" title="${L`Search every ${agent.title} conversation on this machine`}">${sessFindGlyph()}<span>Search</span></button>` : ""}</div><div class="sess-grip"></div></div><div class="agent-main">${app === "claude" ? `<div class="sess-last none"><span class="t">…</span><span class="n"></span></div>` : ""}<div class="hostterm-box"></div>${IS_MOBILE ? "" : toolbar}</div></div>`
+        : `<div class="hostterm-box${sess ? " tmux" : ""}"></div>${IS_MOBILE ? "" : toolbar}`}</div>
       <div class="keyrow">${keyRowButtons()}</div>
-      ${agent && !vm ? `<div class="uprow"><button class="ghost up-pick">${L("Upload…")}</button><input type="file" multiple hidden></div>` : ""}
+      ${IS_MOBILE ? toolbar : ""}
       <div class="held" hidden><span class="held-text"></span><button class="ghost held-copy">Copy</button><button class="ghost held-drop">Dismiss</button><button class="ghost held-insert">Insert</button></div>
       <div class="statusbar"><span class="term-status">…</span><span class="term-usage" hidden></span></div>
       ${GROW_TILE}
@@ -11531,17 +11542,18 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     return false;
   };
   if (!vm) wireTermDrop(w, box, async files => { if (await upFiles(files)) term.focus(); });
-  // A phone has no drop: its upload row (.uprow, an agent window's; shown
-  // by the mobile CSS alone) asks it for the files instead — Upload…,
-  // whose sheet offers the photo library, the camera and the phone's
-  // files, with no type asked for — and they go as a dropped file does.
-  // A phone names what it hands over plainly (a photo from the camera is
-  // image.jpg every time), so a name the
-  // Workspace root has already, or one earlier in the same pick, is
-  // numbered on (wsFreeNames): a second photo never takes the place of a
-  // first that a prompt names. While they go, the row is the upload's
-  // line, and its Stop stops the whole pick. A press takes no focus, as a
-  // key's in the row above, and the paths typed raise no keyboard
+  // The toolbar's Upload… (.uprow, an agent window's) is a drop by a
+  // button, and a phone's only one: it asks for files — with no type
+  // asked for, a phone's sheet offers the photo library, the camera and
+  // its files — and they go as a dropped file does. A phone names what
+  // it hands over plainly (a photo from the camera is image.jpg every
+  // time), so a name the Workspace root has already, or one earlier in
+  // the same pick, is numbered on (wsFreeNames): a second photo never
+  // takes the place of a first that a prompt names. While they go, the
+  // row is the upload's line, and its Stop stops the whole pick. A press
+  // takes no focus, as a key's in the phone's key row. The paths typed,
+  // a desk's terminal takes the keys again, as after a drop; a phone's
+  // raises no keyboard
   const upRow = w.querySelector(".uprow");
   if (upRow) {
     const pick = upRow.querySelector("input");
@@ -11567,7 +11579,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
           if (old) old.replaceWith(r); else upRow.append(r);
         });
         mine = wsUps.slice(n0);
-        await going;
+        if (await going && !IS_MOBILE) term.focus();
       } finally {
         upRow.classList.remove("going");
         const r = upRow.querySelector(".up-row");

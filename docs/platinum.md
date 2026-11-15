@@ -1143,17 +1143,22 @@ reader's system.
   and raises none when it was down. Off a phone the row is `display:
   none`. `~/tools/playwright/exe-term-keyrow-test.js` checks it.
 
-- An agent window's upload row on a phone (`.uprow`): under the key row,
-  in its shape — one ghost button, Upload…, taking the width 12px from
-  the edges, 20px tall in a 32px row whose top line is its one seam with
-  the key row. It asks for no type: an iPhone's sheet offers the photo
-  library, the camera and its files either way, so Picture… and File…
-  were one button twice. A press takes no focus, as a key's does. While
-  the files go (`.going`) the button gives way to the Workspace's upload
-  line (`wsUpRow`: name, figure, Stop) in the same 20px, its progress
-  line along the row's foot, and comes back when it is done; the row
-  never changes height. Claude Code and Codex
-  only: a plain Terminal has no prompt to type a path into.
+- An agent window's toolbar (`.uprow`), Upload… alone in it for now. On
+  a desk it closes the session's side (`.agent-main`) under the
+  terminal, in the shape of the column's button row beside it, so the
+  two rows' top lines are one line across the window: 12px round the
+  20px ghost buttons, 12px apart from the left, Upload… at least 58px.
+  On a phone it is a row under the key row, in the key row's shape — the
+  button takes the width 12px from the edges, 20px tall in a 32px row.
+  Its top line is its one seam either way. Upload… asks for no type: an
+  iPhone's sheet offers the photo library, the camera and its files
+  either way, so Picture… and File… were one button twice. A press takes
+  no focus, as a key's does. While the files go (`.going`) the buttons
+  give way to the Workspace's upload line (`wsUpRow`: name, figure,
+  Stop) in the same 20px, its progress line 2px over the row's foot,
+  and come back when it is done; the row never changes height. Claude
+  Code and Codex only: a plain Terminal has no prompt to type a path
+  into.
   `~/tools/playwright/exe-term-uprow-test.js` checks it.
 
 - A Workspace window's row on a phone (`.ws-tools`): what the desk's

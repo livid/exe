@@ -1399,7 +1399,8 @@ opens it in a new tab.
 ### Hand the agent a file
 
 To give the agent a screenshot, a log or a document, drag the file from your
-computer onto the window.
+computer onto the window, or click **Upload…** in the toolbar under the
+terminal and choose it.
 
 1. The file is uploaded to the Workspace root, the same as a drop on the
   desktop.
@@ -1407,8 +1408,10 @@ computer onto the window.
 3. "look at this" is all the prompt then needs: the agent reads the file
   from there. Claude Code shows an image it is given a path to.
 
-On a phone, the **Upload…** button under the terminal does the same with
-what you pick there.
+On a phone, **Upload…** is in a row under the terminal's keys, and it offers
+the photo library and the camera too. A name the Workspace has already gets a
+number when it comes through Upload…, so a second photo from the camera
+(image.jpg) does not replace the first.
 
 Several files arrive as several paths. A file over 1 GB is refused, and a
 folder cannot be dropped. A plain Terminal window takes a drop the same way;
