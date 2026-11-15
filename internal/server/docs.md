@@ -5284,7 +5284,8 @@ down and green up, with its change beside it.
   day's high and low with their times, from the daemon's own minute
   samples. Beside the change, **On-chain volume** is what the token
   traded in 24 hours across every Solana pool, Jupiter's figure, the one
-  explorers such as Orb show.
+  explorers such as Orb show; under it, the part of it Jupiter counts as
+  **organic**, trades that are not bots'.
 - **The chart's row**, at its top left: **1m**, **5m**, **15m**, **1h**,
   **4h** and **1d** set what a candle covers, **Line** and **Candles**
   set how the chart is drawn, **Vol** and **RSI** show or hide the two

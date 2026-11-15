@@ -73,11 +73,13 @@ button.ghost:disabled { color: #999; border-color: #999;
   padding: 1px 6px; border: 1px solid var(--black); border-radius: 3px; background: #fff; min-width: 44px; text-align: center; }
 #change.up { color: var(--up); } #change.down { color: var(--down); }
 #change.none { color: #999; border-color: #999; }
-/* the day on chain, beside the change: the first to give way when the
-   row is narrow */
+/* the day on chain, beside the change: the volume over the part that is
+   organic, two 14px lines in the price's own 28px, so the head keeps its
+   height; the first to give way when the row is narrow */
 #price, #change { flex: none; white-space: nowrap; }
-#vol { font-size: 11px; color: #555; line-height: 14px; font-variant-numeric: tabular-nums;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#vol { display: flex; flex-direction: column; align-self: center; min-width: 0;
+  font-size: 11px; color: #555; line-height: 14px; font-variant-numeric: tabular-nums; }
+#vol > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sub { font-size: 11px; color: #555; line-height: 14px; font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
 
@@ -789,8 +791,9 @@ function status() {
 }
 
 // the token's day on chain: the dollars it traded in 24 hours across every
-// Solana pool, Jupiter's figure, which the daemon keeps a minute. It comes
-// on its own, after the head, into the place kept for it
+// Solana pool, and under it the part Jupiter counts as organic (trades
+// that are not bots'), its figures, which the daemon keeps a minute. They
+// come on their own, after the head, into the place kept for them
 let stats = null;
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
 async function loadStats() {
@@ -801,8 +804,16 @@ async function loadStats() {
 function paintVol() {
   const s = stats && stats.token === token ? stats.stats : null;
   if (!s || !(s.volume_24h > 0)) { $("#vol").replaceChildren(); return; }
-  const w = document.createElement("span"); w.className = "w"; w.textContent = " volume";
-  $("#vol").replaceChildren("On-chain", w, " $" + compact.format(s.volume_24h));
+  const all = document.createElement("div"), w = document.createElement("span");
+  w.className = "w"; w.textContent = " volume";
+  all.append("On-chain", w, " $" + compact.format(s.volume_24h));
+  const lines = [all];
+  if (s.organic_volume_24h > 0) {
+    const org = document.createElement("div");
+    org.textContent = "$" + compact.format(s.organic_volume_24h) + " organic";
+    lines.push(org);
+  }
+  $("#vol").replaceChildren(...lines);
 }
 async function loadDay() {
   loadStats();
