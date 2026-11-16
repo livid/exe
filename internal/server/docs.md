@@ -5483,8 +5483,13 @@ see what the smaller file costs before you keep it.
 - **Choose what to show** in the list at the left: **All Media**,
   **Pictures** and **Videos**, then under **Folders** each folder that
   holds pictures or videos, indented under its parent, with how many it
-  holds. The newest come first. Drag the line between the list and the
-  shelf to make the list wider or narrower. On a phone the list is
+  holds. The newest come first. A folder with folders inside has **Hide**
+  at its right: it folds the folders inside, and **Show** brings them
+  back. Its icon opens while they show, and a click on it does the same.
+  A folded folder adds what it holds below to its count, in grey (`7 +12`).
+  With the list chosen, **Right** shows a folder's folders and **Left**
+  hides them. What you fold stays folded in that browser. Drag the line
+  between the list and the shelf to make the list wider or narrower. On a phone the list is
   Darkroom's first screen: tap a place to open it, and **Back** to return.
 - **Open a picture** with a double-click (a tap on a phone). It opens in a
   picture window, and **Left** and **Right** step through the pictures

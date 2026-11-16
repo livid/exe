@@ -1419,7 +1419,13 @@ reader's system.
   the kinds first, then a `FOLDERS` heading (10px bold `#777`) and each
   folder indented 14px a level under its parent, one that holds only
   folders a grey heading that cannot be chosen. The chosen row is the
-  `--hl` highlight. A 5px divider stands between list and shelf: black
+  `--hl` highlight. A folder with folders inside folds (Livid's mix of
+  two mockups, hub 85a2c14a): its icon is an open folder while they show
+  and wears a second tab while they are hidden, and the word Hide or Show
+  (10px `--hl`, underlined, white on the chosen row) stands in a 30px slot
+  at the row's right end that every row keeps, so the counts stay in one
+  column. The word and the icon both fold; a folded folder's count adds a
+  grey `+N`. The folded folders are the browser's. A 5px divider stands between list and shelf: black
   lines either side (each pane's edge, no other), white and `#aaa` inside,
   a dotted grip; it drags from 120 to 320px and the width is the
   browser's. Over it the pointer is `col-resize`, and while it is dragged

@@ -135,6 +135,17 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
 .src.on .cnt { color: #ddf; }
 .src.parent { color: #777; }
 .src.drop { box-shadow: inset 0 0 0 2px var(--hl); }
+/* a folder with folders inside folds: its icon opens its lid while they
+   show and wears two tabs while they are hidden, and Hide or Show at the
+   row's right end switches them; a hidden folder's count adds what it
+   holds below, in grey */
+.src .more { padding-left: 3px; color: #999; }
+.src.on .more { color: #bbf; }
+/* every row keeps the slot, so the counts stand in one column */
+.src .fold { flex: none; width: 30px; text-align: right; font-size: 10px; color: var(--hl); text-decoration: underline; }
+.src.on .fold { color: #fff; }
+body.mobile .src .fold { width: 50px; font-size: 12px; padding: 10px 0; }
+body.mobile .src svg.flip { padding: 9px; margin: -9px -4px -9px -9px; box-sizing: content-box; }
 #side .head { padding: 10px 8px 2px; font-size: 10px; line-height: 14px; font-weight: bold; color: #777; letter-spacing: .04em; }
 #split { flex: none; width: 5px; border-left: 1px solid var(--black); border-right: 1px solid var(--black); touch-action: none;
   background: var(--g300) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="15" shape-rendering="crispEdges"><path fill="%23777777" d="M0 0h1v1H0zM0 2h1v1H0zM0 4h1v1H0zM0 6h1v1H0zM0 8h1v1H0zM0 10h1v1H0zM0 12h1v1H0zM0 14h1v1H0z"/></svg>') center no-repeat;
@@ -566,9 +577,10 @@ async function loadMedia() {
   drawShelf();
 }
 // 16px pixel icons for the list, drawn from letter grids: a stack of
-// pictures, a picture, a strip of film, a folder
+// pictures, a picture, a strip of film, a folder; a folder with folders
+// inside (a second tab behind its own) and one open (its front leaning out)
 const ICON_PAL = { K: "#000", W: "#fff", 4: "#444", b: "#99ccff", g: "#77bb77", G: "#336633", y: "#ffff33",
-  v: "#9a9af4", u: "#6666be", l: "#d2d2fa", s: "#b6b6f4" };
+  v: "#9a9af4", u: "#6666be", l: "#d2d2fa", s: "#b6b6f4", d: "#4c4c96" };
 const ICON_ROWS = {
   all: ["....KKKKKKKKKKKK", "....KWWWWWWWWWWK", "..KKKKKKKKKKKKWK", "..KWWWWWWWWWWKWK", "KKKKKKKKKKKKKKWK", "KWWWWWWWWWWWWKWK",
     "KWbbbbbbbbyWWKWK", "KWbbbbbbbbbbWKKK", "KWbbbgbbbbbbWK..", "KWbbgggbbggbWK..", "KWbggGggggGgWK..", "KWggGGGgGGGgWK..",
@@ -582,6 +594,12 @@ const ICON_ROWS = {
   folder: ["................", "................", ".KKKKK..........", "KsssssKKKKKKKK..", "KsssssssssssssK.", "KKKKKKKKKKKKKKK.",
     "KlllllllllllllK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.",
     "KuuuuuuuuuuuuuK.", "KKKKKKKKKKKKKKK.", "................", "................"],
+  stack: ["........KKKKK...", ".KKKKK.KsssssK..", "KsssssKKKKKKKKK.", "KsssssssssssssK.", "KsssssssssssssK.", "KKKKKKKKKKKKKKK.",
+    "KlllllllllllllK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.",
+    "KuuuuuuuuuuuuuK.", "KKKKKKKKKKKKKKK.", "................", "................"],
+  open: ["................", "................", ".KKKKK..........", "KsssssKKKKKKKK..", "KsssssssssssssK.", "KdddddddddddddK.",
+    "KdKKKKKKKKKKKKKK", "KdKlllllllllllK.", "KKvvvvvvvvvvvvK.", "KKvvvvvvvvvvvK..", "KvvvvvvvvvvvvK..", "KvvvvvvvvvvvK...",
+    "KuuuuuuuuuuuK...", "KKKKKKKKKKKKK...", "................", "................"],
 };
 const ICONS = {};
 for (const [k, rows] of Object.entries(ICON_ROWS)) {
@@ -624,26 +642,48 @@ function places() {
     return x.length - y.length;
   };
   const root = own.has(".");
-  const list = root ? [{ place: "/.", name: "Workspace", depth: 0, count: own.get(".") }] : [];
-  for (const d of [...all].sort(cmp))
-    list.push({ place: "/" + d, name: leaf(d), depth: d.split("/").length - (root ? 0 : 1), count: own.get(d) || 0 });
+  const list = root ? [{ place: "/.", name: "Workspace", depth: 0, count: own.get("."), dir: "" }] : [];
+  const sorted = [...all].sort(cmp);
+  for (const d of sorted) {
+    let below = 0;
+    for (const [f, n] of own) if (f.startsWith(d + "/")) below += n;
+    list.push({ place: "/" + d, name: leaf(d), depth: d.split("/").length - (root ? 0 : 1), count: own.get(d) || 0, dir: d,
+      kids: sorted.some(x => x.startsWith(d + "/")), below });
+  }
   return list;
 }
+// the folders whose folders are hidden: this browser's, kept between visits
+const folded = new Set();
+try { for (const d of JSON.parse(localStorage.getItem("darkroom.folded") || "[]")) if (typeof d === "string") folded.add(d); } catch {}
+function fold(dir, hide) {
+  if (hide) folded.add(dir); else folded.delete(dir);
+  try { localStorage.setItem("darkroom.folded", JSON.stringify([...folded].slice(-500))); } catch {}
+  // hiding the folder that holds the chosen place chooses the folder, as
+  // the Finder moves the selection up to a closed folder
+  const at = S.folder.startsWith("/") ? S.folder.slice(1) : "";
+  if (hide && at.startsWith(dir + "/")) {
+    const p = places().find(x => x.dir === dir);
+    if (p && p.count) { choosePlace("/" + dir); return drawSide(); }
+  }
+  drawSide();
+}
+const hiddenBy = d => [...folded].some(f => d.startsWith(f + "/"));
 function drawSide() {
   const side = $("#side");
   const keep = side.scrollTop;
   side.textContent = "";
   const pics = S.items.filter(i => i.kind === "picture").length;
-  const row = (place, name, icon, depth, count) => {
+  const row = (place, name, icon, depth, count, more) => {
     const r = document.createElement("div");
     r.className = "src" + (count ? "" : " parent");
     r.dataset.place = place;
     r.setAttribute("role", count ? "option" : "presentation");
     r.style.setProperty("--d", depth);
-    r.innerHTML = `${ICONS[icon]}<span class="t"></span><span class="cnt">${count || ""}</span>`;
+    r.innerHTML = `${ICONS[icon]}<span class="t"></span><span class="cnt">${count || ""}${more ? `<span class="more">+${more}</span>` : ""}</span><span class="fold"></span>`;
     r.querySelector(".t").textContent = name;
     r.title = place.startsWith("/") && place !== "/." ? place.slice(1) : name;
     side.append(r);
+    return r;
   };
   row("@all", "All Media", "all", 0, S.items.length);
   row("@picture", "Pictures", "picture", 0, pics);
@@ -655,7 +695,17 @@ function drawSide() {
     h.textContent = "FOLDERS";
     side.append(h);
   }
-  for (const p of ps) row(p.place, p.name, "folder", p.depth, p.count);
+  for (const p of ps) {
+    if (p.dir && hiddenBy(p.dir)) continue;
+    if (!p.kids) { row(p.place, p.name, "folder", p.depth, p.count); continue; }
+    const hid = folded.has(p.dir);
+    const r = row(p.place, p.name, hid ? "stack" : "open", p.depth, p.count, hid ? p.below : 0);
+    r.dataset.dir = p.dir;
+    const ic = r.querySelector("svg");
+    ic.classList.add("flip");
+    ic.insertAdjacentHTML("afterbegin", `<title>${hid ? "Show" : "Hide"} the folders inside</title>`);
+    r.querySelector(".fold").textContent = hid ? "Show" : "Hide";
+  }
   // a place that is gone (its last file moved away) leaves All Media chosen;
   // a kind with nothing in it can still be chosen, and shows nothing
   const kinds = KINDS.map(k => k[0]);
@@ -688,7 +738,10 @@ function setListing(on) {
 }
 $("#side").addEventListener("click", e => {
   const r = e.target.closest(".src");
-  if (r && !r.classList.contains("parent")) choosePlace(r.dataset.place);
+  if (!r) return;
+  // Hide or Show, or the folder's icon, folds; the rest of the row chooses
+  if (r.dataset.dir && e.target.closest(".fold, svg.flip")) { fold(r.dataset.dir, !folded.has(r.dataset.dir)); return; }
+  if (!r.classList.contains("parent")) choosePlace(r.dataset.place);
 });
 $("#side").addEventListener("keydown", e => {
   const rows = [...$("#side").querySelectorAll(".src:not(.parent)")];
@@ -698,7 +751,12 @@ $("#side").addEventListener("keydown", e => {
   else if (e.key === "Home") i = 0;
   else if (e.key === "End") i = rows.length - 1;
   else if (e.key === "Enter" && MOBILE) { e.preventDefault(); setListing(false); return; }
-  else return;
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    // → shows the chosen folder's folders, ← hides them
+    const r = $(`#side .src.on[data-dir]`);
+    if (r && (e.key === "ArrowLeft") !== folded.has(r.dataset.dir)) { e.preventDefault(); fold(r.dataset.dir, e.key === "ArrowLeft"); }
+    return;
+  } else return;
   e.preventDefault();
   if (!rows[i]) return;
   // on a phone the arrows walk the list; the place opens with Return
