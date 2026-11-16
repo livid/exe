@@ -110,8 +110,6 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
   border-bottom: 1px solid var(--black); background: var(--g300);
   box-shadow: inset 0 1px 0 #fff; min-width: 0; }
 #bar .gap { flex: 1; min-width: 0; }
-#folder { width: 200px; min-width: 110px; flex: 0 1 200px; }
-#folder select { width: 100%; }
 .seg { display: flex; gap: 0; }
 .seg button.ghost { border-radius: 0; }
 .seg button.ghost:first-child { border-radius: 3px 0 0 3px; }
@@ -119,6 +117,35 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
 
 #main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* the source list: every place beside the shelf — the kinds, then each
+   folder that holds pictures or videos, indented under its parent (a
+   folder that holds only folders is a grey heading). The divider between
+   it and the shelf drags, as a Finder column does; on a phone the list is
+   the first screen and Back comes back to it */
+#v-grid { flex-direction: row; }
+#side { flex: none; width: var(--side, 180px); background: #fff; overflow-x: hidden; overflow-y: auto;
+  padding: 4px 0 8px; outline: none; }
+.src { display: flex; align-items: center; gap: 5px; height: 18px; padding: 0 8px 0 calc(8px + var(--d, 0) * 14px);
+  white-space: nowrap; }
+.src svg { display: block; flex: none; }
+.src .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.src .cnt { margin-left: auto; padding-left: 6px; font-size: 10px; color: #777; font-variant-numeric: tabular-nums; }
+.src.on { background: var(--hl); color: #fff; }
+.src.on .cnt { color: #ddf; }
+.src.parent { color: #777; }
+.src.drop { box-shadow: inset 0 0 0 2px var(--hl); }
+#side .head { padding: 10px 8px 2px; font-size: 10px; line-height: 14px; font-weight: bold; color: #777; letter-spacing: .04em; }
+#split { flex: none; width: 5px; border-left: 1px solid var(--black); border-right: 1px solid var(--black); touch-action: none;
+  background: var(--g300) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="15" shape-rendering="crispEdges"><path fill="%23777777" d="M0 0h1v1H0zM0 2h1v1H0zM0 4h1v1H0zM0 6h1v1H0zM0 8h1v1H0zM0 10h1v1H0zM0 12h1v1H0zM0 14h1v1H0z"/></svg>') center no-repeat;
+  box-shadow: inset 1px 0 0 #fff, inset -1px 0 0 #aaa; }
+#gridcol { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
+body.mobile #split { display: none; }
+body.mobile #side { width: 100%; }
+body.mobile.listing #gridcol { display: none; }
+body.mobile:not(.listing) #side { display: none; }
+body.mobile .src { height: 34px; font-size: 13px; border-bottom: 1px solid #e4e4e4; }
+body.mobile #side .head { padding: 14px 8px 4px; }
 
 /* the shelf: thumbnails on white paper, in cells of one size from the
    first paint (a thumbnail that arrives later fills its box, nothing
@@ -130,11 +157,12 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
   padding-top: 4px; }
 .ph { position: relative; width: 120px; height: 90px; flex: none; border: 1px solid var(--black);
   background: var(--g400); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.cell.video .ph { background: #262626; }
+/* film is black by night too: said through a variable of the rule's own */
+.cell.video .ph { --film: #262626; background: var(--film); }
 .ph img { display: block; max-width: 118px; max-height: 88px; }
 .ph .glyph { width: 32px; height: 32px; opacity: .5; }
 .dur { position: absolute; right: 3px; bottom: 3px; padding: 0 3px; font-size: 10px; line-height: 13px;
-  color: #fff; background: #262626; font-variant-numeric: tabular-nums; }
+  --film: #262626; color: #fff; background: var(--film); font-variant-numeric: tabular-nums; }
 .dur:empty { display: none; }
 .name { margin-top: 5px; max-width: 128px; padding: 0 3px; font-size: 11px; line-height: 14px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -282,7 +310,6 @@ body.mobile #status { padding-right: 8px; }
   .long { display: none; }
   button.ghost svg.short { display: block; }
   #bar button.ghost.word { width: 30px; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #folder { flex-basis: 150px; }
   #dlg .row { grid-template-columns: 56px 1fr; }
   #dlg .checks { margin-left: 64px; }
 }
@@ -290,8 +317,6 @@ body.mobile #status { padding-right: 8px; }
 </head>
 <body>
 <div id="bar">
-  <!-- the shelf's own controls -->
-  <span class="popup" id="folder" data-for="grid"><select id="folder-sel" aria-label="Show"><option value="@all">All Media</option></select><span class="well" aria-hidden="true"><i><b></b></i></span></span>
   <!-- a video's and a comparison's -->
   <button class="ghost word" id="b-back" data-for="movie compare" title="Back"><span class="long">Back</span><svg class="short" width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M5 1h1v1H5zM4 2h2v1H4zM3 3h3v1H3zM2 4h4v1H2zM1 5h10v2H1zM2 7h4v1H2zM3 8h3v1H3zM4 9h2v1H4zM5 10h1v1H5z"/></svg></button>
   <span class="seg" data-for="compare"><button class="ghost" id="b-side">Side by Side</button><button class="ghost" id="b-wipe">Wipe</button></span>
@@ -305,9 +330,13 @@ body.mobile #status { padding-right: 8px; }
 </div>
 <div id="main">
   <div class="view" id="v-grid">
-    <div id="need" hidden><span class="msg"></span><span class="well pole" style="width:120px" hidden><i></i></span><button class="ghost" id="b-retry" hidden>Try Again</button></div>
-    <div id="shelf" tabindex="0" role="listbox" aria-label="Pictures and videos"></div>
-    <div id="empty" hidden></div>
+    <div id="side" tabindex="0" role="listbox" aria-label="Places"></div>
+    <div id="split" aria-hidden="true"></div>
+    <div id="gridcol">
+      <div id="need" hidden><span class="msg"></span><span class="well pole" style="width:120px" hidden><i></i></span><button class="ghost" id="b-retry" hidden>Try Again</button></div>
+      <div id="shelf" tabindex="0" role="listbox" aria-label="Pictures and videos"></div>
+      <div id="empty" hidden></div>
+    </div>
   </div>
   <div class="view" id="v-movie" hidden>
     <div class="stage" id="m-stage"><video id="m-video" playsinline preload="metadata"></video><div class="note" hidden></div></div>
@@ -529,29 +558,191 @@ async function loadMedia() {
   try { m = await api("/v1/darkroom/media"); } catch (e) { say("Could not read the Workspace: " + e.message); return; }
   S.items = m.items; S.folders = m.folders;
   S.byPath = new Map(S.items.map(i => [i.path, i]));
-  drawFolders();
+  drawSide();
   drawShelf();
 }
-function drawFolders() {
-  const sel = $("#folder-sel");
-  const keep = S.folder;
-  sel.textContent = "";
-  const add = (parent, value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; parent.append(o); };
-  const pics = S.items.filter(i => i.kind === "picture").length, vids = S.items.length - pics;
-  add(sel, "@all", "All Media (" + S.items.length + ")");
-  add(sel, "@picture", "Pictures (" + pics + ")");
-  add(sel, "@video", "Videos (" + vids + ")");
-  if (S.folders.length) {
-    const g = document.createElement("optgroup"); g.label = "Folders";
-    for (const f of S.folders) add(g, "/" + f.path, (f.path === "." ? "Workspace" : f.path) + " (" + f.count + ")");
-    sel.append(g);
-  }
-  sel.value = keep;
-  if (sel.value !== keep) { sel.value = "@all"; S.folder = "@all"; }
+// 16px pixel icons for the list, drawn from letter grids: a stack of
+// pictures, a picture, a strip of film, a folder
+const ICON_PAL = { K: "#000", W: "#fff", 4: "#444", b: "#99ccff", g: "#77bb77", G: "#336633", y: "#ffff33",
+  v: "#9a9af4", u: "#6666be", l: "#d2d2fa", s: "#b6b6f4" };
+const ICON_ROWS = {
+  all: ["....KKKKKKKKKKKK", "....KWWWWWWWWWWK", "..KKKKKKKKKKKKWK", "..KWWWWWWWWWWKWK", "KKKKKKKKKKKKKKWK", "KWWWWWWWWWWWWKWK",
+    "KWbbbbbbbbyWWKWK", "KWbbbbbbbbbbWKKK", "KWbbbgbbbbbbWK..", "KWbbgggbbggbWK..", "KWbggGggggGgWK..", "KWggGGGgGGGgWK..",
+    "KWWWWWWWWWWWWK..", "KKKKKKKKKKKKKK..", "................", "................"],
+  picture: ["................", "KKKKKKKKKKKKKKKK", "KWWWWWWWWWWWWWWK", "KWbbbbbbbbbbbbWK", "KWbbbbbbbbbyybWK", "KWbbbbbbbbbyybWK",
+    "KWbbbbbbbbbbbbWK", "KWbbbbgbbbbbbbWK", "KWbbbgggbbbbbbWK", "KWbbgggggbbggbWK", "KWbgggGGgggggGWK", "KWggggGGGggGGGWK",
+    "KWWWWWWWWWWWWWWK", "KKKKKKKKKKKKKKKK", "................", "................"],
+  film: ["................", "KKKKKKKKKKKKKKKK", "K4W44W44W44W44WK", "K44444444444444K", "K4KKKKK4KKKKKK4K", "K4KbbbK4KbbbbK4K",
+    "K4KbbbK4KbbbbK4K", "K4KgggK4KgggGK4K", "K4KgGgK4KgggggK4", "K4KKKKK4KKKKKK4K", "K44444444444444K", "K4W44W44W44W44WK",
+    "KKKKKKKKKKKKKKKK", "................", "................", "................"],
+  folder: ["................", "................", ".KKKKK..........", "KsssssKKKKKKKK..", "KsssssssssssssK.", "KKKKKKKKKKKKKKK.",
+    "KlllllllllllllK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.", "KvvvvvvvvvvvvvK.",
+    "KuuuuuuuuuuuuuK.", "KKKKKKKKKKKKKKK.", "................", "................"],
+};
+const ICONS = {};
+for (const [k, rows] of Object.entries(ICON_ROWS)) {
+  const by = {};
+  rows.forEach((r, y) => {
+    for (let x = 0; x < r.length;) {
+      const c = r[x];
+      if (c === ".") { x++; continue; }
+      let e = x;
+      while (e < r.length && r[e] === c) e++;
+      (by[c] = by[c] || []).push(`M${x} ${y}h${e - x}v1h-${e - x}z`);
+      x = e;
+    }
+  });
+  ICONS[k] = `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${
+    Object.entries(by).map(([c, d]) => `<path fill="${ICON_PAL[c]}" d="${d.join("")}"/>`).join("")}</svg>`;
 }
-$("#folder-sel").addEventListener("change", e => {
-  S.folder = e.target.value; store.set("folder", S.folder);
-  drawShelf(); $("#shelf").scrollTop = 0;
+const KINDS = [["@all", "All Media", "all"], ["@picture", "Pictures", "picture"], ["@video", "Videos", "film"]];
+function placeName(p) {
+  const k = KINDS.find(x => x[0] === p);
+  if (k) return k[1];
+  return p === "/." ? "Workspace" : leaf(p.slice(1));
+}
+// the folders in tree order, each with its own count and its depth; a
+// folder that holds only folders is there as their parent, with none
+function places() {
+  const own = new Map(S.folders.map(f => [f.path, f.count]));
+  const all = new Set();
+  for (const f of S.folders) {
+    if (f.path === ".") continue;
+    const parts = f.path.split("/");
+    for (let i = 1; i <= parts.length; i++) all.add(parts.slice(0, i).join("/"));
+  }
+  const cmp = (a, b) => {
+    const x = a.split("/"), y = b.split("/");
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      const c = x[i].localeCompare(y[i], undefined, { sensitivity: "base", numeric: true });
+      if (c) return c;
+    }
+    return x.length - y.length;
+  };
+  const root = own.has(".");
+  const list = root ? [{ place: "/.", name: "Workspace", depth: 0, count: own.get(".") }] : [];
+  for (const d of [...all].sort(cmp))
+    list.push({ place: "/" + d, name: leaf(d), depth: d.split("/").length - (root ? 0 : 1), count: own.get(d) || 0 });
+  return list;
+}
+function drawSide() {
+  const side = $("#side");
+  const keep = side.scrollTop;
+  side.textContent = "";
+  const pics = S.items.filter(i => i.kind === "picture").length;
+  const row = (place, name, icon, depth, count) => {
+    const r = document.createElement("div");
+    r.className = "src" + (count ? "" : " parent");
+    r.dataset.place = place;
+    r.setAttribute("role", count ? "option" : "presentation");
+    r.style.setProperty("--d", depth);
+    r.innerHTML = `${ICONS[icon]}<span class="t"></span><span class="cnt">${count || ""}</span>`;
+    r.querySelector(".t").textContent = name;
+    r.title = place.startsWith("/") && place !== "/." ? place.slice(1) : name;
+    side.append(r);
+  };
+  row("@all", "All Media", "all", 0, S.items.length);
+  row("@picture", "Pictures", "picture", 0, pics);
+  row("@video", "Videos", "film", 0, S.items.length - pics);
+  const ps = places();
+  if (ps.length) {
+    const h = document.createElement("div");
+    h.className = "head";
+    h.textContent = "FOLDERS";
+    side.append(h);
+  }
+  for (const p of ps) row(p.place, p.name, "folder", p.depth, p.count);
+  // a place that is gone (its last file moved away) leaves All Media chosen;
+  // a kind with nothing in it can still be chosen, and shows nothing
+  const kinds = KINDS.map(k => k[0]);
+  if (!kinds.includes(S.folder) && !ps.some(p => p.place === S.folder && p.count)) S.folder = "@all";
+  markSide();
+  side.scrollTop = keep;
+}
+function markSide(scroll) {
+  for (const r of $("#side").children) r.classList.toggle("on", r.dataset.place === S.folder);
+  const on = $("#side .src.on");
+  if (on && scroll) on.scrollIntoView({ block: "nearest" });
+}
+function choosePlace(place) {
+  const changed = place !== S.folder;
+  S.folder = place;
+  store.set("folder", place);
+  markSide(true);
+  if (changed) { drawShelf(); $("#shelf").scrollTop = 0; }
+  if (MOBILE) setListing(false);
+  else if (S.view === "grid") tell({ exe: "title", title: placeName(place) });
+}
+// a phone shows the list or the shelf, the list first
+function setListing(on) {
+  S.listing = on;
+  store.set("listing", on);
+  document.body.classList.toggle("listing", MOBILE && on);
+  if (S.view === "grid") tell({ exe: "title", title: MOBILE && on ? "" : placeName(S.folder) });
+  drawButtons();
+  drawStatus();
+}
+$("#side").addEventListener("click", e => {
+  const r = e.target.closest(".src");
+  if (r && !r.classList.contains("parent")) choosePlace(r.dataset.place);
+});
+$("#side").addEventListener("keydown", e => {
+  const rows = [...$("#side").querySelectorAll(".src:not(.parent)")];
+  let i = rows.findIndex(r => r.dataset.place === S.folder);
+  if (e.key === "ArrowDown") i = Math.min(rows.length - 1, i + 1);
+  else if (e.key === "ArrowUp") i = Math.max(0, i - 1);
+  else if (e.key === "Home") i = 0;
+  else if (e.key === "End") i = rows.length - 1;
+  else if (e.key === "Enter" && MOBILE) { e.preventDefault(); setListing(false); return; }
+  else return;
+  e.preventDefault();
+  if (!rows[i]) return;
+  // on a phone the arrows walk the list; the place opens with Return
+  if (MOBILE) { S.folder = rows[i].dataset.place; store.set("folder", S.folder); markSide(true); drawShelf(); }
+  else choosePlace(rows[i].dataset.place);
+});
+// files dropped on a folder go into it; on a kind, where Upload… puts them
+const clearDrop = () => { for (const x of $("#side").querySelectorAll(".src.drop")) x.classList.remove("drop"); };
+$("#side").addEventListener("dragover", e => {
+  const r = e.target.closest(".src:not(.parent)");
+  for (const x of $("#side").querySelectorAll(".src.drop")) if (x !== r) x.classList.remove("drop");
+  if (r && e.dataTransfer.types.includes("Files")) { e.preventDefault(); r.classList.add("drop"); }
+});
+$("#side").addEventListener("dragleave", e => { if (!$("#side").contains(e.relatedTarget)) clearDrop(); });
+$("#side").addEventListener("drop", e => {
+  const r = e.target.closest(".src:not(.parent)");
+  clearDrop();
+  if (!r) return;
+  e.preventDefault();
+  upload([...e.dataTransfer.files], r.dataset.place);
+});
+// the divider: the list's width is this browser's, kept between visits,
+// and never so wide that the shelf has no room
+const SIDE_MIN = 120, SIDE_MAX = 320;
+let sideWant = 180;
+function sideWidth(w) {
+  sideWant = w;
+  const fit = Math.round(Math.max(SIDE_MIN, Math.min(SIDE_MAX, w, document.body.clientWidth - 200)));
+  document.body.style.setProperty("--side", fit + "px");
+  return fit;
+}
+try { const w = +localStorage.getItem("darkroom.side"); if (w) sideWidth(w); } catch {}
+window.addEventListener("resize", () => sideWidth(sideWant));
+$("#split").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const sp = $("#split"), x0 = e.clientX, w0 = $("#side").offsetWidth;
+  sp.setPointerCapture(e.pointerId);
+  let w = w0;
+  const move = ev => { w = sideWidth(w0 + ev.clientX - x0); };
+  const up = () => {
+    sp.removeEventListener("pointermove", move);
+    sp.removeEventListener("pointerup", up);
+    sp.removeEventListener("pointercancel", up);
+    try { localStorage.setItem("darkroom.side", String(w)); } catch {}
+  };
+  sp.addEventListener("pointermove", move);
+  sp.addEventListener("pointerup", up);
+  sp.addEventListener("pointercancel", up);
 });
 function shown() {
   const f = S.folder;
@@ -700,6 +891,8 @@ function openItem(path) {
 // ---- the toolbar ------------------------------------------------------------------
 function drawButtons() {
   for (const el of document.querySelectorAll("#bar [data-for]")) el.hidden = !el.dataset.for.split(" ").includes(S.view);
+  // a phone's shelf goes back to its list
+  if (S.view === "grid") $("#b-back").hidden = !(MOBILE && !S.listing);
   const it = S.view === "grid" ? S.sel && S.byPath.get(S.sel) : S.movie && S.byPath.get(S.movie);
   $("#b-download").disabled = !it;
   $("#b-compress").disabled = !(it && it.kind === "video") || !S.tool || S.tool.state === "missing";
@@ -728,6 +921,7 @@ $("#b-back").addEventListener("click", back);
 function back() {
   if (S.view === "compare") { closeCompare(); return; }
   if (S.view === "movie") showGrid();
+  else if (S.view === "grid" && MOBILE) setListing(true);
 }
 
 function setView(v) {
@@ -735,7 +929,8 @@ function setView(v) {
   $("#v-grid").hidden = v !== "grid";
   $("#v-movie").hidden = v !== "movie";
   $("#v-compare").hidden = v !== "compare";
-  tell({ exe: "title", title: v === "grid" ? "" : v === "compare" && S.cmp ? S.cmp.file : leaf(S.movie || "") });
+  tell({ exe: "title", title: v === "grid" ? (MOBILE && S.listing ? "" : placeName(S.folder))
+    : v === "compare" && S.cmp ? S.cmp.file : leaf(S.movie || "") });
   drawButtons();
   drawStatus();
 }
@@ -760,10 +955,11 @@ const KIND = n => {
   if ("mp4 m4v mov 3gp webm mkv avi mts m2ts ts mpg mpeg ogv".split(" ").includes(x)) return "video";
   return "";
 };
-// where an upload goes: the folder on show, or Pictures and Videos by kind
-function uploadPath(file) {
+// where an upload goes: the folder on show (or the one it was dropped on),
+// or Pictures and Videos by kind
+function uploadPath(file, place) {
   const kind = KIND(file.name);
-  let dir = S.folder.startsWith("/") ? S.folder.slice(1) : kind === "video" ? "Videos" : "Pictures";
+  let dir = place.startsWith("/") ? place.slice(1) : kind === "video" ? "Videos" : "Pictures";
   if (dir === ".") dir = "";
   const dot = file.name.lastIndexOf(".");
   const base = dot > 0 ? file.name.slice(0, dot) : file.name, ext = dot > 0 ? file.name.slice(dot) : "";
@@ -772,12 +968,12 @@ function uploadPath(file) {
   while (taken((dir ? dir + "/" : "") + name)) name = base + " " + n++ + ext;
   return (dir ? dir + "/" : "") + name;
 }
-async function upload(files) {
+async function upload(files, place = S.folder) {
   files = files.filter(f => KIND(f.name));
   if (!files.length) { say("Darkroom takes pictures and videos."); return; }
   let last = null;
   for (const [i, f] of files.entries()) {
-    const path = uploadPath(f);
+    const path = uploadPath(f, place);
     S.byPath.set(path, { path }); // the next file's name sees it taken
     const head = files.length > 1 ? `Uploading ${i + 1} of ${files.length}: ` : "Uploading ";
     try {
@@ -1397,6 +1593,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && S.
 (async () => {
   S.folder = store.get("folder") || "@all";
   S.sel = store.get("sel");
+  S.listing = MOBILE && store.get("listing") !== false;
+  document.body.classList.toggle("listing", S.listing);
   drawButtons();
   loadStatus();
   await loadMedia();
@@ -1405,7 +1603,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && S.
   if ((view === "movie" || view === "compare") && movie && S.byPath.has(movie)) openMovie(movie);
   else {
     if (S.sel && cellOf(S.sel)) cellOf(S.sel).scrollIntoView({ block: "nearest" });
-    $("#shelf").focus({ preventScroll: true });
+    markSide(true);
+    setView("grid");
+    $(MOBILE && S.listing ? "#side" : "#shelf").focus({ preventScroll: true });
   }
 })();
 </script>

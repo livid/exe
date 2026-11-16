@@ -5480,8 +5480,12 @@ thumbnails, and makes a copy of a video for sharing: smaller, in a format
 every browser plays. It plays the copy beside the original, so you can
 see what the smaller file costs before you keep it.
 
-- **Choose what to show** with the pop-up at the top left: **All Media**,
-  **Pictures**, **Videos**, or one folder. The newest come first.
+- **Choose what to show** in the list at the left: **All Media**,
+  **Pictures** and **Videos**, then under **Folders** each folder that
+  holds pictures or videos, indented under its parent, with how many it
+  holds. The newest come first. Drag the line between the list and the
+  shelf to make the list wider or narrower. On a phone the list is
+  Darkroom's first screen: tap a place to open it, and **Back** to return.
 - **Open a picture** with a double-click (a tap on a phone). It opens in a
   picture window, and **Left** and **Right** step through the pictures
   around it. A HEIC or a TIFF opens as a JPEG made for the browser.
@@ -5491,7 +5495,8 @@ see what the smaller file costs before you keep it.
   file records where it was made.
 - **Upload…** puts pictures and videos in the Workspace: in the folder on
   show, or else in **Pictures** and **Videos**. You can also drop files on
-  the shelf. **Download** saves the original to your computer.
+  the shelf, or on a folder in the list to put them in that folder.
+  **Download** saves the original to your computer.
 - **Compress…** makes a trial copy of the chosen video. **Use** picks
   what it is for:
   - **Web**: H.264 and AAC in an MP4, at most 1080p. It plays in every

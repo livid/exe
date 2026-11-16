@@ -1414,6 +1414,16 @@ reader's system.
   its name the desk's highlight. A thumbnail fills its box when it comes,
   three at a time as the cells scroll into view, so nothing moves. A
   video's length is a 10px white label in its box's lower right corner.
+  Beside the shelf a source list (Darkroom's places): white, rows of 18px
+  with a 16px icon, the name and the count in 10px `#777` at the right;
+  the kinds first, then a `FOLDERS` heading (10px bold `#777`) and each
+  folder indented 14px a level under its parent, one that holds only
+  folders a grey heading that cannot be chosen. The chosen row is the
+  `--hl` highlight. A 5px divider stands between list and shelf: black
+  lines either side (each pane's edge, no other), white and `#aaa` inside,
+  a dotted grip; it drags from 120 to 320px and the width is the
+  browser's. On a phone the list is the first screen, rows 34px, and the
+  toolbar's Back returns to it.
 - Two videos compared (Darkroom's Compare): one QuickTime controller under
   both, the original leading and the other following it frame by frame.
   Side by side is two panes with a 1px line between; a wipe is one picture
