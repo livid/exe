@@ -1,0 +1,5 @@
+{
+  "title": "Darkroom",
+  "icon": "icon.svg",
+  "window": { "width": 660, "height": 560, "grow": true }
+}

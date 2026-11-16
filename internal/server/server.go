@@ -31,6 +31,7 @@ import (
 	stats "github.com/livid/exe-stats"
 
 	"exe/internal/config"
+	"exe/internal/darkroom"
 	"exe/internal/github"
 	"exe/internal/hostinfo"
 	"exe/internal/hostmon"
@@ -252,6 +253,9 @@ type Server struct {
 	// appicons.go).
 	appIconMu sync.Map // hostname -> *sync.Mutex
 
+	// Darkroom's thumbnails, ffmpeg and queue of trials (darkroom.go)
+	darkroomOnce sync.Once
+	darkroomMgr  *darkroom.Manager
 }
 
 // vmRoot is the folder that holds vms/: VMDir, or the state folder.
@@ -377,6 +381,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/workspace/{path...}", s.handleWorkspacePut)
 	mux.HandleFunc("POST /v1/workspace/{path...}", s.handleWorkspaceMove)
 	mux.HandleFunc("DELETE /v1/workspace/{path...}", s.handleWorkspaceDelete)
+	// Darkroom: the Workspace's pictures and videos, and trial encodes (darkroom.go)
+	mux.HandleFunc("GET /v1/darkroom", s.handleDarkroom)
+	mux.HandleFunc("POST /v1/darkroom/retry", s.handleDarkroomRetry)
+	mux.HandleFunc("GET /v1/darkroom/media", s.handleDarkroomMedia)
+	mux.HandleFunc("GET /v1/darkroom/thumb/{path...}", s.handleDarkroomThumb)
+	mux.HandleFunc("GET /v1/darkroom/full/{path...}", s.handleDarkroomFull)
+	mux.HandleFunc("GET /v1/darkroom/info/{path...}", s.handleDarkroomInfo)
+	mux.HandleFunc("GET /v1/darkroom/jobs", s.handleDarkroomJobs)
+	mux.HandleFunc("POST /v1/darkroom/jobs", s.handleDarkroomAdd)
+	mux.HandleFunc("DELETE /v1/darkroom/jobs/{id}", s.handleDarkroomDelete)
+	mux.HandleFunc("GET /v1/darkroom/jobs/{id}/file", s.handleDarkroomFile)
+	mux.HandleFunc("POST /v1/darkroom/jobs/{id}/keep", s.handleDarkroomKeep)
 	// the Trash: the Workspace's hidden .Trash folder (trash.go)
 	mux.HandleFunc("GET /v1/trash", s.handleTrashList)
 	mux.HandleFunc("POST /v1/trash", s.handleTrashAdd)

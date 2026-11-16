@@ -1406,5 +1406,19 @@ reader's system.
   in `/www/exe-apps/CLAUDE.md`: debounced serialized whole-document PUT
   with `X-Exe-Seq` and `X-Exe-Client`, keepalive flush on pagehide, a
   loaded guard, ids and updated stamps and tombstones on records.
+- A shelf of pictures (Darkroom, after iMovie's clip Shelf): white paper
+  under the toolbar's seam, cells of one size from the first paint (136 by
+  124, a 120 by 90 box framed in ink), each picture fitted into its box on
+  `--g400` and each video on `#262626`, as film is; the name under it in
+  11px, one line. The chosen cell's box wears a 2px `--hl` ring 1px out and
+  its name the desk's highlight. A thumbnail fills its box when it comes,
+  three at a time as the cells scroll into view, so nothing moves. A
+  video's length is a 10px white label in its box's lower right corner.
+- Two videos compared (Darkroom's Compare): one QuickTime controller under
+  both, the original leading and the other following it frame by frame.
+  Side by side is two panes with a 1px line between; a wipe is one picture
+  with a divider you drag, a white line between two black ones and a
+  13 by 24 grip at its middle, the trial on its right. Each side's figures
+  are a line of 11px type over it, in a strip with the toolbar's bevel.
 - Check every change in headless Chromium at 1x, 1.5x and 2x, and look at
   the screenshot. Where a real OS 9 sample exists, diff against it.

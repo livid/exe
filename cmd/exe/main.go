@@ -281,6 +281,10 @@ func cmdServe() error {
 	// process ends, its row stays to be continued with a click.
 	go srv.RunAgentIdle(context.Background())
 
+	// Darkroom's queue of trial encodes: one the last daemon left running
+	// starts again.
+	srv.RunDarkroom()
+
 	apiHandler := srv.Handler()
 	// Every API request, each listener, goes to access.log beside
 	// daemon.log: who reached the API, what they asked, what they got.
