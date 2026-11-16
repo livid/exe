@@ -67,8 +67,13 @@ func (m *Manager) still(ctx context.Context, abs, kind string) (string, error) {
 		return "", err
 	}
 	vf := "format=yuvj420p"
-	if kind == "thumb" {
+	switch kind {
+	case "thumb":
 		vf = fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease:flags=lanczos,format=yuvj420p", ThumbSize, ThumbSize)
+	case "tag":
+		// what a model is shown: enough to read a screenshot, a few hundred KB
+		// (never enlarged: an 8-pixel tile stays 8 pixels)
+		vf = "scale='min(1024,iw)':'min(1024,ih)':force_original_aspect_ratio=decrease:flags=lanczos,format=yuvj420p"
 	}
 	var pre []string
 	if KindOf(abs) == Video {

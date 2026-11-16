@@ -5498,6 +5498,22 @@ see what the smaller file costs before you keep it.
   the QuickTime controller, with what the file is: its size in pixels,
   frame rate, codec, length, bit rate and sound. A red line says the
   file records where it was made.
+- **Tags**: each picture carries up to three, shown as small labels under
+  its name, each tag in one of the Finder's seven label colours. **TAGS**
+  in the list shows every tag with how many pictures carry it, and
+  **untagged** the pictures with none; choose one to see its pictures. On
+  the chosen picture, **×** removes a tag and **+** adds one, offering the
+  tags you already use as you type.
+- **Tagging by a model**: in the TAGS section, **Turn On…** has Kimi K3.1
+  Pro write the tags. It says first what this does: exe sends each picture,
+  at most 1024 pixels wide, to the model through exe's Ollama (on
+  ollama.com, for a cloud model), new pictures as they arrive. A dotted
+  label is the model's and a solid one yours; once you change a picture's
+  tags the model leaves them alone. The line under the tags says how many
+  are left, or why tagging stopped (it tries again after a while, or at
+  once with **Try Again**). Only the node where you turn it on asks the
+  model; the tags reach your other nodes with Node Sync and follow a
+  picture when it moves, because each is kept by the picture's contents.
 - **Upload…** puts pictures and videos in the Workspace: in the folder on
   show, or else in **Pictures** and **Videos**. You can also drop files on
   the shelf, or on a folder in the list to put them in that folder.

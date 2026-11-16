@@ -256,6 +256,7 @@ type Server struct {
 	// Darkroom's thumbnails, ffmpeg and queue of trials (darkroom.go)
 	darkroomOnce sync.Once
 	darkroomMgr  *darkroom.Manager
+	darkroomTag  *darkroomTagging
 }
 
 // vmRoot is the folder that holds vms/: VMDir, or the state folder.
@@ -393,6 +394,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /v1/darkroom/jobs/{id}", s.handleDarkroomDelete)
 	mux.HandleFunc("GET /v1/darkroom/jobs/{id}/file", s.handleDarkroomFile)
 	mux.HandleFunc("POST /v1/darkroom/jobs/{id}/keep", s.handleDarkroomKeep)
+	mux.HandleFunc("GET /v1/darkroom/tags", s.handleDarkroomTags)
+	mux.HandleFunc("PUT /v1/darkroom/tags/{path...}", s.handleDarkroomTagsPut)
+	mux.HandleFunc("POST /v1/darkroom/tagging", s.handleDarkroomTagging)
 	// the Trash: the Workspace's hidden .Trash folder (trash.go)
 	mux.HandleFunc("GET /v1/trash", s.handleTrashList)
 	mux.HandleFunc("POST /v1/trash", s.handleTrashAdd)

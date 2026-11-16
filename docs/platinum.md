@@ -1425,7 +1425,18 @@ reader's system.
   (10px `--hl`, underlined, white on the chosen row) stands in a 30px slot
   at the row's right end that every row keeps, so the counts stay in one
   column. The word and the icon both fold; a folded folder's count adds a
-  grey `+N`. The folded folders are the browser's. A 5px divider stands between list and shelf: black
+  grey `+N`. The folded folders are the browser's.
+  Tags (Livid's mix of two mockups, hub bfdeb36c): under each picture's
+  name a row of up to three labels, 15px, 10px type, a 1px `#888` line
+  round each (dotted for a model's, solid for a person's, black on the
+  chosen cell), a 7px square of the tag's colour before its word. The
+  colours are the Finder's seven labels, picked by a hash of the tag's
+  name so a tag keeps its colour everywhere. On the chosen cell each label
+  has a dark red `×` and a `+` label adds one, a field with the menu block
+  of tags in use under it. In the list the tags are a cloud of the same
+  labels at 18px with counts in 9px, under a `TAGS` heading that folds
+  like a folder, and a line of 10px `#555` that says how tagging stands,
+  its actions the Hide word's underlined `--hl`. A 5px divider stands between list and shelf: black
   lines either side (each pane's edge, no other), white and `#aaa` inside,
   a dotted grip; it drags from 120 to 320px and the width is the
   browser's. Over it the pointer is `col-resize`, and while it is dragged

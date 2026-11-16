@@ -32,13 +32,26 @@ func (s *Server) darkroom() *darkroom.Manager {
 		m.Resolve = func(rel string) (string, error) { return scopedPath(s.workspaceDir(), rel) }
 		m.OnDone = s.pushDarkroom
 		s.darkroomMgr = m
+		s.darkroomTag = &darkroomTagging{kick: make(chan struct{}, 1), bad: map[string]bool{}}
 	})
 	return s.darkroomMgr
 }
 
 // RunDarkroom starts the queue of trials, so one the last daemon left
-// running starts again without the app being opened.
-func (s *Server) RunDarkroom() { s.darkroom().Start() }
+// running starts again without the app being opened, and the tagger
+// (darkroom_tags.go), which works only where tagging is turned on.
+func (s *Server) RunDarkroom() {
+	s.darkroom().Start()
+	t := s.tagging()
+	t.mu.Lock()
+	start := !t.started
+	t.started = true
+	t.mu.Unlock()
+	if start {
+		go s.runTagger()
+		s.kickTagger()
+	}
+}
 
 type darkroomEncoder struct {
 	Name     string `json:"name"`
@@ -86,9 +99,28 @@ type mediaItem struct {
 // newest first, and the folders that hold them. Hidden folders (the
 // Trash) are left out.
 func (s *Server) handleDarkroomMedia(w http.ResponseWriter, r *http.Request) {
+	items := s.darkroomMedia()
+	folders := map[string]int{}
+	for _, it := range items {
+		folders[path.Dir(it.Path)]++
+	}
+	type folder struct {
+		Path  string `json:"path"`
+		Count int    `json:"count"`
+	}
+	fl := []folder{}
+	for p, n := range folders {
+		fl = append(fl, folder{p, n})
+	}
+	sort.Slice(fl, func(i, j int) bool { return strings.ToLower(fl[i].Path) < strings.ToLower(fl[j].Path) })
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "folders": fl})
+}
+
+// darkroomMedia is every picture and video in the Workspace, newest first;
+// hidden folders (the Trash) are left out.
+func (s *Server) darkroomMedia() []mediaItem {
 	root := s.workspaceDir()
 	items := []mediaItem{}
-	folders := map[string]int{}
 	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -117,20 +149,10 @@ func (s *Server) handleDarkroomMedia(w http.ResponseWriter, r *http.Request) {
 		rel = filepath.ToSlash(rel)
 		items = append(items, mediaItem{Path: rel, Kind: kind, Size: info.Size(), Modified: info.ModTime().UTC(),
 			Shows: kind == darkroom.Picture && darkroom.BrowserShows(rel)})
-		folders[path.Dir(rel)]++
 		return nil
 	})
 	sort.SliceStable(items, func(i, j int) bool { return items[i].Modified.After(items[j].Modified) })
-	type folder struct {
-		Path  string `json:"path"`
-		Count int    `json:"count"`
-	}
-	fl := []folder{}
-	for p, n := range folders {
-		fl = append(fl, folder{p, n})
-	}
-	sort.Slice(fl, func(i, j int) bool { return strings.ToLower(fl[i].Path) < strings.ToLower(fl[j].Path) })
-	writeJSON(w, http.StatusOK, map[string]any{"items": items, "folders": fl})
+	return items
 }
 
 // the Workspace file a Darkroom request names, as a file here

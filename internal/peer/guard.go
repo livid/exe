@@ -130,7 +130,7 @@ func recordField(key string) string {
 		return "items"
 	}
 	switch key {
-	case clocksKey, placesKey, boardsKey:
+	case clocksKey, placesKey, boardsKey, tagsKey:
 		return "items"
 	case draftsKey:
 		return "drafts"

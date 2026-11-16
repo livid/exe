@@ -12,4 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
 - **Solana** ticker and app: SPCX, the tokenized SpaceX share, with alerts. The app shows on-chain volume.
-- **Darkroom**: a new app for the Workspace's pictures and videos. **Compress…** makes a video small to share.
+- **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.

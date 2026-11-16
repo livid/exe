@@ -147,6 +147,27 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
 body.mobile .src .fold { width: 50px; font-size: 12px; padding: 10px 0; }
 body.mobile .src svg.flip { padding: 9px; margin: -9px -4px -9px -9px; box-sizing: content-box; }
 #side .head { padding: 10px 8px 2px; font-size: 10px; line-height: 14px; font-weight: bold; color: #777; letter-spacing: .04em; }
+#side .head.tagshead { display: flex; align-items: center; }
+#side .head .fold { margin-left: auto; width: 30px; text-align: right; font-size: 10px; font-weight: normal; letter-spacing: 0;
+  color: var(--hl); text-decoration: underline; }
+/* the tags in the list: a cloud of the same labels, each with its count */
+.tcloud { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 8px 4px; }
+.tchip { display: flex; align-items: center; gap: 4px; height: 18px; max-width: 100%; padding: 0 5px 0 4px; font-size: 11px;
+  border: 1px solid #888; background: #f4f4f4; white-space: nowrap; }
+.tchip .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tchip small { font-size: 9px; color: #777; }
+.tchip.on { background: var(--hl); color: #fff; border-color: var(--hl); }
+.tchip.on small { color: #ddf; }
+.tchip.untagged .t { font-style: italic; color: #555; }
+.tchip.on.untagged .t { color: #fff; }
+.tagline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 2px 8px 4px; font-size: 10px; line-height: 14px; color: #555; }
+.tagline .w { color: var(--hl); text-decoration: underline; }
+.tagline .well { width: 60px; height: 10px; }
+.tagline.bad { color: #7a1010; }
+body.mobile #side .head .fold { width: 50px; font-size: 12px; padding: 6px 0; }
+body.mobile .tchip { height: 30px; font-size: 13px; padding: 0 9px 0 7px; }
+body.mobile .tagline { font-size: 12px; line-height: 16px; padding: 6px 8px; }
+body.mobile .tagline .w { padding: 6px 0; }
 #split { flex: none; width: 5px; border-left: 1px solid var(--black); border-right: 1px solid var(--black); touch-action: none;
   background: var(--g300) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="15" shape-rendering="crispEdges"><path fill="%23777777" d="M0 0h1v1H0zM0 2h1v1H0zM0 4h1v1H0zM0 6h1v1H0zM0 8h1v1H0zM0 10h1v1H0zM0 12h1v1H0zM0 14h1v1H0z"/></svg>') center no-repeat;
   box-shadow: inset 1px 0 0 #fff, inset -1px 0 0 #aaa; }
@@ -167,8 +188,8 @@ body.mobile #side .head { padding: 14px 8px 4px; }
    moves); a video's box is black, as film is */
 #shelf { flex: 1; min-height: 0; overflow-y: scroll; overflow-x: hidden; background: #fff; outline: none;
   display: grid; grid-template-columns: repeat(auto-fill, 136px); justify-content: center;
-  grid-auto-rows: 124px; align-content: start; padding: 10px 6px; }
-.cell { position: relative; width: 136px; height: 124px; display: flex; flex-direction: column; align-items: center;
+  grid-auto-rows: 140px; align-content: start; padding: 10px 6px; }
+.cell { position: relative; width: 136px; height: 140px; display: flex; flex-direction: column; align-items: center;
   padding-top: 4px; }
 .ph { position: relative; width: 120px; height: 90px; flex: none; border: 1px solid var(--black);
   background: var(--g400); display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -186,6 +207,34 @@ body.mobile #side .head { padding: 14px 8px 4px; }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   text-align: center; color: #666; padding: 24px; pointer-events: none; }
 #shelf.drop { box-shadow: inset 0 0 0 2px var(--hl); }
+
+/* a picture's tags under its name: up to three labels, a model's dotted
+   and a person's solid, each with its tag's colour; on the chosen picture
+   × removes one and + adds one */
+.chips { display: flex; gap: 2px; margin-top: 3px; max-width: 134px; height: 15px; justify-content: center; overflow: hidden; }
+.chip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 2px; height: 15px; padding: 0 3px 0 2px;
+  font-size: 10px; line-height: 13px; white-space: nowrap; border: 1px solid #888; background: #f4f4f4; color: #333; }
+.chip .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip.model { border-style: dotted; }
+.cell.sel .chip { border-color: var(--black); }
+.chip .x { flex: none; color: #7a1010; font-weight: bold; }
+.chip.add { padding: 0 5px; background: var(--g300); color: var(--black); font-weight: bold; }
+.chip.typing { padding: 0 3px; background: #fff; }
+.chip input { width: 56px; height: 13px; border: 0; padding: 0; margin: 0; background: transparent; outline: none;
+  font: 10px/13px var(--font); color: var(--black); user-select: text; -webkit-user-select: text; }
+.chips .wait { font-size: 10px; line-height: 15px; color: #999; }
+/* the Finder's seven label colours: a tag's is picked by its name */
+.lab { flex: none; display: block; width: 8px; height: 8px; border: 1px solid var(--black); }
+.chip .lab { width: 7px; height: 7px; }
+.l0 { background: #ff9900; } .l1 { background: #ff3333; } .l2 { background: #ff66cc; } .l3 { background: #66ccff; }
+.l4 { background: #33cc66; } .l5 { background: #9966cc; } .l6 { background: #996633; }
+/* the menu of tags in use, under a field */
+.sugg { position: fixed; z-index: 40; min-width: 120px; background: var(--g300); border: 1px solid var(--black); padding: 2px 1px;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
+.sugg div { display: flex; align-items: center; gap: 5px; padding: 0 14px 0 10px; line-height: 18px; white-space: nowrap; }
+.sugg div small { margin-left: auto; padding-left: 8px; font-size: 10px; color: #777; }
+.sugg div.on { background: var(--hl); color: #fff; }
+.sugg div.on small { color: #ddf; }
 
 /* a band over the shelf while exe's ffmpeg arrives, or why it did not */
 #need { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
@@ -318,6 +367,16 @@ body.mobile #status { padding-right: 8px; }
 #dlg input[type=checkbox]:focus { outline: none; }
 #dlg .err { color: #7a1010; font-size: 11px; min-height: 16px; margin-top: 8px; }
 #dlg .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px; }
+/* Turn On…: the same panel, saying what tagging sends where */
+#veil2 { position: fixed; inset: 0; background: rgba(0,0,0,.12); display: none; overflow: auto; z-index: 20; }
+#veil2.on { display: flex; }
+#ask { flex: none; margin: auto; width: 380px; max-width: calc(100vw - 16px); background: var(--g300);
+  border: 1px solid var(--black); padding: 14px;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
+#ask h2 { font-size: 12px; margin: 0 0 8px; }
+#ask p { margin: 0 0 14px; line-height: 16px; user-select: text; -webkit-user-select: text; }
+#ask .btns { display: flex; gap: 12px; justify-content: flex-end; }
+#ask .btns button { min-width: 58px; }
 #dlg .btns button { min-width: 58px; }
 
 /* narrow windows and phones: the toolbar's words give way to glyphs */
@@ -389,6 +448,12 @@ body.mobile #status { padding-right: 8px; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 <input type="file" id="picker" multiple accept="image/*,video/*,.heic,.heif,.mkv,.mts,.m2ts" hidden>
+
+<div id="veil2"><div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+  <h2 id="ask-title">Tag your pictures?</h2>
+  <p id="ask-text"></p>
+  <div class="btns"><button class="ghost" id="ask-cancel">Cancel</button><button class="ghost default" id="ask-go">Turn On</button></div>
+</div></div>
 
 <div id="veil"><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="d-title">
   <h2 id="d-title">Compress</h2>
@@ -575,6 +640,7 @@ async function loadMedia() {
   S.byPath = new Map(S.items.map(i => [i.path, i]));
   drawSide();
   drawShelf();
+  loadTags();
 }
 // 16px pixel icons for the list, drawn from letter grids: a stack of
 // pictures, a picture, a strip of film, a folder; a folder with folders
@@ -621,6 +687,8 @@ const KINDS = [["@all", "All Media", "all"], ["@picture", "Pictures", "picture"]
 function placeName(p) {
   const k = KINDS.find(x => x[0] === p);
   if (k) return k[1];
+  if (p === "#") return "Untagged";
+  if (p.startsWith("#")) return p.slice(1);
   return p === "/." ? "Workspace" : leaf(p.slice(1));
 }
 // the folders in tree order, each with its own count and its depth; a
@@ -688,6 +756,7 @@ function drawSide() {
   row("@all", "All Media", "all", 0, S.items.length);
   row("@picture", "Pictures", "picture", 0, pics);
   row("@video", "Videos", "film", 0, S.items.length - pics);
+  drawTags(side);
   const ps = places();
   if (ps.length) {
     const h = document.createElement("div");
@@ -709,13 +778,15 @@ function drawSide() {
   // a place that is gone (its last file moved away) leaves All Media chosen;
   // a kind with nothing in it can still be chosen, and shows nothing
   const kinds = KINDS.map(k => k[0]);
-  if (!kinds.includes(S.folder) && !ps.some(p => p.place === S.folder && p.count)) S.folder = "@all";
+  const tagOK = p => p === "#" ? pictures().some(i => !tagsOf(i.path).length) : S.tags.vocab.some(([t]) => "#" + t === p);
+  if (!kinds.includes(S.folder) && !ps.some(p => p.place === S.folder && p.count) &&
+    !(S.folder.startsWith("#") && (!S.tags.loaded || tagOK(S.folder)))) S.folder = "@all";
   markSide();
   side.scrollTop = keep;
 }
 function markSide(scroll) {
-  for (const r of $("#side").children) r.classList.toggle("on", r.dataset.place === S.folder);
-  const on = $("#side .src.on");
+  for (const r of $("#side").querySelectorAll("[data-place]")) r.classList.toggle("on", r.dataset.place === S.folder);
+  const on = $("#side .on[data-place]");
   if (on && scroll) on.scrollIntoView({ block: "nearest" });
 }
 function choosePlace(place) {
@@ -763,6 +834,251 @@ $("#side").addEventListener("keydown", e => {
   if (MOBILE) { S.folder = rows[i].dataset.place; store.set("folder", S.folder); markSide(true); drawShelf(); }
   else choosePlace(rows[i].dataset.place);
 });
+// ---- tags ---------------------------------------------------------------------------
+// up to three a picture (darkroom_tags.go): a model's (dotted) or a person's
+// (solid), each tag in one of the Finder's seven label colours, by its name
+S.tags = { pictures: {}, vocab: [], tagging: null, loaded: false };
+function labelOf(t) {
+  let h = 0;
+  for (const ch of t) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return "l" + (h % 7);
+}
+const tagsOf = path => (S.tags.pictures[path] || {}).tags || [];
+const pictures = () => S.items.filter(i => i.kind === "picture");
+let tagsTimer = 0;
+async function loadTags() {
+  clearTimeout(tagsTimer);
+  let r;
+  try { r = await api("/v1/darkroom/tags"); } catch { return; }
+  S.tags = { pictures: r.pictures || {}, vocab: r.vocab || [], tagging: r.tagging, loaded: true };
+  drawSide();
+  refillChips();
+  if (S.view === "grid" && S.folder.startsWith("#")) drawShelf();
+  // while the model works, the count and the tags arrive as it goes
+  const st = S.tags.tagging;
+  if (st && st.on && (st.state === "tagging" || st.state === "waiting") && S.shown)
+    tagsTimer = setTimeout(loadTags, st.state === "tagging" ? 3000 : 20000);
+}
+// the counts of the tags of the pictures on show, as a change leaves them
+function recount() {
+  const n = new Map();
+  for (const it of pictures()) for (const t of tagsOf(it.path)) n.set(t, (n.get(t) || 0) + 1);
+  S.tags.vocab = [...n].sort((a, b) => a[0].localeCompare(b[0]));
+}
+async function setTags(path, tags) {
+  try {
+    const r = await api("/v1/darkroom/tags/" + encPath(path), { method: "PUT", json: { tags } });
+    S.tags.pictures[path] = { tags: r.tags, by: "you" };
+  } catch (e) { say("Could not keep the tags: " + e.message); }
+  recount();
+  drawSide();
+  const c = cellOf(path);
+  if (c) fillChips(c);
+  if (S.folder.startsWith("#")) drawShelf();
+  drawStatus();
+}
+function chipEl(t, model, removable) {
+  const c = document.createElement("span");
+  c.className = "chip" + (model ? " model" : "");
+  c.dataset.t = t;
+  c.innerHTML = `<i class="lab ${labelOf(t)}"></i><span class="t"></span>${removable ? `<span class="x" title="Remove">×</span>` : ""}`;
+  c.querySelector(".t").textContent = t;
+  return c;
+}
+function fillChips(c) {
+  const it = c._item;
+  if (!it || it.kind !== "picture") return;
+  const box = c.querySelector(".chips");
+  const rec = S.tags.pictures[it.path], tags = rec ? rec.tags : [], sel = it.path === S.sel;
+  box.textContent = "";
+  for (const t of tags) {
+    const ch = chipEl(t, rec.by === "model", sel);
+    ch.title = t + (rec.by === "model" ? " — by " + (rec.model || "the model") : "");
+    box.append(ch);
+  }
+  if (sel && tags.length < 3) {
+    const add = document.createElement("span");
+    add.className = "chip add";
+    add.textContent = "+";
+    add.title = "Add a tag";
+    box.append(add);
+  } else if (!rec && S.tags.tagging && S.tags.tagging.on) {
+    const w = document.createElement("span");
+    w.className = "wait";
+    w.textContent = "…";
+    w.title = "Waiting for " + S.tags.tagging.label;
+    box.append(w);
+  }
+}
+function refillChips() { for (const c of $("#shelf").children) fillChips(c); }
+// × removes a tag, + opens a field for one, with the tags already in use
+// offered as you type
+$("#shelf").addEventListener("click", e => {
+  const c = e.target.closest(".cell");
+  if (!c || c.dataset.path !== S.sel) return;
+  const path = c.dataset.path, tags = tagsOf(path);
+  const x = e.target.closest(".chip .x");
+  if (x) { setTags(path, tags.filter(t => t !== x.parentElement.dataset.t)); return; }
+  const add = e.target.closest(".chip.add");
+  if (!add) return;
+  add.classList.remove("add");
+  add.classList.add("typing");
+  add.innerHTML = `<input spellcheck="false" autocomplete="off" aria-label="New tag" maxlength="32">`;
+  const f = add.querySelector("input");
+  let done = false;
+  const finish = v => {
+    if (done) return;
+    done = true;
+    closeSugg();
+    v = v.trim().toLowerCase();
+    if (v && !tags.includes(v)) setTags(path, [...tags, v]);
+    else fillChips(c);
+  };
+  suggest(f, v => finish(v));
+  f.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Enter" && !ev.defaultPrevented) { ev.preventDefault(); finish(f.value); }
+    else if (ev.key === "Escape") { ev.preventDefault(); finish(""); }
+  });
+  f.addEventListener("blur", () => setTimeout(() => finish(f.value), 150));
+  f.focus();
+});
+let suggBox = null;
+function closeSugg() { if (suggBox) { suggBox.remove(); suggBox = null; } }
+// the Platinum menu under a field: the library's tags that start with what
+// is typed, each with its count; the arrows and Return pick one
+function suggest(f, pick) {
+  let on = -1;
+  const open = () => {
+    closeSugg();
+    const q = f.value.trim().toLowerCase();
+    const list = S.tags.vocab.filter(([t]) => (!q || t.startsWith(q)) && t !== q).slice(0, 8);
+    if (!list.length) return;
+    suggBox = document.createElement("div");
+    suggBox.className = "sugg";
+    for (const [t, n] of list) {
+      const d = document.createElement("div");
+      d.dataset.t = t;
+      d.innerHTML = `<i class="lab ${labelOf(t)}"></i><span></span><small>${n}</small>`;
+      d.querySelector("span").textContent = t;
+      d.addEventListener("pointerdown", ev => { ev.preventDefault(); pick(t); });
+      suggBox.append(d);
+    }
+    document.body.append(suggBox);
+    const r = f.getBoundingClientRect();
+    const top = r.bottom + 2 + suggBox.offsetHeight > innerHeight - 4 ? r.top - 2 - suggBox.offsetHeight : r.bottom + 2;
+    suggBox.style.left = Math.max(4, Math.min(r.left, innerWidth - suggBox.offsetWidth - 4)) + "px";
+    suggBox.style.top = Math.max(4, top) + "px";
+    on = -1;
+  };
+  f.addEventListener("input", open);
+  f.addEventListener("focus", open);
+  f.addEventListener("keydown", e => {
+    if (!suggBox) return;
+    const rows = [...suggBox.children];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      on = (on + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length;
+      rows.forEach((x, i) => x.classList.toggle("on", i === on));
+    } else if (e.key === "Enter" && on >= 0) {
+      e.preventDefault();
+      pick(rows[on].dataset.t);
+    }
+  });
+}
+
+// the TAGS section of the list: a heading that folds, the tags as a cloud of
+// labels (each with its colour and its count), Untagged, and how tagging stands
+let tagsHidden = false;
+try { tagsHidden = localStorage.getItem("darkroom.tagsHidden") === "1"; } catch {}
+function drawTags(side) {
+  if (!pictures().length) return;
+  const h = document.createElement("div");
+  h.className = "head tagshead";
+  h.innerHTML = `<span>TAGS</span><span class="fold" data-act="tags">${tagsHidden ? "Show" : "Hide"}</span>`;
+  side.append(h);
+  if (tagsHidden) return;
+  const cloud = document.createElement("div");
+  cloud.className = "tcloud";
+  for (const [t, n] of S.tags.vocab) {
+    const c = document.createElement("span");
+    c.className = "tchip";
+    c.dataset.place = "#" + t;
+    c.setAttribute("role", "option");
+    c.innerHTML = `<i class="lab ${labelOf(t)}"></i><span class="t"></span><small>${n}</small>`;
+    c.querySelector(".t").textContent = t;
+    cloud.append(c);
+  }
+  const u = pictures().filter(i => !tagsOf(i.path).length).length;
+  if (u && S.tags.loaded) {
+    const c = document.createElement("span");
+    c.className = "tchip untagged";
+    c.dataset.place = "#";
+    c.setAttribute("role", "option");
+    c.innerHTML = `<span class="t">untagged</span><small>${u}</small>`;
+    cloud.append(c);
+  }
+  if (cloud.children.length) side.append(cloud);
+  const st = S.tags.tagging;
+  if (!st) return;
+  const line = document.createElement("div");
+  line.className = "tagline";
+  const label = esc(st.label);
+  if (!st.ollama) line.textContent = "A model can write tags once exe has an Ollama to ask.";
+  else if (!st.on) line.innerHTML = `${label} can tag your pictures. <span class="w" data-act="ask">Turn On…</span>`;
+  else if (st.state === "tagging") {
+    const all = pictures().length, frac = all ? Math.max(0, Math.min(1, 1 - st.left / all)) : 0;
+    line.innerHTML = `<span>${label} is tagging · ${st.left} left</span><span class="well"><i style="width:${Math.round(frac * 100)}%"></i></span>`;
+  } else if (st.state === "waiting") {
+    line.classList.add("bad");
+    line.innerHTML = `<span></span> <span class="w" data-act="on">Try Again</span>`;
+    line.firstChild.textContent = "Tagging stopped: " + (st.error || "an error") + ".";
+  } else line.innerHTML = `${label} tags new pictures. <span class="w" data-act="off">Turn Off</span>`;
+  side.append(line);
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+async function tagging(on) {
+  try { const r = await api("/v1/darkroom/tagging", { method: "POST", json: { on } }); S.tags.tagging = r.tagging; }
+  catch (e) { say("Could not turn tagging " + (on ? "on" : "off") + ": " + e.message); }
+  drawSide();
+  refillChips();
+  setTimeout(loadTags, 1500);
+}
+// turning it on says first what it does: each picture goes to the model
+function askTagging() {
+  const st = S.tags.tagging;
+  const n = pictures().filter(i => !S.tags.pictures[i.path]).length;
+  $("#ask-title").textContent = "Tag your pictures with " + st.label + "?";
+  $("#ask-text").textContent = `Darkroom sends each picture in the Workspace, at most 1024 pixels wide, to ${st.label}`
+    + ` through exe’s Ollama${/:cloud$|^kimi/.test(st.model) ? ", which runs it on ollama.com" : ""}.`
+    + ` It writes up to three tags for each: ${n} ${n === 1 ? "picture" : "pictures"} now, and new ones as they arrive.`
+    + ` You can change any tag, and turn this off here. Tags you set are never changed.`;
+  $("#veil2").classList.add("on");
+  $("#ask-go").focus();
+}
+$("#ask-cancel").addEventListener("click", () => $("#veil2").classList.remove("on"));
+$("#ask-go").addEventListener("click", () => { $("#veil2").classList.remove("on"); tagging(true); });
+$("#veil2").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); $("#veil2").classList.remove("on"); }
+  else if (e.key === "Enter") { e.preventDefault(); $("#ask-go").click(); }
+});
+$("#side").addEventListener("click", e => {
+  const act = e.target.closest("[data-act]");
+  if (act) {
+    const a = act.dataset.act;
+    if (a === "tags") {
+      tagsHidden = !tagsHidden;
+      try { localStorage.setItem("darkroom.tagsHidden", tagsHidden ? "1" : "0"); } catch {}
+      drawSide();
+    } else if (a === "ask") askTagging();
+    else if (a === "on") tagging(true);
+    else if (a === "off") tagging(false);
+    return;
+  }
+  const c = e.target.closest(".tchip");
+  if (c) choosePlace(c.dataset.place);
+});
+
 // files dropped on a folder go into it; on a kind, where Upload… puts them
 const clearDrop = () => { for (const x of $("#side").querySelectorAll(".src.drop")) x.classList.remove("drop"); };
 $("#side").addEventListener("dragover", e => {
@@ -812,6 +1128,8 @@ function shown() {
   const f = S.folder;
   if (f === "@all") return S.items;
   if (f === "@picture" || f === "@video") return S.items.filter(i => i.kind === f.slice(1));
+  if (f === "#") return pictures().filter(i => !tagsOf(i.path).length);
+  if (f.startsWith("#")) return pictures().filter(i => tagsOf(i.path).includes(f.slice(1)));
   const dir = f.slice(1);
   return S.items.filter(i => (dirOf(i.path) || ".") === dir);
 }
@@ -879,10 +1197,11 @@ function drawShelf() {
     c.setAttribute("role", "option");
     c.dataset.path = it.path;
     c._item = it;
-    c.innerHTML = `<div class="ph">${it.kind === "video" ? FILM : PIC}<span class="dur"></span></div><div class="name"></div>`;
+    c.innerHTML = `<div class="ph">${it.kind === "video" ? FILM : PIC}<span class="dur"></span></div><div class="name"></div>${it.kind === "picture" ? `<div class="chips"></div>` : ""}`;
     c.querySelector(".name").textContent = leaf(it.path);
     c.title = it.path;
     if (it.kind === "video") fillDur(c);
+    else fillChips(c);
     frag.append(c);
     io.observe(c);
   }
@@ -897,8 +1216,11 @@ function drawShelf() {
 }
 function cellOf(path) { return [...$("#shelf").children].find(c => c.dataset.path === path); }
 function choose(path, scroll) {
+  const was = S.sel;
   S.sel = path; store.set("sel", path);
   for (const c of $("#shelf").children) c.classList.toggle("sel", c.dataset.path === path);
+  // the chosen picture's tags get × and +; the one before loses them
+  if (was !== path) for (const p of [was, path]) { const x = p && cellOf(p); if (x) fillChips(x); }
   const c = path && cellOf(path);
   if (c && scroll) c.scrollIntoView({ block: "nearest" });
   if (path && S.byPath.get(path)?.kind === "video" && !S.info.has(path)) probeLater(path, c);
@@ -911,13 +1233,15 @@ $("#shelf").addEventListener("pointerdown", e => {
 });
 $("#shelf").addEventListener("click", e => {
   const c = e.target.closest(".cell");
-  if (c && MOBILE) openItem(c.dataset.path); // a tap opens on a phone
+  if (c && MOBILE && !e.target.closest(".chips")) openItem(c.dataset.path); // a tap opens on a phone
 });
 $("#shelf").addEventListener("dblclick", e => {
+  if (e.target.closest(".chips")) return;
   const c = e.target.closest(".cell");
   if (c) openItem(c.dataset.path);
 });
 $("#shelf").addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
   const list = shown();
   if (!list.length) return;
   const i = Math.max(0, list.findIndex(it => it.path === S.sel));
@@ -1636,7 +1960,7 @@ grow.addEventListener("pointerdown", e => {
   grow.addEventListener("pointerup", up);
   grow.addEventListener("pointercancel", up);
 });
-let mediaTimer = 0;
+let mediaTimer = 0, tagsChangedTimer = 0;
 window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
   const d = e.data;
@@ -1646,7 +1970,10 @@ window.addEventListener("message", e => {
     clearTimeout(jobsTimer); clearTimeout(statusTimer);
   } else if (d.exe === "show") {
     S.shown = true;
-    loadStatus(); pollJobs();
+    loadStatus(); pollJobs(); loadTags();
+  } else if (d.exe === "data-changed" && d.path === "tags.json") {
+    clearTimeout(tagsChangedTimer);
+    tagsChangedTimer = setTimeout(loadTags, 300);
   } else if (d.exe === "workspace-changed" && typeof d.path === "string") {
     if (!d.path || KIND(d.path) || d.deleted) { clearTimeout(mediaTimer); mediaTimer = setTimeout(loadMedia, 400); }
   }

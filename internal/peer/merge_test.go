@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -438,5 +439,32 @@ func TestMergeBoardsAndANotesBoard(t *testing.T) {
 	m, ok := MergeFile("Notes/notes.json", on, back)
 	if !ok || bytes.Contains(m, []byte(`"board"`)) {
 		t.Fatalf("a move back to the first board did not win: %s", m)
+	}
+}
+
+// Darkroom's tags: a picture's record from each node; the newer edit wins
+// per picture, and pictures only one side has are kept.
+func TestMergeTags(t *testing.T) {
+	if !Mergeable("darkroom/tags.json") || Mergeable(WorkspaceNS+"/tags.json") {
+		t.Fatal("tags.json mergeability")
+	}
+	a := `{"version":1,"items":[{"id":"aa","tags":["bird","photo"],"by":"model","created":1,"updated":1},
+	  {"id":"bb","tags":["map"],"by":"model","created":1,"updated":5}]}`
+	b := `{"version":1,"items":[{"id":"aa","tags":["bird"],"by":"you","created":1,"updated":9},
+	  {"id":"bb","tags":["chart"],"by":"model","created":1,"updated":2},{"id":"cc","tags":["cat"],"by":"you","created":3,"updated":3}]}`
+	out, ok := MergeFile("darkroom/tags.json", []byte(a), []byte(b))
+	if !ok {
+		t.Fatal("did not merge")
+	}
+	d, _ := parseTags(out)
+	got := map[string]string{}
+	for _, it := range d.Items {
+		got[it.ID] = it.By + ":" + strings.Join(it.Tags, ",")
+	}
+	if got["aa"] != "you:bird" || got["bb"] != "model:map" || got["cc"] != "you:cat" || len(got) != 3 {
+		t.Errorf("%v", got)
+	}
+	if rev, _ := MergeFile("darkroom/tags.json", []byte(b), []byte(a)); string(rev) != string(out) {
+		t.Error("merge depends on the order")
 	}
 }

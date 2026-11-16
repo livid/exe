@@ -33,6 +33,7 @@ type Manager struct {
 	encFound map[string][]Encoder
 
 	thumbSem chan struct{}
+	hashes   *hashes
 
 	mu      sync.Mutex
 	jobs    []*Job
@@ -55,6 +56,7 @@ func New(stateDir string, log func(string, ...any)) *Manager {
 		scope:    "exe-darkroom-" + hex.EncodeToString(sum[:4]) + "-",
 		encDone:  make(chan struct{}),
 		thumbSem: make(chan struct{}, 3),
+		hashes:   &hashes{file: filepath.Join(stateDir, "darkroom", "hashes.json")},
 		wake:     make(chan struct{}, 1),
 		running:  map[string]context.CancelFunc{},
 	}

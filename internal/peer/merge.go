@@ -26,6 +26,9 @@ import (
 //	             (Blue Pencil only; checked maps a paragraph to its correction)
 //	places.json  {"version":1,"items":[{id,name,region,country,cc,lat,lon,elev?,tz,pop?,feature,order?,created,updated,deleted?}]}
 //	             (Weather only — a city as Open-Meteo's geocoder describes it, keyed by its GeoNames id)
+//	tags.json    {"version":1,"items":[{id,path?,tags?,by?,model?,created,updated,deleted?}]}
+//	             (Darkroom only — a picture's tags, keyed by the SHA-256 of its bytes, so
+//	             they follow it when it moves; by is "model" or "you")
 //
 // deleted is a tombstone stamp (ms); merged output GCs tombstones older
 // than 30 days — the same TTL the apps use. Merge output is canonical
@@ -45,7 +48,7 @@ func Mergeable(key string) bool {
 	case "todos.json", "notes.json":
 		return true
 	}
-	return key == clocksKey || key == draftsKey || key == placesKey || key == boardsKey
+	return key == clocksKey || key == draftsKey || key == placesKey || key == boardsKey || key == tagsKey
 }
 
 // clocksKey is the World Clock's city list; matched by full key since the
@@ -73,6 +76,9 @@ func MergeFile(key string, local, remote []byte) (merged []byte, ok bool) {
 	}
 	if key == placesKey {
 		return mergePlaces(local, remote)
+	}
+	if key == tagsKey {
+		return mergeTags(local, remote)
 	}
 	return nil, false
 }
@@ -349,6 +355,76 @@ func mergeClocks(local, remote []byte) ([]byte, bool) {
 		return items[i].ID < items[j].ID
 	})
 	out, err := json.MarshalIndent(clockDoc{Version: 1, Items: items}, "", "  ")
+	if err != nil {
+		return nil, false
+	}
+	return out, true
+}
+
+// ---- Darkroom's tags ----
+
+// tagsKey is Darkroom's tags; the daemon writes it (its tagger and the
+// app's edits both go through /v1/darkroom/tags), Node Sync carries it.
+const tagsKey = "darkroom/tags.json"
+
+type tagItem struct {
+	ID      string   `json:"id"`             // the SHA-256 of the picture's bytes
+	Path    string   `json:"path,omitempty"` // where it was last seen, a hint
+	Tags    []string `json:"tags,omitempty"`
+	By      string   `json:"by,omitempty"` // "model" or "you"
+	Model   string   `json:"model,omitempty"`
+	Created int64    `json:"created"`
+	Updated int64    `json:"updated"`
+	Deleted int64    `json:"deleted,omitempty"`
+}
+
+type tagDoc struct {
+	Version int       `json:"version"`
+	Items   []tagItem `json:"items"`
+}
+
+func parseTags(b []byte) (*tagDoc, bool) {
+	var d tagDoc
+	if json.Unmarshal(b, &d) != nil || d.Version != 1 || d.Items == nil {
+		return nil, false
+	}
+	for _, it := range d.Items {
+		if it.ID == "" {
+			return nil, false
+		}
+	}
+	return &d, true
+}
+
+func mergeTags(local, remote []byte) ([]byte, bool) {
+	a, ok := parseTags(local)
+	if !ok {
+		return nil, false
+	}
+	b, ok := parseTags(remote)
+	if !ok {
+		return nil, false
+	}
+	m := map[string]tagItem{}
+	for _, it := range a.Items {
+		m[it.ID] = it
+	}
+	for _, it := range b.Items {
+		old, seen := m[it.ID]
+		if !seen || wins(it.Updated, it.Deleted != 0, old.Updated, old.Deleted != 0, it, old) {
+			m[it.ID] = it
+		}
+	}
+	now := time.Now().UnixMilli()
+	items := make([]tagItem, 0, len(m))
+	for _, it := range m {
+		if it.Deleted != 0 && now-it.Deleted > tombstoneTTL.Milliseconds() {
+			continue
+		}
+		items = append(items, it)
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
+	out, err := json.MarshalIndent(tagDoc{Version: 1, Items: items}, "", "  ")
 	if err != nil {
 		return nil, false
 	}
