@@ -1422,7 +1422,9 @@ reader's system.
   `--hl` highlight. A 5px divider stands between list and shelf: black
   lines either side (each pane's edge, no other), white and `#aaa` inside,
   a dotted grip; it drags from 120 to 320px and the width is the
-  browser's. On a phone the list is the first screen, rows 34px, and the
+  browser's. Over it the pointer is `col-resize`, and while it is dragged
+  everywhere in the page, so it never flickers back to the arrow: an
+  exception to the plain arrow that Livid asked for by name. On a phone the list is the first screen, rows 34px, and the
   toolbar's Back returns to it.
 - Two videos compared (Darkroom's Compare): one QuickTime controller under
   both, the original leading and the other following it frame by frame.

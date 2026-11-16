@@ -139,6 +139,10 @@ input[type=text]:disabled { color: #888; background: var(--g200); }
 #split { flex: none; width: 5px; border-left: 1px solid var(--black); border-right: 1px solid var(--black); touch-action: none;
   background: var(--g300) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="15" shape-rendering="crispEdges"><path fill="%23777777" d="M0 0h1v1H0zM0 2h1v1H0zM0 4h1v1H0zM0 6h1v1H0zM0 8h1v1H0zM0 10h1v1H0zM0 12h1v1H0zM0 14h1v1H0z"/></svg>') center no-repeat;
   box-shadow: inset 1px 0 0 #fff, inset -1px 0 0 #aaa; }
+/* the pointer says the divider drags (Livid asked, 2026-11-16): over it,
+   and everywhere while it is dragged, so it does not flicker back to the
+   arrow when the pointer runs ahead of the bar */
+#split, body.resizing, body.resizing * { cursor: col-resize; }
 #gridcol { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
 body.mobile #split { display: none; }
 body.mobile #side { width: 100%; }
@@ -732,9 +736,11 @@ $("#split").addEventListener("pointerdown", e => {
   e.preventDefault();
   const sp = $("#split"), x0 = e.clientX, w0 = $("#side").offsetWidth;
   sp.setPointerCapture(e.pointerId);
+  document.body.classList.add("resizing");
   let w = w0;
   const move = ev => { w = sideWidth(w0 + ev.clientX - x0); };
   const up = () => {
+    document.body.classList.remove("resizing");
     sp.removeEventListener("pointermove", move);
     sp.removeEventListener("pointerup", up);
     sp.removeEventListener("pointercancel", up);
