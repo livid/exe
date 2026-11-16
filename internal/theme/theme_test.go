@@ -51,7 +51,11 @@ func TestDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	all := map[string][]string{"combo.css": {string(combo)}}
+	scrollbar, err := os.ReadFile("../server/platinum/scrollbar.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := map[string][]string{"combo.css": {string(combo)}, "scrollbar.css": {string(scrollbar)}}
 	for name, page := range pages(t) {
 		all[name] = sheetsOf(page)
 	}
@@ -95,8 +99,9 @@ func TestDeskNight(t *testing.T) {
 		t.Fatal(err)
 	}
 	combo, _ := os.ReadFile("../server/platinum/combo.css")
+	scrollbar, _ := os.ReadFile("../server/platinum/scrollbar.css")
 	s := New()
-	for _, src := range append(sheetsOf(string(desk)), string(combo)) {
+	for _, src := range append(sheetsOf(string(desk)), string(combo), string(scrollbar)) {
 		s.CSS(src)
 	}
 	var lost []string

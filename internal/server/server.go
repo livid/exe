@@ -1271,11 +1271,17 @@ func (s *Server) handleRouteDelete(w http.ResponseWriter, r *http.Request) {
 //go:embed platinum/combo.css
 var comboCSS string
 
+// scrollbarCSS is the Mac OS 9 scroll bar's block for app windows, served
+// at /platinum/scrollbar.css: both of its states, so no copy can lose one.
+//
+//go:embed platinum/scrollbar.css
+var scrollbarCSS string
+
 // handlePlatinum serves a shared Platinum block (docs/platinum.md): the
 // pop-up menu button, which the Weather app and Blue Pencil link, and the
 // chrome, out of github.com/livid/exe-stats, and the combo button, which
-// Notes links, out of this package, so one fix to a block reaches every
-// page that wears it.
+// Notes links, and the scroll bar, which Darkroom links, out of this
+// package, so one fix to a block reaches every page that wears it.
 func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	var css string
 	switch r.PathValue("file") {
@@ -1283,6 +1289,8 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		css = stats.PopupCSS()
 	case "combo.css":
 		css = comboCSS
+	case "scrollbar.css":
+		css = scrollbarCSS
 	case "chrome.css":
 		css = stats.ChromeCSS()
 	default:

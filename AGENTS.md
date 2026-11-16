@@ -116,11 +116,13 @@ truth). The UI guide is `docs/platinum.md` — read it before touching UI.
 
 - Copy the shared Platinum blocks verbatim — `button.ghost`, the sunken
   field, the 15px status bar, the grow box (a fixed-size window needs no
-  grow box: `"grow": false`), the scrollbar
-  (exe-apps Tides/Notes). The `.popup` menu button is not copied: it is
+  grow box: `"grow": false`). The `.popup` menu button is not copied: it is
   the one block in exe-stats (`popup.css`), linked as
   `/platinum/popup.css` by apps and sysapps and embedded by the hub as
-  `{{popup}}`, like the chrome. Buttons are
+  `{{popup}}`, like the chrome. Nor is the scroll bar: an app links
+  `/platinum/scrollbar.css`, which draws both its states — with something
+  to scroll and with nothing to scroll, the state an `overflow: scroll`
+  bar is in whenever its content fits; look at both. Buttons are
   20px, OK/Cancel 58px, 12px apart and from edges; only the Return
   default wears the ring. 12px Charcoal type, `cursor: default`, no hover
   states, no pointing hand.

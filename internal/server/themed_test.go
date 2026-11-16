@@ -55,7 +55,7 @@ func TestThemedPages(t *testing.T) {
 		}
 	}
 	// the shared blocks carry their own variables
-	for _, f := range []string{"popup.css", "combo.css", "chrome.css"} {
+	for _, f := range []string{"popup.css", "combo.css", "chrome.css", "scrollbar.css"} {
 		code, head, css := get("/platinum/" + f)
 		if code != 200 || !strings.Contains(head, "text/css") || !strings.HasPrefix(css, ":root { color-scheme: light;") || !strings.Contains(css, "var(--") {
 			t.Errorf("/platinum/%s = %d %q %.60q", f, code, head, css)

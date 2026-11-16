@@ -627,8 +627,20 @@ reader's system.
 - Scrollbars: the pixel-sampled 15px block (track `#777 #888 #aaa #bbb
   #ccc`, thumb `#ccccff #9999ff #6666cc` with the ridged grip, 16px buttons
   with 8x4 arrows, only the trailing pair, the `scrolled-y` and `at-y-end`
-  end merges). Copy it whole. Against a frame the bar has no trailing
-  border; the frame's line is the bar's edge. The block's last lines give
+  end merges). Link it, never copy it: `<link rel="stylesheet"
+  href="/platinum/scrollbar.css">` (`internal/server/platinum/`), before
+  the page's own `<style>`. Against a frame the bar has no trailing
+  border; the frame's line is the bar's edge. A bar has two states and the
+  block draws both: something to scroll, and nothing to scroll (the strip
+  flat `#eee`, the arrows `#888` ghosts with no face, a `#555` line over
+  the pair and an `#888` one between them). A bar that stays on
+  (`overflow: scroll`) is in the second state whenever its content fits,
+  and a copy made from a page whose bar comes and goes (`overflow: auto`)
+  had only the first: Darkroom's Videos showed raised arrows and two lines
+  where one should be (Livid's catch, 2026-11-16).
+  `TestScrollBarsDrawBothStates` fails a system app that keeps a bar on
+  without drawing it empty; a shot of a scroll bar shows it both ways.
+  The block's last lines give
   each merge class a custom property of its own (`--sb-at-y-end: 1` and
   so on), and they are not dead weight: Safari redraws a custom scroll bar
   only when its element's own style changes, and a class that touches only
