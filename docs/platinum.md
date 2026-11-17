@@ -640,6 +640,11 @@ reader's system.
   where one should be (Livid's catch, 2026-11-16).
   `TestScrollBarsDrawBothStates` fails a system app that keeps a bar on
   without drawing it empty; a shot of a scroll bar shows it both ways.
+  The thumb's end merges hang on classes the page's own scroll listener
+  sets on the scroller: `scrolled-y` and `at-y-end`, and for a box that
+  can scroll sideways `scrolled-x` and `at-x-end` too (the desk's listener
+  sets all four). A page that sets only the y pair leaves a sideways
+  thumb merged at its start all the way along (Paint, 2026-11-16).
   The block's last lines give
   each merge class a custom property of its own (`--sb-at-y-end: 1` and
   so on), and they are not dead weight: Safari redraws a custom scroll bar
