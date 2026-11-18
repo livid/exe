@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseStat(t *testing.T) {
@@ -281,6 +282,50 @@ func TestParseSMI(t *testing.T) {
 	g = parseSMI("NVIDIA GB10, 37, 46, 10.90\n")
 	if len(g.detailInfo) != 1 || g.detailInfo[0].Name != "NVIDIA GB10" || g.detailInfo[0].Fan || *g.detail[0].Util != 37 {
 		t.Fatalf("short query: %+v", g)
+	}
+}
+
+// Only a refused field (exit status 2) sends nvidia-smi to the short query.
+// One that fails another way, as on a host just booted whose driver is not
+// there yet (exit status 9), is asked the full query again later: precision
+// came up so and showed its two cards with no memory of their own.
+func TestSMIShortOnlyWhenRefused(t *testing.T) {
+	savedPath, savedShort := smiPath, smiShort.Load()
+	t.Cleanup(func() { smiPath = savedPath; smiShort.Store(savedShort) })
+	dir := t.TempDir()
+	for _, c := range []struct {
+		status int
+		short  bool
+	}{{9, false}, {6, false}, {15, false}, {2, true}} {
+		smiPath = filepath.Join(dir, "nvidia-smi-"+strconv.Itoa(c.status))
+		script := "#!/bin/sh\necho 'Field \"x\" is not a valid field to query.'\nexit " + strconv.Itoa(c.status) + "\n"
+		if err := os.WriteFile(smiPath, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		smiShort.Store(false)
+		readGPUOnce()
+		if smiShort.Load() != c.short {
+			t.Errorf("one query, exit status %d: short %v", c.status, smiShort.Load())
+		}
+		smiShort.Store(false)
+		var l loopReader
+		l.mu.Lock()
+		l.start()
+		l.mu.Unlock()
+		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+			l.mu.Lock()
+			running, next := l.running, l.next
+			l.mu.Unlock()
+			if !running {
+				if smiShort.Load() != c.short || next.IsZero() == !c.short {
+					t.Errorf("loop, exit status %d: short %v, next %v", c.status, smiShort.Load(), next)
+				}
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("loop, exit status %d: still running", c.status)
+			}
+		}
 	}
 }
 

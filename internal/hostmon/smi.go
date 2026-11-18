@@ -20,7 +20,7 @@ import (
 
 var smiOnce sync.Once
 var smiPath string
-var smiShort atomic.Bool // the driver refused the full query once: ask the four figures alone
+var smiShort atomic.Bool // the driver refused a field of the full query: ask the four figures alone
 
 // smiFields is what nvidia-smi is asked, in parseSMI's order: the four the
 // Control Strip shows, then the Activity Monitor's.
@@ -60,13 +60,24 @@ func readGPUOnce() gpuReading {
 	quiet(cmd)
 	out, err := cmd.Output()
 	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) && !smiShort.Load() {
+		if smiRefused(err) {
 			smiShort.Store(true)
 		}
 		return gpuReading{}
 	}
 	return parseSMI(string(out))
+}
+
+// smiRefused says whether nvidia-smi ended because it was asked a field its
+// driver does not know: exit status 2, "a supplied argument or flag is
+// invalid". No other failure says anything about the fields. A host that
+// has just booted starts the daemon before the driver's device files are
+// there (precision, 2026-11-18: exit status 9, no driver), and taking that
+// for a refusal left the cards without memory, clocks or fans until the
+// daemon was restarted.
+func smiRefused(err error) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 2
 }
 
 // smiLoop is the nvidia-smi kept going: each card's newest line, by its
@@ -111,9 +122,8 @@ func (l *loopReader) read() (gpuReading, bool) {
 
 // start runs nvidia-smi in its loop, with l.mu held. It ends with the
 // daemon: the pipe it writes to closes, and its next line kills it. One
-// that ends with no line at all refused a field, and is started again
-// with the four alone; one that ran a while is started again in half a
-// minute.
+// that refused a field is started again at once with the four alone; any
+// other that ends is started again in half a minute.
 func (l *loopReader) start() {
 	fields := smiFields
 	if smiShort.Load() {
@@ -147,10 +157,10 @@ func (l *loopReader) start() {
 			l.mu.Unlock()
 			got = true
 		}
-		cmd.Wait()
+		err := cmd.Wait()
 		l.mu.Lock()
 		l.running = false
-		if !got && !smiShort.Load() {
+		if !got && !smiShort.Load() && smiRefused(err) {
 			smiShort.Store(true)
 		} else {
 			l.next = time.Now().Add(30 * time.Second)
