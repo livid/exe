@@ -16,7 +16,7 @@
 #
 #   EXE_INSTALL_LISTEN=local|all|tailscale   EXE_INSTALL_TOKEN=yes|no
 #   EXE_INSTALL_APPS=yes|no                  EXE_INSTALL_VMS=yes|no
-#   EXE_API_TOKEN=<the token to use>
+#   EXE_INSTALL_CPU_POWER=yes|no             EXE_API_TOKEN=<the token to use>
 #
 # Docs: https://exe.v2core.com/docs/getting-started
 set -eu

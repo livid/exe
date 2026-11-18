@@ -424,11 +424,14 @@ own that run there (`install_windows_test.go`).
   install the extra apps; whether to set the machine up for VMs (Linux
   with sudo, where `/dev/kvm` exists; Windows as an administrator, where
   something is missing — it lists its commands first, and a Mac needs no
-  setup for VMs and is never asked); and, on Windows, which drive the VMs
-  go on.
+  setup for VMs and is never asked); on Windows, which drive the VMs
+  go on; and, on Linux where the processor's RAPL counters are root's,
+  whether to add the udev rule that lets Activity Monitor read the CPU's
+  power (`exe setup power` alone).
 - Asks nothing with nobody at a keyboard, and takes its answers from
   `EXE_INSTALL_LISTEN`, `EXE_INSTALL_TOKEN`, `EXE_INSTALL_APPS`,
-  `EXE_INSTALL_VMS`, `EXE_INSTALL_VM_DRIVE` and `EXE_API_TOKEN`.
+  `EXE_INSTALL_VMS`, `EXE_INSTALL_VM_DRIVE`, `EXE_INSTALL_CPU_POWER` and
+  `EXE_API_TOKEN`.
 - Writes nothing until the last answer; keeps a `config.json` that is
   already there; never touches a service it did not write.
 - Puts the binary in `~/.local/bin` (Windows:

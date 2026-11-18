@@ -5457,8 +5457,12 @@ The processor's power on Linux comes from its RAPL counters, which
 Intel's and AMD's processors keep (the GB10 and other Arm chips keep
 none). The kernel lets only root read them, as a program that watches
 them closely can learn secrets from them (the PLATYPUS attack). So a
-Linux node shows **Power** only once you let your own group read them,
-with this rule, run once on that machine:
+Linux node shows **Power** only once you let your own group read them.
+The installer offers to: it asks **Let Activity Monitor show the CPU's
+power?** where the counters are there and you cannot read them, and lists
+the two `sudo` commands it would run. `exe setup power` takes that step
+on a machine installed without it. An exe built from source adds the
+same rule by hand, run once on that machine:
 
 ```sh
 sudo tee /etc/udev/rules.d/60-exe-rapl.rules <<EOF
@@ -5467,8 +5471,8 @@ EOF
 sudo udevadm trigger --subsystem-match=powercap --action=add
 ```
 
-The row appears within seconds, with no restart, and the rule holds
-after the machine restarts. Remove the file to take it back.
+Either way the row appears within seconds, with no restart, and the rule
+holds after the machine restarts. Remove the file to take it back.
 
 On a Mac it reads them from macOS: each core, the performance cores ahead
 of the efficiency ones, memory as Activity Monitor counts it, the Apple
@@ -5695,6 +5699,7 @@ you.
 | `exe daemon restart` | Restarts the daemon; its VMs stop and start again. |
 | `exe setup` | Asks the installer's questions again for whatever is not set up yet. |
 | `exe setup vms` | Only the installer's VM step. |
+| `exe setup power` | Only the installer's CPU power step (Linux): lets Activity Monitor read the CPU's power. |
 | `exe uninstall` | Removes exe and leaves your data in `~/.exe`. |
 
 ### An exe built from source

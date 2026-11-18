@@ -16,10 +16,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
 	"exe/internal/config"
+	"exe/internal/hostmon"
 	"exe/internal/release"
 )
 
@@ -113,7 +115,33 @@ func newFake(t *testing.T, input string) (*fakeHost, layout) {
 		State: filepath.Join(home, ".exe"),
 		Unit:  filepath.Join(home, ".config", "systemd", "user", "exe.service"),
 	}
+	old := powerRulePath
+	powerRulePath = filepath.Join(home, "etc", "60-exe-rapl.rules")
+	t.Cleanup(func() { powerRulePath = old })
 	return f, l
+}
+
+// powerFake is a Linux machine whose processor keeps RAPL counters that
+// this user cannot read until the rule is in place; rule is what the
+// install command put there.
+func powerFake(t *testing.T, input string) (f *fakeHost, l layout, rule *string) {
+	t.Helper()
+	f, l = newFake(t, input)
+	f.tools["udevadm"] = true
+	rule = new(string)
+	f.CPUEnergy = func() (int, bool) { return 1, *rule != "" }
+	run := f.Run
+	f.Run = func(argv ...string) error {
+		if i := slices.Index(argv, "install"); i >= 0 && argv[len(argv)-1] == powerRulePath {
+			b, err := os.ReadFile(argv[len(argv)-2])
+			if err != nil {
+				return err
+			}
+			*rule = string(b)
+		}
+		return run(argv...)
+	}
+	return f, l, rule
 }
 
 func setVersion(t *testing.T, v string) {
@@ -501,6 +529,112 @@ func TestSetupVMStepWithNothingToDo(t *testing.T) {
 	}
 }
 
+// The CPU power step lists its two commands, runs them on a yes, and the
+// rule it installs gives the counters to the user's group.
+func TestSetupPowerStep(t *testing.T) {
+	setVersion(t, "2026.10.09")
+	f, l, rule := powerFake(t, "\n\n\ny\n") // this machine only, no token, the apps, yes
+	if err := runSetup(l, f.host, unpacked(t)); err != nil {
+		t.Fatalf("%v\n%s", err, f.out.String())
+	}
+	out := f.out.String()
+	if len(f.ran) != 2 || !strings.HasPrefix(f.ran[0], "sudo install -m 0644 ") || !strings.HasSuffix(f.ran[0], "/60-exe-rapl.rules "+powerRulePath) ||
+		f.ran[1] != "sudo udevadm trigger --subsystem-match=powercap --action=add" {
+		t.Fatalf("ran:\n%s", strings.Join(f.ran, "\n"))
+	}
+	if *rule != hostmon.RAPLRule("ada") || !strings.Contains(*rule, "/bin/chgrp ada /sys%p/energy_uj") {
+		t.Errorf("rule:\n%s", *rule)
+	}
+	question := out[:strings.Index(out, "You can do this later with: exe setup power")]
+	for _, w := range []string{
+		"4. Let Activity Monitor show the CPU's power?",
+		"/60-exe-rapl.rules " + f.tilde(powerRulePath) + "   # lets the group ada read them\n",
+		"     sudo udevadm trigger --subsystem-match=powercap --action=add   # now, with no restart\n",
+	} {
+		if !strings.Contains(question, w) {
+			t.Errorf("the question did not hold %q:\n%s", w, question)
+		}
+	}
+
+	// a no runs nothing
+	f, l, _ = powerFake(t, "\n\n\n\n")
+	if err := runSetup(l, f.host, unpacked(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ran) != 0 || !strings.Contains(f.out.String(), "show the CPU's power?") {
+		t.Errorf("ran %v; said:\n%s", f.ran, f.out.String())
+	}
+}
+
+// Nothing is asked where there is nothing to do: counters already
+// readable, none at all, no udev, a Mac, or a group no rule can carry.
+func TestSetupPowerStepWithNothingToDo(t *testing.T) {
+	setVersion(t, "2026.10.09")
+	for name, set := range map[string]func(f *fakeHost){
+		"readable":   func(f *fakeHost) { f.CPUEnergy = func() (int, bool) { return 2, true } },
+		"no RAPL":    func(f *fakeHost) { f.CPUEnergy = func() (int, bool) { return 0, false } },
+		"no udevadm": func(f *fakeHost) { f.tools["udevadm"] = false },
+		"a Mac":      func(f *fakeHost) { f.OS = "darwin" },
+		"odd group":  func(f *fakeHost) { f.Group = "domain users" },
+	} {
+		f, l, _ := powerFake(t, "\n\n\n")
+		set(f)
+		if err := runSetup(l, f.host, unpacked(t)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if out := f.out.String(); strings.Contains(out, "CPU's power") || strings.Contains(out, "udevadm") {
+			t.Errorf("%s: asked about CPU power:\n%s", name, out)
+		}
+	}
+}
+
+// With nobody at a keyboard the step waits for exe setup power, unless
+// EXE_INSTALL_CPU_POWER says yes, and then sudo must not ask.
+func TestSetupPowerStepWithNobodyToAsk(t *testing.T) {
+	setVersion(t, "2026.10.09")
+	f, l, _ := powerFake(t, "y\n")
+	f.Tty = false
+	if err := runSetup(l, f.host, unpacked(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ran) != 0 || !strings.Contains(f.out.String(), "CPU power in Activity Monitor: no — do it later with: exe setup power") {
+		t.Errorf("ran %v; said:\n%s", f.ran, f.out.String())
+	}
+	f, l, rule := powerFake(t, "")
+	f.Tty = false
+	f.env[envPower] = "yes"
+	if err := runSetup(l, f.host, unpacked(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ran) != 2 || !strings.HasPrefix(f.ran[0], "sudo -n install -m 0644 ") || f.ran[1] != "sudo -n udevadm trigger --subsystem-match=powercap --action=add" || *rule == "" {
+		t.Errorf("ran %v", f.ran)
+	}
+}
+
+// `exe setup power` alone: the step on a yes, and a word where there is
+// nothing to do.
+func TestSetupPowerCommand(t *testing.T) {
+	f, l, rule := powerFake(t, "y\n")
+	if err := runSetupPower(l, f.host); err != nil {
+		t.Fatal(err)
+	}
+	if out := f.out.String(); len(f.ran) != 2 || *rule == "" || !strings.Contains(out, "1. Let Activity Monitor show the CPU's power?") ||
+		!strings.HasSuffix(out, "Activity Monitor shows the CPU's power now.\n") {
+		t.Errorf("ran %v; said:\n%s", f.ran, out)
+	}
+	// run again, it has nothing left to do
+	f.out.Reset()
+	f.ran = nil
+	if err := runSetupPower(l, f.host); err != nil || len(f.ran) != 0 || f.out.String() != "Activity Monitor can read the CPU's power already.\n" {
+		t.Errorf("again: %v, ran %v; said %q", err, f.ran, f.out.String())
+	}
+	f, l, _ = powerFake(t, "")
+	f.CPUEnergy = func() (int, bool) { return 0, false }
+	if err := runSetupPower(l, f.host); err != nil || len(f.ran) != 0 || !strings.Contains(f.out.String(), "keeps no energy counters") {
+		t.Errorf("no RAPL: %v, ran %v; said %q", err, f.ran, f.out.String())
+	}
+}
+
 func TestSetupWithoutKVM(t *testing.T) {
 	setVersion(t, "2026.10.09")
 	f, l := newFake(t, "\n\n\n")
@@ -649,6 +783,23 @@ func TestUninstall(t *testing.T) {
 	}
 	if !has(f.quiet, "systemctl --user disable --now exe") {
 		t.Errorf("the service was not stopped; ran %v", f.quiet)
+	}
+	if strings.Contains(f.out.String(), "CPU's power") {
+		t.Errorf("named a CPU power rule that is not there:\n%s", f.out.String())
+	}
+
+	// the CPU power rule is root's: named, with the command that removes it
+	f, l = newFake(t, "\n\n\n")
+	if err := runSetup(l, f.host, unpacked(t)); err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Dir(powerRulePath), 0o755)
+	os.WriteFile(powerRulePath, []byte(hostmon.RAPLRule("ada")), 0o644)
+	if err := runUninstall(l, f.host, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(f.out.String(), "read the CPU's power is root's. Remove it with:\n  sudo rm "+powerRulePath+"\n") {
+		t.Errorf("said:\n%s", f.out.String())
 	}
 }
 

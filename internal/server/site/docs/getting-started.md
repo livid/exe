@@ -70,7 +70,7 @@ For Linux, and for macOS 13 or later; Windows has a line and a section of
 its own, [On Windows](#on-windows). The script downloads the latest
 release from [GitHub](https://github.com/livid/exe/releases) for this
 machine's system and processor, checks it against the release's
-`SHA256SUMS`, and hands over to `exe setup`. That asks up to four
+`SHA256SUMS`, and hands over to `exe setup`. That asks up to five
 questions — three on a Mac — and writes nothing until the last one is
 answered. Return on each of them is the careful install: this machine
 only, and no sudo.
@@ -90,13 +90,20 @@ only, and no sudo.
    Weather and World Clock, from [exe-apps](https://github.com/livid/exe-apps),
    into `~/.exe/apps`.
 4. **Set this machine up to run VMs?** Linux only, asked where `/dev/kvm`
-   exists, and the one step that uses sudo. It lists the commands it would
-   run before you answer: adding you to the `kvm` group, installing
+   exists, and one of the two steps that use sudo. It lists the commands
+   it would run before you answer: adding you to the `kvm` group, installing
    Firecracker (a pinned version, checked against its checksum) and the
    root-owned network helper with `CAP_NET_ADMIN`, and with `apt` any of
    `iproute2`, `iptables`, `e2fsprogs` and `libcap2-bin` that are missing.
    Say no and exe runs the desktop without VMs; `exe setup vms` does this
    step later. A Mac is not asked: its VMs need nothing set up.
+5. **Let Activity Monitor show the CPU's power?** Linux only, asked where
+   the processor keeps RAPL energy counters (Intel and AMD) that only root
+   may read, as the kernel leaves them. It lists its two commands: a udev
+   rule, `/etc/udev/rules.d/60-exe-rapl.rules`, that lets your group read
+   them at each boot, and `udevadm trigger` to apply it now. Say no and
+   Activity Monitor has no **Power** row for the CPU; `exe setup power`
+   does this step later.
 
 Then it starts exe as a service of your own user and prints the desktop's
 address — and the token, if there is one. On Linux that is a systemd user
@@ -112,6 +119,7 @@ On a Mac it is a launchd agent; see [On a Mac](#on-a-mac).
 | The service, macOS | `~/Library/LaunchAgents/com.v2core.exe.plist` |
 | The network helper (Linux VM step) | `/usr/local/libexec/exe-net-helper` |
 | Firecracker (Linux VM step) | `/usr/local/bin/firecracker` |
+| The CPU power rule (Linux CPU power step) | `/etc/udev/rules.d/60-exe-rapl.rules` |
 
 Run again over an install, the installer keeps `~/.exe/config.json` as it
 is and asks only about what is not there yet.
@@ -132,6 +140,7 @@ curl -fsSL https://exe.v2core.com/install.sh |
 | `EXE_INSTALL_APPS` | `yes`, `no` |
 | `EXE_INSTALL_VMS` | `yes`, `no` (Linux, Windows) — without a keyboard, Linux needs sudo to work without a password |
 | `EXE_INSTALL_VM_DRIVE` | a drive letter (Windows): the drive that holds the VMs |
+| `EXE_INSTALL_CPU_POWER` | `yes`, `no` (Linux) — the CPU power step; without a keyboard it needs sudo to work without a password |
 | `EXE_API_TOKEN` | the token to use, instead of a generated one |
 
 **Updating.** In the desktop, **Apple menu → Software Update…** shows the

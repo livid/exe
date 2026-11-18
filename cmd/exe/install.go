@@ -27,6 +27,7 @@ import (
 	"golang.org/x/term"
 
 	"exe/internal/config"
+	"exe/internal/hostmon"
 	"exe/internal/release"
 )
 
@@ -134,6 +135,9 @@ type host struct {
 	Helper func(path string) (sum string, rooted bool)
 	// Firecracker downloads the pinned Firecracker into dir.
 	Firecracker func(dir string) (string, error)
+	// CPUEnergy says how many processor packages keep RAPL counters, and
+	// whether this user can read them all (hostmon.RAPLAccess).
+	CPUEnergy func() (packages int, readable bool)
 	// Win is Windows itself, as far as the installer deals with it; nil
 	// everywhere else.
 	Win *winHost
@@ -274,6 +278,7 @@ func realHost() *host {
 	h.Helper = helperState
 	h.Win = newWinHost()
 	h.Firecracker = fetchFirecracker
+	h.CPUEnergy = hostmon.RAPLAccess
 	return h
 }
 
@@ -346,10 +351,11 @@ const (
 
 // The answers given ahead of time, for an install nobody is sitting at.
 const (
-	envListen = "EXE_INSTALL_LISTEN" // local, all or tailscale
-	envToken  = "EXE_INSTALL_TOKEN"  // yes or no
-	envApps   = "EXE_INSTALL_APPS"   // yes or no
-	envVMs    = "EXE_INSTALL_VMS"    // yes or no
+	envListen = "EXE_INSTALL_LISTEN"    // local, all or tailscale
+	envToken  = "EXE_INSTALL_TOKEN"     // yes or no
+	envApps   = "EXE_INSTALL_APPS"      // yes or no
+	envVMs    = "EXE_INSTALL_VMS"       // yes or no
+	envPower  = "EXE_INSTALL_CPU_POWER" // yes or no
 	// envTokenValue is the daemon's own variable: a token given here is the
 	// one written to the configuration, instead of a generated one.
 	envTokenValue = "EXE_API_TOKEN"
@@ -361,6 +367,7 @@ type answers struct {
 	Apps   bool
 	VMs    bool
 	VMDir  string // where the VMs go when not beside everything else; "" for the state folder
+	Power  bool   // run the CPU power step
 }
 
 // offer is what the installer has to ask about: what it found on the
@@ -373,6 +380,7 @@ type offer struct {
 	// Drives are the places the VMs could go, when that is a question: a
 	// new install on a Windows PC with more than one drive.
 	Drives []drive
+	Power  []step // what the CPU power step would run; empty when there is nothing to do
 }
 
 func (h *host) ask(l layout, o offer) (answers, error) {
@@ -447,6 +455,28 @@ func (h *host) ask(l layout, o offer) (answers, error) {
 			return a, err
 		}
 		a.VMDir = dir
+	}
+
+	if len(o.Power) > 0 {
+		want, set, err := h.envBool(envPower)
+		if err != nil {
+			return a, err
+		}
+		switch {
+		case set:
+			a.Power = want
+			h.say("\n%d. CPU power in Activity Monitor: %s (%s)\n", num(), yesWord(want), envPower)
+		case !h.Tty:
+			h.say("\n%d. CPU power in Activity Monitor: no — do it later with: exe setup power\n", num())
+		default:
+			h.say("\n%d. Let Activity Monitor show the CPU's power? Linux lets only root read the CPU's energy\n"+
+				"   counters. This needs sudo, and would run:\n", num())
+			for _, s := range o.Power {
+				h.say("     %s\n", h.shown(s))
+			}
+			h.say("   You can do this later with: exe setup power\n")
+			a.Power = h.yesNo(false)
+		}
 	}
 	return a, nil
 }
@@ -913,7 +943,8 @@ func (h *host) planVMs(l layout, helper, scratch string) (plan []step, notes []s
 	return plan, notes
 }
 
-// runPlan runs the VM step, each command said as it runs.
+// runPlan runs a step (the VM step, the CPU power step), each command
+// said as it runs.
 func (h *host) runPlan(plan []step) error {
 	for _, s := range plan {
 		if s.Prep != nil {
@@ -937,6 +968,36 @@ func (h *host) runPlan(plan []step) error {
 		}
 	}
 	return nil
+}
+
+// ---- the CPU power step ---------------------------------------------------------
+
+// powerRulePath is where the CPU power step puts its udev rule; a test
+// points it somewhere of its own.
+var powerRulePath = hostmon.RAPLRulePath
+
+// planPower is what lets Activity Monitor show the CPU's power on Linux.
+// The processor's RAPL counters are root's (hostmon, "PLATYPUS"), so a
+// udev rule gives them to the group exe runs as, now and at each boot.
+// There is nothing to do where the processor keeps no such counter (the
+// GB10, any Arm board), where they can be read already, or where no udev
+// is there to apply a rule.
+func (h *host) planPower(scratch string) []step {
+	if h.OS != "linux" || h.CPUEnergy == nil || h.LookTool("udevadm") == "" {
+		return nil
+	}
+	rule := hostmon.RAPLRule(h.Group)
+	if n, readable := h.CPUEnergy(); n == 0 || readable || rule == "" {
+		return nil
+	}
+	file := filepath.Join(scratch, filepath.Base(powerRulePath))
+	return []step{
+		{Argv: []string{"install", "-m", "0644", file, powerRulePath},
+			Note: "lets the group " + h.Group + " read them",
+			Prep: func() error { return os.WriteFile(file, []byte(rule), 0o644) }},
+		{Argv: []string{"udevadm", "trigger", "--subsystem-match=powercap", "--action=add"},
+			Note: "now, with no restart"},
+	}
 }
 
 // fetchFirecracker downloads the pinned Firecracker release, checks the
@@ -1595,8 +1656,10 @@ func cmdSetup(args []string) error {
 		return runSetup(l, h, *from)
 	case "vms":
 		return runSetupVMs(l, h)
+	case "power":
+		return runSetupPower(l, h)
 	}
-	return fmt.Errorf("exe setup %s: there is `exe setup` and `exe setup vms`", fs.Arg(0))
+	return fmt.Errorf("exe setup %s: there is `exe setup`, `exe setup vms` and `exe setup power`", fs.Arg(0))
 }
 
 // platformWords names what this binary was built for, as a person says it.
@@ -1673,6 +1736,7 @@ func runSetup(l layout, h *host, from string) error {
 	default:
 		o.Plan, vmNotes = h.planVMs(l, helper, scratch)
 	}
+	o.Power = h.planPower(scratch)
 
 	a, err := h.ask(l, o)
 	if err != nil {
@@ -1724,6 +1788,12 @@ func runSetup(l layout, h *host, from string) error {
 			notes = append(notes, fmt.Sprintf("The VM step stopped (%v). Run it again with: exe setup vms", err))
 		} else {
 			notes = append(notes, vmNotes...)
+		}
+	}
+	if a.Power {
+		spoke = true
+		if err := h.runPlan(o.Power); err != nil {
+			notes = append(notes, fmt.Sprintf("The CPU power step stopped (%v). Run it again with: exe setup power", err))
 		}
 	}
 
@@ -1837,6 +1907,55 @@ func runSetupVMs(l layout, h *host) error {
 	for _, n := range notes {
 		h.say("\n%s\n", n)
 	}
+	return nil
+}
+
+// runSetupPower is the CPU power step by itself, for a machine that was
+// installed without it. The daemon reads the counters at each sample, so
+// it needs no restart.
+func runSetupPower(l layout, h *host) error {
+	if h.OS != "linux" {
+		h.say("Activity Monitor needs no setup to show the CPU's power here: only Linux keeps it for root.\n")
+		return nil
+	}
+	n, readable := 0, false
+	if h.CPUEnergy != nil {
+		n, readable = h.CPUEnergy()
+	}
+	switch {
+	case n == 0:
+		h.say("This processor keeps no energy counters that Linux gives (RAPL), so Activity Monitor cannot show its power.\n")
+		return nil
+	case readable:
+		h.say("Activity Monitor can read the CPU's power already.\n")
+		return nil
+	}
+	scratch, err := os.MkdirTemp("", "exe-setup-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(scratch)
+	plan := h.planPower(scratch)
+	if len(plan) == 0 {
+		return fmt.Errorf("this machine has no udevadm, or the group %q cannot go in a udev rule: see Activity Monitor in the manual for the rule to add by hand", h.Group)
+	}
+	a, err := h.ask(l, offer{Power: plan})
+	if err != nil || !a.Power {
+		return err
+	}
+	h.say("\n")
+	if err := h.runPlan(plan); err != nil {
+		return err
+	}
+	// udev runs the rule after the trigger returns
+	for i := 0; i < 20; i++ {
+		if _, readable = h.CPUEnergy(); readable {
+			h.say("\nActivity Monitor shows the CPU's power now.\n")
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	h.say("\nThe rule is in %s, but the counters are not readable yet. Restart this machine, then look again.\n", powerRulePath)
 	return nil
 }
 
@@ -1963,6 +2082,9 @@ func runUninstall(l layout, h *host, yes bool) error {
 	}
 	if sum, _ := h.Helper(helperPath); h.OS == "linux" && sum != "" {
 		h.say("\nThe network helper is root's. Remove it with:\n  sudo rm %s\n", helperPath)
+	}
+	if _, err := os.Stat(powerRulePath); h.OS == "linux" && err == nil {
+		h.say("\nThe rule that lets Activity Monitor read the CPU's power is root's. Remove it with:\n  sudo rm %s\n", powerRulePath)
 	}
 	h.say("\nYour data is still in %s.\n", h.tilde(l.State))
 	if dir := keptVMDir(l); dir != "" {
