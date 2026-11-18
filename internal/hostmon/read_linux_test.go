@@ -329,6 +329,55 @@ func TestSMIShortOnlyWhenRefused(t *testing.T) {
 	}
 }
 
+// RAPL: each package's zone, not psys nor the subzones, the long-term
+// limits summed; and a counter that cannot be read gives no energy at all.
+func TestFindRAPL(t *testing.T) {
+	root := t.TempDir()
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(root+path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(root+path, []byte(body+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, z := range []struct{ dir, name, energy, limit string }{
+		{"intel-rapl:0", "package-0", "1000", "300000000"},
+		{"intel-rapl:1", "package-1", "2000", "250000000"},
+		{"intel-rapl:0:0", "dram", "3000", "0"},
+		{"intel-rapl:2", "psys", "4000", "90000000"},
+		{"intel-rapl-mmio:0", "package-0", "5000", "300000000"},
+	} {
+		d := "/class/powercap/" + z.dir
+		write(d+"/name", z.name)
+		write(d+"/energy_uj", z.energy)
+		write(d+"/max_energy_range_uj", "262143328850")
+		write(d+"/constraint_0_name", "long_term")
+		write(d+"/constraint_0_power_limit_uw", z.limit)
+		write(d+"/constraint_1_name", "short_term")
+		write(d+"/constraint_1_power_limit_uw", "999000000")
+	}
+	zones, limit := findRAPL(root)
+	if len(zones) != 2 || limit != 550 || zones[1].wrap != 262143328850 {
+		t.Fatalf("zones %+v, limit %v", zones, limit)
+	}
+	e := readEnergy(zones)
+	if len(e) != 2 || e[zones[0].energy][0] != 1000 || e[zones[1].energy][0] != 2000 {
+		t.Fatalf("energy %v", e)
+	}
+	// root-only, as the kernel leaves it: no figure, not half of one
+	if err := os.Remove(zones[1].energy); err != nil {
+		t.Fatal(err)
+	}
+	if e := readEnergy(zones); e != nil {
+		t.Fatalf("one package unreadable: %v", e)
+	}
+	if z, l := findRAPL(t.TempDir()); z != nil || l != 0 {
+		t.Fatalf("no powercap: %v %v", z, l)
+	}
+}
+
 func TestCPUTempSensors(t *testing.T) {
 	write := func(root, path, body string) {
 		t.Helper()
@@ -377,5 +426,26 @@ func TestCPUTempSensors(t *testing.T) {
 	}
 	if got := cpuTempSensors(t.TempDir()); len(got) != 0 {
 		t.Fatalf("a machine with no sensors: %v", got)
+	}
+}
+
+// The real machine: two reads a second apart make a sample with every CPU
+// and the memory, and the processor's power where its RAPL counters can
+// be read (docs.md, "Activity Monitor").
+func TestReadHostLinux(t *testing.T) {
+	a := readHost()
+	time.Sleep(time.Second)
+	b := readHost()
+	s, ok := between(&a, &b, time.Second)
+	if !ok || s.CPU == nil || s.Mem == nil || len(b.info.CPUs) == 0 {
+		t.Fatalf("sample %+v info %+v", s, b.info)
+	}
+	if b.info.CPUPower && (s.CPUPower == nil || *s.CPUPower <= 0 || *s.CPUPower > 5000) {
+		t.Errorf("CPU power named but %v", s.CPUPower)
+	}
+	if s.CPUPower != nil {
+		t.Logf("CPU power %.1f W, limit %.0f W, %d packages", *s.CPUPower, b.info.CPUPowerLimit, len(b.energy))
+	} else {
+		t.Logf("no CPU power: %d RAPL packages found, none readable", len(raplZones))
 	}
 }

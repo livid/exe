@@ -176,3 +176,29 @@ func TestMonitorKeepsHistory(t *testing.T) {
 	}
 	m.Close()
 }
+
+// The packages' power from their energy counters: summed, across a wrap,
+// and no figure when a package is missing or a counter went back.
+func TestEnergyRate(t *testing.T) {
+	a := map[string][2]uint64{"p0": {1_000_000, 0}, "p1": {5_000_000, 262_143_328_850}}
+	b := map[string][2]uint64{"p0": {41_000_000, 0}, "p1": {65_000_000, 262_143_328_850}}
+	if w := energyRate(a, b, 2); w == nil || *w != 50 { // 40 J + 60 J in 2 s
+		t.Fatalf("two packages: %v", w)
+	}
+	wrapA := map[string][2]uint64{"p0": {999_000_000, 1_000_000_000}}
+	wrapB := map[string][2]uint64{"p0": {3_000_000, 1_000_000_000}}
+	if w := energyRate(wrapA, wrapB, 2); w == nil || *w != 2 { // 1 J to the wrap, 3 J after it
+		t.Fatalf("a wrap: %v", w)
+	}
+	back := map[string][2]uint64{"p0": {500, 0}, "p1": {65_000_000, 262_143_328_850}}
+	for name, c := range map[string][2]map[string][2]uint64{
+		"went back":       {b, back},
+		"package missing": {a, map[string][2]uint64{"p0": {41_000_000, 0}}},
+		"none":            {nil, nil},
+		"first reading":   {nil, b},
+	} {
+		if w := energyRate(c[0], c[1], 2); w != nil {
+			t.Errorf("%s: %v", name, *w)
+		}
+	}
+}

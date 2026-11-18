@@ -20,6 +20,7 @@ package hostmon
 #include <mach/processor_info.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
+#include <dlfcn.h>
 
 // One send right to the host port, kept: mach_host_self() hands out a new
 // one each call.
@@ -303,6 +304,108 @@ static int diskCounts(diskCount *out, int max) {
 	IOObjectRelease(it);
 	return n;
 }
+
+// The processor's energy, from IOReport: the counters the power manager
+// keeps (group PMP, subgroup "Energy Counters"), which any user may read.
+// The CPU is its clusters, ECPU and PCPU (with a number, or a die's
+// prefix, on the bigger chips); their cores and CPM channels are parts of
+// them already. Before PMP, "CPU Energy" in the Energy Model group; on
+// macOS 27 that one stands still. libIOReport is a private library, so it
+// is opened here and not linked: a system without it gives no figure.
+typedef struct IOReportSubscription *IOReportSubscriptionRef;
+static CFDictionaryRef (*ioCopyChannelsInGroup)(CFStringRef, CFStringRef, uint64_t, uint64_t, uint64_t);
+static void (*ioMergeChannels)(CFDictionaryRef, CFDictionaryRef, CFTypeRef);
+static IOReportSubscriptionRef (*ioCreateSubscription)(void *, CFMutableDictionaryRef, CFMutableDictionaryRef *, uint64_t, CFTypeRef);
+static CFDictionaryRef (*ioCreateSamples)(IOReportSubscriptionRef, CFMutableDictionaryRef, CFTypeRef);
+static CFStringRef (*ioChannelGetGroup)(CFDictionaryRef);
+static CFStringRef (*ioChannelGetChannelName)(CFDictionaryRef);
+static CFStringRef (*ioChannelGetUnitLabel)(CFDictionaryRef);
+static int64_t (*ioSimpleGetIntegerValue)(CFDictionaryRef, int32_t);
+
+static void cfStr(CFStringRef s, char *out, int n) {
+	out[0] = 0;
+	if (s) CFStringGetCString(s, out, n, kCFStringEncodingUTF8);
+}
+
+// a cluster's channel: a name ending in CPU, with or without a number
+static int clusterName(const char *name) {
+	size_t n = strlen(name);
+	while (n > 0 && name[n - 1] >= '0' && name[n - 1] <= '9') n--;
+	return n >= 3 && strncmp(name + n - 3, "CPU", 3) == 0;
+}
+
+// microjoules a unit label's count is worth; 0 for a unit not energy's
+static double ujPer(const char *unit) {
+	if (!strcmp(unit, "mJ")) return 1e3;
+	if (!strcmp(unit, "uJ") || !strcmp(unit, "\u00b5J")) return 1;
+	if (!strcmp(unit, "nJ")) return 1e-3;
+	if (!strcmp(unit, "J")) return 1e6;
+	return 0;
+}
+
+// cpuEnergy is the processor's energy so far in microjoules: 0 with a
+// figure in *uj, or -1 where the system gives none.
+static int cpuEnergy(unsigned long long *uj) {
+	static int tried = 0;
+	static IOReportSubscriptionRef sub = NULL;
+	static CFMutableDictionaryRef subbed = NULL;
+	if (!tried) {
+		tried = 1;
+		void *h = dlopen("/usr/lib/libIOReport.dylib", RTLD_LAZY | RTLD_LOCAL);
+		if (!h) return -1;
+		ioCopyChannelsInGroup = dlsym(h, "IOReportCopyChannelsInGroup");
+		ioMergeChannels = dlsym(h, "IOReportMergeChannels");
+		ioCreateSubscription = dlsym(h, "IOReportCreateSubscription");
+		ioCreateSamples = dlsym(h, "IOReportCreateSamples");
+		ioChannelGetGroup = dlsym(h, "IOReportChannelGetGroup");
+		ioChannelGetChannelName = dlsym(h, "IOReportChannelGetChannelName");
+		ioChannelGetUnitLabel = dlsym(h, "IOReportChannelGetUnitLabel");
+		ioSimpleGetIntegerValue = dlsym(h, "IOReportSimpleGetIntegerValue");
+		if (!ioCopyChannelsInGroup || !ioMergeChannels || !ioCreateSubscription || !ioCreateSamples || !ioChannelGetGroup ||
+			!ioChannelGetChannelName || !ioChannelGetUnitLabel || !ioSimpleGetIntegerValue) return -1;
+		CFDictionaryRef pmp = ioCopyChannelsInGroup(CFSTR("PMP"), CFSTR("Energy Counters"), 0, 0, 0);
+		CFDictionaryRef model = ioCopyChannelsInGroup(CFSTR("Energy Model"), NULL, 0, 0, 0);
+		if (!pmp && !model) return -1;
+		CFMutableDictionaryRef want = NULL;
+		if (pmp) {
+			want = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, pmp);
+			if (model) ioMergeChannels(want, model, NULL);
+		} else {
+			want = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, model);
+		}
+		if (pmp) CFRelease(pmp);
+		if (model) CFRelease(model);
+		sub = ioCreateSubscription(NULL, want, &subbed, 0, NULL); // kept, with want, for the life of the daemon
+	}
+	if (!sub || !subbed) return -1;
+	CFDictionaryRef s = ioCreateSamples(sub, subbed, NULL);
+	if (!s) return -1;
+	CFArrayRef items = CFDictionaryGetValue(s, CFSTR("IOReportChannels"));
+	double pmp = 0, model = 0;
+	int nPMP = 0, nModel = 0;
+	for (CFIndex i = 0; items && i < CFArrayGetCount(items); i++) {
+		CFDictionaryRef ch = CFArrayGetValueAtIndex(items, i);
+		char group[64], name[128], unit[16];
+		cfStr(ioChannelGetGroup(ch), group, sizeof group);
+		cfStr(ioChannelGetChannelName(ch), name, sizeof name);
+		cfStr(ioChannelGetUnitLabel(ch), unit, sizeof unit);
+		double per = ujPer(unit);
+		if (per == 0) continue;
+		size_t n = strlen(name);
+		if (!strcmp(group, "PMP") && clusterName(name)) {
+			pmp += (double)ioSimpleGetIntegerValue(ch, 0) * per;
+			nPMP++;
+		} else if (!strcmp(group, "Energy Model") && n >= 10 && !strcmp(name + n - 10, "CPU Energy")) {
+			model += (double)ioSimpleGetIntegerValue(ch, 0) * per;
+			nModel++;
+		}
+	}
+	CFRelease(s);
+	if (nPMP) *uj = (unsigned long long)pmp;
+	else if (nModel) *uj = (unsigned long long)model;
+	else return -1;
+	return 0;
+}
 */
 import "C"
 
@@ -321,8 +424,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Supported: macOS is read through Mach, sysctl and IOKit. What it keeps
-// behind root — power, clocks, the Wi-Fi signal — it gives no figure for.
+// Supported: macOS is read through Mach, sysctl, IOKit and IOReport. What
+// it keeps behind root — clocks, the Wi-Fi signal — it gives no figure for.
 const Supported = true
 
 const maxCPUs = 256
@@ -385,6 +488,11 @@ func readHost() counters {
 	if cpuT > -999 {
 		c.cpuTemp = num(float64(cpuT))
 	}
+	// the processor's power, from its energy
+	var uj C.ulonglong
+	if C.cpuEnergy(&uj) == 0 {
+		c.energy = map[string][2]uint64{"cpu": {uint64(uj), 0}}
+	}
 	// the GPU, which shares the machine's memory
 	var util C.longlong
 	var model [128]C.char
@@ -414,7 +522,8 @@ func readHost() counters {
 		boot = int64(tv.Sec)
 	}
 	c.info = Info{Host: host, Cores: runtime.NumCPU(), MemoryTotal: c.memTotal, GPU: c.gpu.name, Net: names(c.net), Disks: names(c.disk),
-		Boot: boot, CPUs: darwinTopo.cpus, CPUKinds: darwinTopo.kinds, Cards: c.gpu.detailInfo, Ifaces: ifaces, LoadAvg: c.load != nil}
+		Boot: boot, CPUs: darwinTopo.cpus, CPUKinds: darwinTopo.kinds, Cards: c.gpu.detailInfo, Ifaces: ifaces, LoadAvg: c.load != nil,
+		CPUPower: c.energy != nil}
 	return c
 }
 

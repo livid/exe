@@ -40,6 +40,11 @@ func TestReadHostWindows(t *testing.T) {
 	if len(b.info.Disks) == 0 {
 		t.Errorf("no disks")
 	}
+	// a PC with the Energy Meter counters gives its packages' power from
+	// the second reading on
+	if b.info.CPUPower && (s.CPUPower == nil || *s.CPUPower <= 0) {
+		t.Errorf("power named but not given: %v", s.CPUPower)
+	}
 	info, _ := json.Marshal(b.info)
 	sample, _ := json.Marshal(s)
 	t.Logf("%d cores; info %s", len(cores), info)

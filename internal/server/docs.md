@@ -5393,7 +5393,9 @@ this node, or any node you joined to it (**Joining desks together**).
   The die turns warmer as the CPU heats. Rest the pointer on a tile to
   read its threads' load and its clock.
 - **Beside the chip**: the load of all the cores, the busiest thread, the
-  average clock of its top, the hottest sensor, and memory in use.
+  average clock of its top, the hottest sensor, the power the processor
+  draws (of its long-term limit, where the system names one), and memory
+  in use. **Power** shows where the machine gives it: see below.
   **Load average** is the system's own, over the last 1, 5 and 15
   minutes; its meter is the last minute's against the number of threads.
   **Uptime** is how long the machine has run since it started. Rest the
@@ -5451,10 +5453,28 @@ so each byte counts once. It names each controller from the system's
 list of PCI devices (`pci.ids`), or from its driver where the chip is
 newer than the list; a USB adapter names itself.
 
+The processor's power on Linux comes from its RAPL counters, which
+Intel's and AMD's processors keep (the GB10 and other Arm chips keep
+none). The kernel lets only root read them, as a program that watches
+them closely can learn secrets from them (the PLATYPUS attack). So a
+Linux node shows **Power** only once you let your own group read them,
+with this rule, run once on that machine:
+
+```sh
+sudo tee /etc/udev/rules.d/60-exe-rapl.rules <<EOF
+SUBSYSTEM=="powercap", KERNEL=="intel-rapl:*", RUN+="/bin/chgrp $(id -gn) /sys%p/energy_uj", RUN+="/bin/chmod g+r /sys%p/energy_uj"
+EOF
+sudo udevadm trigger --subsystem-match=powercap --action=add
+```
+
+The row appears within seconds, with no restart, and the rule holds
+after the machine restarts. Remove the file to take it back.
+
 On a Mac it reads them from macOS: each core, the performance cores ahead
 of the efficiency ones, memory as Activity Monitor counts it, the Apple
-chip's GPU and the temperatures of its CPU clusters and GPU. macOS keeps
-the clocks, the power and the Wi-Fi signal behind an administrator's
+chip's GPU, the temperatures of its CPU clusters and GPU, and the
+processor's power from the energy counters of the chip's power manager.
+macOS keeps the clocks and the Wi-Fi signal behind an administrator's
 password, so a Mac shows no figure for those.
 
 On Windows it reads them the way Task Manager does, with no
@@ -5462,7 +5482,9 @@ administrator: each core and its clock, memory, the network adapters
 that are hardware (not Hyper-V's, VMware's, the network bridge or
 Tailscale) under their names in Windows, such as **Ethernet** and
 **Wi-Fi**, the Wi-Fi signal, the physical disks (not a Storage Space,
-whose bytes are its disks'), and the NVIDIA cards through `nvidia-smi`.
+whose bytes are its disks'), the processor's power from the **Energy
+Meter** counters, where Windows keeps them, and the NVIDIA cards through
+`nvidia-smi`.
 Windows gives no top clock with the boost, so the clock shows alone,
 and no CPU temperature without a driver of its own. It keeps no load
 average, so a Windows node has no **Load average** row.

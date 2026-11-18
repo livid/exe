@@ -44,7 +44,7 @@ Ethernet Address: 00:e0:4c:68:00:01
 // CPU, the memory, and the GPU of an Apple chip.
 func TestReadHostDarwin(t *testing.T) {
 	a := readHost()
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(time.Second) // the power manager's energy counters move about each second
 	b := readHost()
 	s, ok := between(&a, &b, time.Second)
 	if !ok || s.CPU == nil || s.Mem == nil || len(s.Cores) != len(b.info.CPUs) || len(b.info.CPUKinds) == 0 {
@@ -52,6 +52,11 @@ func TestReadHostDarwin(t *testing.T) {
 	}
 	if s.CPUTemp == nil || *s.CPUTemp < 10 || *s.CPUTemp > 120 {
 		t.Errorf("CPU temperature: %v", s.CPUTemp)
+	}
+	if !b.info.CPUPower || s.CPUPower == nil || *s.CPUPower <= 0 || *s.CPUPower > 500 {
+		t.Errorf("CPU power: named %v, %v", b.info.CPUPower, s.CPUPower)
+	} else {
+		t.Logf("CPU power %.2f W", *s.CPUPower)
 	}
 	t.Logf("cpu %.0f%% %.1f°C mem %.0f%% cores %v kinds %v gpu %q util %v temp %v nets %v disks %v",
 		*s.CPU, *s.CPUTemp, *s.Mem, s.Cores, b.info.CPUKinds, b.info.GPU, *s.Cards[0].Util, *s.Cards[0].Temp, b.info.Ifaces, b.info.Disks)

@@ -56,6 +56,8 @@ func readHost() counters {
 		c.cpuOK = true
 	}
 	c.freq = readClocks(winTopo.groups, len(winTopo.cpus))
+	var hasPower bool
+	c.cpuPower, hasPower = readPackagePower()
 	var m memoryStatusEx
 	m.length = uint32(unsafe.Sizeof(m))
 	if r, _, _ := procGlobalMemoryStatusEx.Call(uintptr(unsafe.Pointer(&m))); r != 0 {
@@ -69,7 +71,7 @@ func readHost() counters {
 	// When Windows started, from its tick count; it keeps no load average.
 	boot := c.at.Add(-windows.DurationSinceBoot()).Unix()
 	c.info = Info{Host: host, Cores: runtime.NumCPU(), MemoryTotal: c.memTotal, GPU: c.gpu.name, GPUs: c.gpu.names, Net: names(c.net), Disks: names(c.disk),
-		Boot: boot, CPUs: winTopo.cpus, CPUKinds: winTopo.kinds, Cards: c.gpu.detailInfo, Ifaces: ifaces}
+		Boot: boot, CPUs: winTopo.cpus, CPUKinds: winTopo.kinds, Cards: c.gpu.detailInfo, Ifaces: ifaces, CPUPower: hasPower}
 	return c
 }
 
@@ -296,18 +298,82 @@ func readClocks(groups []int, n int) []int {
 	return out
 }
 
+// The processor's power comes from the Energy Meter counters, which
+// Windows keeps where the processor's RAPL counters reach it (Intel's and
+// AMD's): "RAPL_Package0_PKG" for each package, its power in milliwatts,
+// averaged between two readings. Its own query, so a PC without them
+// keeps its clocks. Windows names no limit for it.
+var energyMeter struct {
+	sync.Mutex
+	tried bool
+	query uintptr
+	power uintptr
+	seen  bool // the counter has named a package
+}
+
+// readPackagePower is the packages' power in watts, and whether this PC
+// gives it at all: from the first reading on, which only starts the count.
+func readPackagePower() (*float64, bool) {
+	e := &energyMeter
+	e.Lock()
+	defer e.Unlock()
+	if !e.tried {
+		e.tried = true
+		if r, _, _ := procPdhOpenQueryW.Call(0, 0, uintptr(unsafe.Pointer(&e.query))); r != 0 {
+			e.query = 0
+			return nil, false
+		}
+		p, _ := windows.UTF16PtrFromString(`\Energy Meter(*)\Power`)
+		if r, _, _ := procPdhAddEnglishCounterW.Call(e.query, uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&e.power))); r != 0 {
+			e.query = 0
+			return nil, false
+		}
+	}
+	if e.query == 0 {
+		return nil, false
+	}
+	if r, _, _ := procPdhCollectQueryData.Call(e.query); r != 0 {
+		return nil, e.seen
+	}
+	vals, all := pdhItems(e.power)
+	var mw float64
+	var n, named int
+	for _, name := range all {
+		if strings.HasSuffix(name, "_PKG") {
+			named++
+			if v, ok := vals[name]; ok {
+				mw += v
+				n++
+			}
+		}
+	}
+	e.seen = e.seen || named > 0
+	if n == 0 || n != named {
+		return nil, e.seen
+	}
+	return num(mw / 1000), true
+}
+
 // pdhArray is a counter's value for each of its instances, by name.
 func pdhArray(counter uintptr) map[string]float64 {
+	vals, _ := pdhItems(counter)
+	return vals
+}
+
+// pdhItems is pdhArray, with the name of every instance, valid or not: a
+// counter that averages between two readings names them at the first and
+// gives values only from the second.
+func pdhItems(counter uintptr) (map[string]float64, []string) {
 	const fmtDouble, noCap100, moreData = 0x200, 0x8000, 0x800007D2
 	var size, count uint32
 	r, _, _ := procPdhGetFormattedCounterArrayW.Call(counter, fmtDouble|noCap100, uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&count)), 0)
 	if r != moreData || size == 0 {
-		return nil
+		return nil, nil
 	}
 	buf := make([]byte, size)
 	r, _, _ = procPdhGetFormattedCounterArrayW.Call(counter, fmtDouble|noCap100, uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&count)), uintptr(unsafe.Pointer(&buf[0])))
 	if r != 0 {
-		return nil
+		return nil, nil
 	}
 	// PDH_FMT_COUNTERVALUE_ITEM_W: the name's pointer, then the status and
 	// the value
@@ -319,13 +385,16 @@ func pdhArray(counter uintptr) map[string]float64 {
 	}
 	items := unsafe.Slice((*item)(unsafe.Pointer(&buf[0])), count)
 	out := make(map[string]float64, count)
+	all := make([]string, 0, count)
 	for _, it := range items {
+		name := windows.UTF16PtrToString(it.name)
+		all = append(all, name)
 		if it.status <= 1 { // valid, or new
-			out[windows.UTF16PtrToString(it.name)] = it.value
+			out[name] = it.value
 		}
 	}
 	runtime.KeepAlive(buf)
-	return out
+	return out, all
 }
 
 // ---- the network -----------------------------------------------------------

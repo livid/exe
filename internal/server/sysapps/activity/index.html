@@ -244,6 +244,8 @@ const gb = b => { const g = b / GiB; return g < 10 ? g.toFixed(1) : String(Math.
 const ofGB = (u, t) => u == null ? "—" : t ? `${gb(u)} of ${gb(t)} GB` : `${gb(u)} GB`;
 const deg = v => v == null ? "—" : Math.round(v) + "°C";
 const ghz = m => (m / 1000).toFixed(1);
+// watts, a tenth under 10: an Apple chip's idle cores draw 0.1 W
+const watts = v => v < 9.95 ? v.toFixed(1) : String(Math.round(v));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // a load average as uptime writes it, in two decimals while it has room: 0.42, 12.4, 104
 const avg = v => v < 9.995 ? v.toFixed(2) : v < 99.95 ? v.toFixed(1) : String(Math.round(v));
@@ -291,6 +293,7 @@ const st = {
   seq: 0, ctl: null, timer: 0, paused: false, rtt: 0,
   state: "loading",  // loading | ok | down | old | unsupported | gone
   powerTop: [],      // the most each card drew, for a card that names no limit
+  cpuPowerTop: 0,    // the most the processor drew, where it names no limit
 };
 const V = { cpu: null, cards: [], net: null }; // what build() made
 
@@ -558,7 +561,7 @@ function pick(id) {
   store.set("exe_activity_node", id);
   st.seq++;
   if (st.ctl) st.ctl.abort();
-  st.samples = []; st.lastT = 0; st.powerTop = []; st.info = null; st.key = ""; st.more = false; st.now = null;
+  st.samples = []; st.lastT = 0; st.powerTop = []; st.cpuPowerTop = 0; st.info = null; st.key = ""; st.more = false; st.now = null;
   st.histOK = true; paintScale();
   restore();
   setState("loading");
@@ -579,7 +582,8 @@ function restore() {
   else { V.cpu = null; V.cards = []; V.net = null; $("#view").textContent = ""; }
 }
 const layoutKey = info => JSON.stringify([info.cpus, info.cpu_kinds, info.cards, info.cores,
-  (info.ifaces || []).map(i => [i.name, i.wireless, i.model || ""]), !!info.loadavg, !!info.boot]);
+  (info.ifaces || []).map(i => [i.name, i.wireless, i.model || ""]), !!info.loadavg, !!info.boot,
+  !!info.cpu_power, info.cpu_power_limit || 0]);
 
 // ---- polling ------------------------------------------------------------------
 async function poll() {
@@ -803,6 +807,10 @@ function build() {
     `The load average of the last 1, 5 and 15 minutes. The meter is the last minute's, of the ${n} ${cores === n ? "cores" : "threads"}`);
   cpu.f.clock = Object.assign(fig(cpu.figs, "Clock", "The cores' average clock, of their top"), { steady: STEADY });
   cpu.f.temp = fig(cpu.figs, "Temperature", "The hottest of the CPU's sensors");
+  // a node that reads its processor's energy: RAPL on Linux and Windows,
+  // the power manager's counters on a Mac
+  if (info.cpu_power) cpu.f.power = fig(cpu.figs, "Power",
+    info.cpu_power_limit ? "What the processor draws, of the most it may draw for long" : "What the processor draws");
   cpu.f.mem = fig(cpu.figs, "Memory", "Memory in use, of all there is");
   cpu.up = null;
   if (info.boot) {
@@ -961,6 +969,12 @@ function render() {
     else setFig(V.cpu.f.clock, null, "—");
   } else setFig(V.cpu.f.clock, null, "—");
   setFig(V.cpu.f.temp, s && s.cpu_temp != null ? (s.cpu_temp - 20) / 80 : null, s ? deg(s.cpu_temp) : "—");
+  if (V.cpu.f.power) {
+    const w = s ? s.cpu_power : null, lim = info.cpu_power_limit;
+    if (w != null) st.cpuPowerTop = Math.max(st.cpuPowerTop, w);
+    const top = lim || Math.max(20, st.cpuPowerTop * 1.25);
+    setFig(V.cpu.f.power, w != null ? w / top : null, w == null ? "—" : lim ? `${watts(w)} of ${Math.round(lim)} W` : `${watts(w)} W`);
+  }
   setFig(V.cpu.f.mem, s && info.memory_total ? s.mem_used / info.memory_total : null, s ? ofGB(s.mem_used, info.memory_total) : "—");
   if (V.cpu.f.avg) {
     const l = s && s.load && s.load.length === 3 ? s.load : null;

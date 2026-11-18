@@ -15,16 +15,17 @@ import (
 // Sample is one moment's activity. Rates are bytes a second since the
 // sample before; a figure the host cannot give is nil.
 type Sample struct {
-	T         int64    `json:"t"`              // unix milliseconds
-	CPU       *float64 `json:"cpu"`            // percent of all cores busy
-	CPUTemp   *float64 `json:"cpu_temp"`       // °C, the hottest CPU sensor
-	Mem       *float64 `json:"mem"`            // percent of memory in use (total − available)
-	MemUsed   uint64   `json:"mem_used"`       // bytes
-	GPU       *float64 `json:"gpu"`            // percent utilisation, all GPUs averaged
-	GPUTemp   *float64 `json:"gpu_temp"`       // °C, the hottest GPU
-	GPUPower  *float64 `json:"gpu_power"`      // watts, all GPUs
-	GPUs      []GPU    `json:"gpus,omitempty"` // each card, on a host with more than one
-	NetIn     *float64 `json:"net_in"`         // over physical interfaces
+	T         int64    `json:"t"`                   // unix milliseconds
+	CPU       *float64 `json:"cpu"`                 // percent of all cores busy
+	CPUTemp   *float64 `json:"cpu_temp"`            // °C, the hottest CPU sensor
+	CPUPower  *float64 `json:"cpu_power,omitempty"` // watts, the processor's packages (Info.CPUPower)
+	Mem       *float64 `json:"mem"`                 // percent of memory in use (total − available)
+	MemUsed   uint64   `json:"mem_used"`            // bytes
+	GPU       *float64 `json:"gpu"`                 // percent utilisation, all GPUs averaged
+	GPUTemp   *float64 `json:"gpu_temp"`            // °C, the hottest GPU
+	GPUPower  *float64 `json:"gpu_power"`           // watts, all GPUs
+	GPUs      []GPU    `json:"gpus,omitempty"`      // each card, on a host with more than one
+	NetIn     *float64 `json:"net_in"`              // over physical interfaces
 	NetOut    *float64 `json:"net_out"`
 	DiskRead  *float64 `json:"disk_read"` // over physical disks
 	DiskWrite *float64 `json:"disk_write"`
@@ -122,6 +123,10 @@ type Info struct {
 	Cards    []CardInfo `json:"cards,omitempty"`
 	Ifaces   []Iface    `json:"ifaces,omitempty"`  // the network interfaces of Net, as Nets gives them
 	LoadAvg  bool       `json:"loadavg,omitempty"` // the samples carry a load average (Windows keeps none)
+	// The samples carry the processor's power, and the most its packages
+	// may draw for long (watts; 0 where the system names no limit).
+	CPUPower      bool    `json:"cpu_power,omitempty"`
+	CPUPowerLimit float64 `json:"cpu_power_limit,omitempty"`
 }
 
 // counters is one raw read of the host: running totals, from which two
@@ -131,10 +136,12 @@ type counters struct {
 	cpuBusy, cpuTotal  uint64
 	cpuOK              bool
 	cpuTemp            *float64
-	perCPU             map[int][2]uint64 // busy, total jiffies of each logical CPU
-	freq               []int             // MHz of each, in topology order
-	load               []float64         // the load average over 1, 5 and 15 minutes; nil without one
-	links              map[string]link   // each interface's link, by name
+	energy             map[string][2]uint64 // each processor package's energy in µJ, and where its counter wraps (0: it does not)
+	cpuPower           *float64             // watts, where the system gives the power itself (Windows)
+	perCPU             map[int][2]uint64    // busy, total jiffies of each logical CPU
+	freq               []int                // MHz of each, in topology order
+	load               []float64            // the load average over 1, 5 and 15 minutes; nil without one
+	links              map[string]link      // each interface's link, by name
 	memTotal, memAvail uint64
 	net, disk          map[string][2]uint64 // in/out, read/written bytes per device
 	gpu                gpuReading
@@ -252,6 +259,7 @@ func (m *Monitor) ReadNewest(after int64, detail bool, limit int) (info Info, ou
 	info = m.info
 	if !detail {
 		info.CPUs, info.CPUKinds, info.Cards, info.Ifaces, info.LoadAvg = nil, nil, nil, nil, false
+		info.CPUPower, info.CPUPowerLimit = false, 0
 	}
 	return info, out, more
 }
@@ -305,6 +313,10 @@ func between(a, b *counters, interval time.Duration) (Sample, bool) {
 		s.Mem = num(float64(s.MemUsed) / float64(b.memTotal) * 100)
 	}
 	s.CPUTemp = b.cpuTemp
+	s.CPUPower = b.cpuPower
+	if s.CPUPower == nil {
+		s.CPUPower = energyRate(a.energy, b.energy, dt)
+	}
 	s.GPU, s.GPUTemp, s.GPUPower, s.GPUs = b.gpu.util, b.gpu.temp, b.gpu.power, b.gpu.cards
 	s.NetIn, s.NetOut = rates(a.net, b.net, dt)
 	s.DiskRead, s.DiskWrite = rates(a.disk, b.disk, dt)
@@ -334,6 +346,31 @@ func between(a, b *counters, interval time.Duration) (Sample, bool) {
 		s.Nets = append(s.Nets, n)
 	}
 	return s, true
+}
+
+// energyRate is the packages' power over dt seconds, from their energy
+// counters (µJ): a counter that wrapped went round once. No figure when a
+// package is missing from either reading, or one went back without
+// wrapping.
+func energyRate(a, b map[string][2]uint64, dt float64) *float64 {
+	if len(b) == 0 || len(a) != len(b) {
+		return nil
+	}
+	var uj float64
+	for zone, cur := range b {
+		prev, ok := a[zone]
+		switch {
+		case !ok:
+			return nil
+		case cur[0] >= prev[0]:
+			uj += float64(cur[0] - prev[0])
+		case cur[1] > 0 && prev[0] <= cur[1]:
+			uj += float64(cur[1]-prev[0]) + float64(cur[0])
+		default:
+			return nil
+		}
+	}
+	return num(uj / 1e6 / dt)
 }
 
 // rates sums each device's growth over dt seconds; a device whose counter
