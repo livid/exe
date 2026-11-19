@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Hub</title>
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes app) */
 :root {
@@ -22,23 +23,10 @@ html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
   user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active, button.ghost.open { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-button.ghost.danger { color: #7a1010; }
-button.ghost.armed { background: var(--red); color: #fff;
-  box-shadow: inset 1px 1px 0 #e88, inset -1px -1px 0 #911; }
-button.ghost.sm { padding: 1px 8px; font-size: 10px; border-radius: 3px; height: auto; }
-/* a dialog's default button — Return presses it — wears the ring: outset
-   3px from the button (HIG Fig. 2-3), drawn as the desktop draws it */
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
+/* the push button is /platinum/controls.css, linked above: .open is its
+   pressed look while a button's layer is up, .default the ring of a
+   dialog's default button, the one Return presses (outset 3px from the
+   button, HIG Fig. 2-3, as the desktop draws it) */
 /* Find… / Refresh / Profile… carry a 13px pixel glyph: a phone
    (body.mobile) shows only the glyph so the composer row keeps room for
    its status text, the desktop only the label — but for Find…, which
@@ -83,13 +71,14 @@ body.mobile #sugg { gap: 4px; padding: 2px 8px; }
 #sugg[hidden] { display: none; }
 @media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) { .gl { shape-rendering: geometricPrecision; } }
 
-input[type=text], textarea { font: inherit; color: var(--black); background: #fff;
+/* a one-line field is /platinum/controls.css, linked above; a box of
+   lines wears the field's frame */
+textarea { font: inherit; color: var(--black); background: #fff;
   border: 1px solid var(--black); padding: 3px 5px; border-radius: 0;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
-  user-select: text; -webkit-user-select: text; cursor: text; }
-input[type=text]:focus, textarea:focus { outline: none; }
-textarea { resize: none; }
+  user-select: text; -webkit-user-select: text; cursor: text; resize: none; }
+textarea:focus { outline: none; }
 
 #wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
 
@@ -372,7 +361,7 @@ body.mobile .rxs .rx .em { font-size: 16px; line-height: 16px; }
 #rxp { position: fixed; z-index: 32; box-sizing: border-box; width: 244px; max-width: calc(100vw - 8px); padding: 0; background: var(--g300);
   border: 1px solid var(--black); box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
 #rxp .rxp-q { padding: 8px 8px 6px; }
-#rxp input { display: block; box-sizing: border-box; width: 100%; height: 20px; margin: 0; padding: 2px 5px; font-size: 12px; line-height: 14px; }
+#rxp input { display: block; width: 100%; margin: 0; }
 #rxp .rxp-h { padding: 0 8px; font-size: 11px; font-weight: bold; line-height: 16px; }
 #rxp .rxp-b { overflow-y: auto; overscroll-behavior: contain; }
 #rxp .rxp-g { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 2px 6px 6px; }

@@ -1,6 +1,5 @@
 /* The emulated Mac's window, for the Mac OS 9 app and the Mac OS X app
    (macosx/index.html links this file and runs this folder's app.js). */
-/* Shared Platinum blocks copied from Tides and Blue Pencil. */
 :root {
   --black: #262626;
   --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
@@ -12,59 +11,10 @@ html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
   user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
 
-input[type=text] { background: #fff; color: var(--black);
-  border: 1px solid var(--black); border-radius: 0; padding: 2px 5px; font: inherit; font-size: 12px;
-  height: 20px; line-height: 14px;
-  box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
-    1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
-input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
-
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-/* the selected range stays depressed, like a Platinum segmented control */
-button.ghost.on { background: #888; color: #fff;
-  box-shadow: inset 1px 1px 0 #666, inset -1px -1px 0 #aaa,
-    inset 2px 2px 0 #777, inset -2px -2px 0 #999; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-/* A dialog's Return default uses the shared Platinum ring (Hub's). */
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
-/* pop-up menu button, from the HIG's Figure 2-7 (Mac OS 8 HIG, "Pop-Up
-   Menu Buttons"): a rounded black outline; on the body a white top and
-   left highlight and a #aaa bottom shadow; on the right the raised arrow
-   well — #aaa separator, a 1px gap, its own white bevel, #aaa then #777
-   shadows, two 7px triangles. Every line is a CSS border on a nested
-   element rather than background art: borders paint as exactly one device
-   pixel at any display scale (Windows 150% included), where a sprite's
-   rows come out 1 or 2 pixels tall by turns and the arrows grow tails.
-   Only the triangles are art — crisp on the integer-scale grid, and
-   anti-aliased at fractional scales so the apex stays a clean point. The
-   list that opens is the browser's own. */
-.popup { position: relative; display: block; height: 19px; overflow: hidden;
-  border: 1px solid #000; border-radius: 3px; background: var(--g300); }
-.popup::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - 21px);
-  border-top: 1px solid #fff; border-left: 1px solid #fff; border-bottom: 1px solid #aaa; }
-.popup .well { position: absolute; right: 0; top: 1px; bottom: 0; width: 21px;
-  border-left: 1px solid #aaa; pointer-events: none; }
-.popup .well i { position: absolute; left: 1px; top: 0; right: 0; bottom: 0;
-  border-right: 1px solid #777; border-bottom: 1px solid #777; }
-.popup .well b { position: absolute; inset: 0;
-  border-top: 1px solid #fff; border-left: 1px solid #fff;
-  border-right: 1px solid #aaa; border-bottom: 1px solid #aaa;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="7" height="10" shape-rendering="crispEdges"><path fill="black" d="M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0zM0 6h7v1H0zM1 7h5v1H1zM2 8h3v1H2zM3 9h1v1H3z"/></svg>') 4px 1px no-repeat; }
-@media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) {
-  .popup .well b { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="7" height="10" shape-rendering="geometricPrecision"><path fill="black" d="M3.5 0L7 4H0zM0 6h7l-3.5 4z"/></svg>'); }
-}
-.popup select { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none;
-  background: transparent; border: 0; border-radius: 0; padding: 0 27px 0 6px; margin: 0;
-  color: #000; font: 12px/17px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.popup select:focus { outline: none; }
+/* The push button and the text field (/platinum/controls.css) and the
+   pop-up menu button (/platinum/popup.css) are the shared blocks the
+   daemon serves: each page that wears this sheet links them before it,
+   and nothing of them is copied here. */
 
 /* 15px Platinum status bar. */
 /* overflow: clip — the 11px text's line box is taller than the 14px face and
@@ -139,7 +89,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .dd-ico svg { shape-rendering: geometricPrecision; }
 }
 #setup-list { max-width: calc(100vw - 12px); overflow-x: hidden; overflow-y: auto; }
-.popup:focus-within, button:focus-visible, a:focus-visible { outline: 2px solid #9999fe; outline-offset: 1px; }
+.popup:focus-within, a:focus-visible { outline: 2px solid #9999fe; outline-offset: 1px; }
 .popup select:disabled { color: #777; }
 #bar-help { margin-left: auto; color: #555; font-size: 11px; }
 main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; border-top: 1px solid var(--black); background: #fff; }

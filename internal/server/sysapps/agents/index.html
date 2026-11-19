@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Setup</title>
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as Welcome and Extras) */
 :root {
@@ -20,19 +21,8 @@ html, body { height: 100%; }
 body { margin: 0; font: 12px/16px var(--font); color: var(--black); background: var(--g200);
   user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  white-space: nowrap; flex: none;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-/* the one button Return presses wears the ring */
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
+/* the push button is /platinum/controls.css, linked above; here only the
+   one button Return presses wears a ring */
 button:focus:not(.default) { outline: none; }
 
 /* The wizard (docs/platinum.md, "A wizard"; the Hub app's Join a Hub is

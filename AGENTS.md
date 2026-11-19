@@ -114,15 +114,18 @@ truth). The UI guide is `docs/platinum.md` — read it before touching UI.
 
 ## UI rules (details and numbers in docs/platinum.md)
 
-- Copy the shared Platinum blocks verbatim — `button.ghost`, the sunken
-  field, the 15px status bar, the grow box (a fixed-size window needs no
-  grow box: `"grow": false`). The `.popup` menu button is not copied: it is
-  the one block in exe-stats (`popup.css`), linked as
-  `/platinum/popup.css` by apps and sysapps and embedded by the hub as
-  `{{popup}}`, like the chrome. Nor is the scroll bar: an app links
+- Link the shared Platinum blocks, never copy them. The push button
+  (`button.ghost`) and the sunken text field are `/platinum/controls.css`;
+  an app says after it only what is its own (a width, a place), and
+  `TestControlsAreShared` fails a system app that says the block again.
+  The `.popup` menu button is the one block in exe-stats (`popup.css`),
+  linked as `/platinum/popup.css` by apps and sysapps and embedded by the
+  hub as `{{popup}}`, like the chrome. The scroll bar is
   `/platinum/scrollbar.css`, which draws both its states — with something
   to scroll and with nothing to scroll, the state an `overflow: scroll`
-  bar is in whenever its content fits; look at both. Buttons are
+  bar is in whenever its content fits; look at both. The 15px status bar
+  and the grow box are still copied verbatim (a fixed-size window needs no
+  grow box: `"grow": false`). Buttons are
   20px, OK/Cancel 58px, 12px apart and from edges; only the Return
   default wears the ring. 12px Charcoal type, `cursor: default`, no hover
   states, no pointing hand.

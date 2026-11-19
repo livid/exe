@@ -10,6 +10,7 @@
      Workspace folder, the one a Mac exe runs mounts too. -->
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as Dict and Notes) */
 :root {
@@ -25,34 +26,21 @@ body { margin: 0; font: 12px/16px var(--font); color: var(--black); background: 
   user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; }
 [hidden] { display: none !important; }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  white-space: nowrap; flex: none;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-/* the chosen system stays depressed, like a Platinum segmented control */
-button.ghost.on { background: #888; color: #fff;
-  box-shadow: inset 1px 1px 0 #666, inset -1px -1px 0 #aaa,
-    inset 2px 2px 0 #777, inset -2px -2px 0 #999; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-button:focus { outline: none; }
-button:focus-visible, .popup:focus-within { outline: 2px solid #9999fe; outline-offset: 1px; }
+/* the push button and the field are /platinum/controls.css, linked above;
+   the chosen system stays depressed (.on), like a Platinum segmented
+   control. The pop-up wears the button's keyboard ring */
+.popup:focus-within { outline: 2px solid #9999fe; outline-offset: 1px; }
 
-/* the sunken text field and the text area (the Mac window's) */
-input[type=text], textarea { background: #fff; color: var(--black);
-  border: 1px solid var(--black); border-radius: 0; padding: 2px 5px; font: inherit; font-size: 12px;
-  height: 20px; line-height: 14px; user-select: text; -webkit-user-select: text; cursor: text;
+/* a box of lines wears the field's frame and ring (the field itself is
+   /platinum/controls.css, linked above) and is as tall as its wrapped
+   lines (the script fits it), so it never scrolls inside the page */
+textarea { display: block; width: 100%; height: 64px; padding: 3px 5px; resize: none; overflow: hidden;
+  background: #fff; color: var(--black); border: 1px solid var(--black); border-radius: 0;
+  font: 11px/14px Monaco, Menlo, Consolas, monospace; overflow-wrap: anywhere;
+  user-select: text; -webkit-user-select: text; cursor: text;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
-/* a box of lines is as tall as its wrapped lines (the script fits it), so it never scrolls inside the page */
-textarea { display: block; width: 100%; height: 64px; padding: 3px 5px; resize: none; overflow: hidden;
-  font: 11px/14px Monaco, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-input[type=text]:focus, textarea:focus { outline: 2px solid #9999fe; outline-offset: 0; }
+textarea:focus { outline: 2px solid #9999fe; outline-offset: 0; }
 
 /* The page: a line of words, the four rows of Mount Workspace (a label,
    a field, Copy), then the steps for one system at a time. */

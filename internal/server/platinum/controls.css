@@ -1,0 +1,67 @@
+/* The push button and the text field, one block for every app window
+   (docs/platinum.md, "Controls"): what each app carried as a copy of its
+   own, and the copies had drifted — four disabled buttons, two sunken
+   frames, a field with no focus ring. The exe daemon serves it at
+   /platinum/controls.css; an app links it before its own <style>, never
+   copies it, and says only what is its own after it (a width, a place).
+   The host may set --g200, --g300, --g600 and --black; without them the
+   Platinum greys here stand.
+
+   Push button (button.ghost), sampled from a real OS 9 Extensions
+   Manager: 20px outside (1px border, 2px bevel, a 14px line of bold 12px
+   type), 13px at each side, the four-layer bevel K | ddd | fff at the top
+   and left, face | aaa | 777 | K at the bottom and right. It keeps its
+   label on one line and its own width in a row. Held down it is #666 with
+   white type, and .open keeps it so while its menu is up. .on is a
+   segment that stays down (#888). Disabled it is dead flat, as OS 9 draws
+   it: no bevel, an #888 border, #777 type, and that holds for a .danger
+   or an .on one too. .default is the ring of the one button Return
+   triggers, and no other button wears it; the ring of a disabled one is
+   #888 with its border. .danger is the dark red word of a button that
+   deletes, .armed the red face of its second click, .sm the 10px button
+   of a list row.
+
+   Text field (input[type=text]): white, 1px #262626, no radius, 20px,
+   2px by 5px inside, and the sunken frame as shadows outside the border,
+   #999 over the top and left and white under the bottom and right, each
+   as three shadows so the corner pixel of each pair is drawn too.
+   Disabled it is #eee with #888 type. A textarea is not in the block: one
+   is as often a page to write on (a note, a post) as a framed field, and
+   the app says which.
+
+   Where the keyboard is: a field wears the 2px #9999fe ring on its
+   border, a button the same ring 1px out when the keyboard put it there
+   (:focus-visible; a click leaves none), and the default button keeps
+   its black ring either way. */
+button { font: inherit; cursor: default; }
+button.ghost { box-sizing: border-box; flex: none; height: 20px; padding: 2px 13px;
+  background: var(--g300, #ddd); color: var(--black, #262626);
+  border: 1px solid var(--black, #262626); border-radius: 3px;
+  font-size: 12px; line-height: 14px; font-weight: bold; white-space: nowrap;
+  box-shadow: inset 1px 1px 0 var(--g300, #ddd), inset -1px -1px 0 #777,
+    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
+button.ghost:active, button.ghost.open { background: #666; color: #fff;
+  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
+    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
+button.ghost.on { background: #888; color: #fff;
+  box-shadow: inset 1px 1px 0 #666, inset -1px -1px 0 #aaa,
+    inset 2px 2px 0 #777, inset -2px -2px 0 #999; }
+button.ghost.sm { height: auto; padding: 1px 8px; font-size: 10px; }
+button.ghost.danger { color: #7a1010; }
+button.ghost.armed { background: #cc3333; color: #fff;
+  box-shadow: inset 1px 1px 0 #e88, inset -1px -1px 0 #911; }
+button.ghost.default { outline: 2px solid var(--black, #262626); outline-offset: 1px; border-radius: 4px; }
+button.ghost:disabled { background: var(--g300, #ddd); color: #777; border-color: #888; box-shadow: none; }
+button.ghost.default:disabled { outline-color: #888; }
+button:focus { outline: none; }
+button:focus-visible { outline: 2px solid #9999fe; outline-offset: 1px; }
+
+input[type=text] { box-sizing: border-box; height: 20px; padding: 2px 5px;
+  background: #fff; color: var(--black, #262626);
+  border: 1px solid var(--black, #262626); border-radius: 0;
+  font: inherit; font-size: 12px; line-height: 14px;
+  box-shadow: -1px -1px 0 var(--g600, #999), -1px 0 0 var(--g600, #999), 0 -1px 0 var(--g600, #999),
+    1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
+  user-select: text; -webkit-user-select: text; cursor: text; }
+input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
+input[type=text]:disabled { background: var(--g200, #eee); color: #888; }

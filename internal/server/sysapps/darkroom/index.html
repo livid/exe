@@ -15,6 +15,7 @@
      where one runs. -->
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 :root {
   --black: #262626;
@@ -30,37 +31,13 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
   display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  white-space: nowrap; flex: none;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-/* the chosen half of a segment stays pressed */
-button.ghost.on { background: #888; color: #fff;
-  box-shadow: inset 1px 1px 0 #666, inset -1px -1px 0 #aaa,
-    inset 2px 2px 0 #777, inset -2px -2px 0 #999; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
-button.ghost.danger { color: #7a1010; }
-button:focus { outline: none; }
-button:focus-visible, .popup:focus-within { outline: 2px solid #9999fe; outline-offset: 1px; }
+/* the push button and the field are /platinum/controls.css, linked above;
+   the chosen half of a segment stays pressed (.on). The pop-up wears the
+   button's keyboard ring */
+.popup:focus-within { outline: 2px solid #9999fe; outline-offset: 1px; }
 /* a glyph on a push button is 12px of pixel art in the button's own ink */
 button.ghost svg { display: block; fill: currentColor; }
 button.ghost svg.short { display: none; }
-button.ghost.danger:disabled { color: #777; }
-
-input[type=text] { background: #fff; color: var(--black);
-  border: 1px solid var(--black); border-radius: 0; padding: 2px 5px; font: inherit; font-size: 12px;
-  height: 20px; line-height: 14px; user-select: text; -webkit-user-select: text; cursor: text;
-  box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
-    1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
-input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
-input[type=text]:disabled { color: #888; background: var(--g200); }
 
 /* the toolbar: one row of push buttons 12px from the window's edges, a
    black line its one seam with what is under it */

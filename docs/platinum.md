@@ -293,17 +293,36 @@ reader's system.
 
 ## Controls, with the HIG's numbers
 
+- The push button and the text field are one shared block,
+  `internal/server/platinum/controls.css`, served at
+  `/platinum/controls.css`. An app links it before its own `<style>`,
+  `<link rel="stylesheet" href="/platinum/controls.css">`, never copies
+  it, and says after it only what is its own: a width, a place in a row.
+  Every app carried a copy until 2026-11-19, and the copies had drifted:
+  four disabled buttons (Solana's kept a pale bevel, Ping's only greyed
+  its word, four apps had none), two sunken frames, a Hub app field 25px
+  high with no focus ring. `TestControlsAreShared` fails a system app
+  that says the block again. A textarea is not in the block: one is as
+  often a page to write on (a note, a post) as a framed field, and the
+  app says which.
 - Push button (`button.ghost`): 20px high, `#ddd` face, 1px `#262626`
-  border, 3px radius, bold 12px, padding `2px 13px`. Bevel: `inset 1px 1px
+  border, 3px radius, bold 12px, padding `2px 13px`, its label on one line
+  and its own width in a row. Bevel: `inset 1px 1px
   0 #ddd, inset -1px -1px 0 #777, inset 2px 2px 0 #fff, inset -2px -2px 0
   #aaa`. Pressed: `#666` face, white text, bevel `#444 / #888 / #555 /
-  #777`. Disabled: `#777` text, `#888` border, no bevel. Notes adds `.danger`
-  (`#7a1010` text) and `.armed` (red, the two-click delete); Todo, Weather
-  and World Clock the `.sm` × of a list row; Tides adds `.on` (a depressed
+  #777`, and `.open` keeps that look while the button's menu is up.
+  Disabled: `#777` text, `#888` border, no bevel, whatever else the button
+  is. The block has `.danger` (`#7a1010` text) and `.armed` (red, the
+  two-click delete), the `.sm` × of a list row, and `.on` (a depressed
   segment, `#888`).
-- Default button: only the one Return triggers wears the ring, `outline: 2px
-  solid #262626; outline-offset: 1px; border-radius: 4px` (the HIG's 2px
-  black ring 3px out around a bevelled gap).
+- Default button: only the one Return triggers wears the ring, `.default`:
+  `outline: 2px solid #262626; outline-offset: 1px; border-radius: 4px`
+  (the HIG's 2px black ring 3px out around a bevelled gap), `#888` while
+  the button is disabled.
+- Where the keyboard is: a button the Tab key reached wears a 2px
+  `#9999fe` ring 1px out (`:focus-visible`; a click leaves none, and the
+  default button keeps its black ring). The block says it, so no app
+  shows the browser's own ring.
 - Layout (dialog guidelines): buttons 20px high; OK and Cancel 58px wide, one
   width per set; 12px between buttons and 12px from any window edge; the set
   at the lower right, default rightmost, Cancel to its left; 4 to 6px between
@@ -312,9 +331,12 @@ reader's system.
 - Static dialog text: the [HIG control layout guidelines](https://dev.os9.ca/techpubs/mac/HIGOS8Guide/thig-52.html)
   specify 16px fields for 12-point Chicago. Use a 16px line height for compact
   dialog copy; keep the standard button dimensions and margins.
-- Text field: white, 1px `#262626`, no radius, 20px, padding `2px 5px`, the
-  sunken frame as shadows `-1px -1px 0 #999` (top and left) and `1px 1px 0
-  #fff` (bottom and right); focus is `outline: 2px solid #9999fe` at offset 0.
+- Text field (`input[type=text]`, in the same block): white, 1px
+  `#262626`, no radius, 20px, padding `2px 5px`, the sunken frame as
+  shadows outside the border, `#999` over the top and left and `#fff`
+  under the bottom and right, three shadows each (`-1px -1px`, `-1px 0`,
+  `0 -1px`) so the corner pixel of each pair is drawn; focus is `outline:
+  2px solid #9999fe` at offset 0; disabled it is `#eee` with `#888` type.
 - Pop-up menu button: one shared block, `popup.css` in
   github.com/livid/exe-stats (from HIG fig. 2-7: 19px rounded black
   outline, white top and left, `#aaa` bottom, a 21px arrow well on the
@@ -330,7 +352,9 @@ reader's system.
   href="/platinum/popup.css">` (Weather's units menu, Blue Pencil's
   options), and the hub's pages take it as `{{popup}}`, the way both take
   the chrome; the host gives the span its width. Never copy the block,
-  never a bare select.
+  never a bare select: the Mac apps' sheet carried a copy whose white
+  highlight ran one pixel over the arrow well's line, the `::before`
+  having no `box-sizing` of its own (2026-11-19).
 - A pop-up whose items carry icons (Analytics' host menu, each host
   beside its favicon; Activity Monitor's node menu, each node in its icon,
   greyed as a Mac greyed what could not be used while the node does not

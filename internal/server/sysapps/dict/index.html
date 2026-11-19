@@ -30,6 +30,7 @@
 </script>
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as Blue Pencil and Notes) */
 :root {
@@ -66,28 +67,12 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
   --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
 @media (orientation: portrait) { :root.solo.standalone { --top-blur: 20px; } }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
-/* the one button Return presses wears the ring */
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
+/* the push button is /platinum/controls.css, linked above; here only the
+   one button Return presses wears a ring */
 button:focus:not(.default) { outline: none; }
 
 /* the sunken text field (Weather's) */
-input[type=text] { background: #fff; color: var(--black);
-  border: 1px solid var(--black); border-radius: 0; padding: 2px 5px; font: inherit; font-size: 12px;
-  height: 20px; line-height: 14px; min-width: 0;
-  box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
-    1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
-  user-select: text; -webkit-user-select: text; cursor: text; }
-input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
+input[type=text] { min-width: 0; }
 /* The pop-up menu button is the shared block the daemon serves
    (/platinum/popup.css, exe-stats popup.css): linked above, never copied. */
 

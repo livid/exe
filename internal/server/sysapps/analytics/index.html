@@ -5,6 +5,7 @@
 <title>Analytics</title>
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Weather and Tides apps) */
 :root {
@@ -26,19 +27,8 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
 
 #bar { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 10px 10px 8px; align-items: center; }
 
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-/* the selected range stays depressed, like a Platinum segmented control */
-button.ghost.on { background: #888; color: #fff;
-  box-shadow: inset 1px 1px 0 #666, inset -1px -1px 0 #aaa,
-    inset 2px 2px 0 #777, inset -2px -2px 0 #999; }
+/* the push button is /platinum/controls.css, linked above; the selected
+   range stays depressed (.on), like a Platinum segmented control */
 .seg { display: flex; gap: 0; flex: none; }
 .seg button { border-radius: 0; border-right-width: 0; }
 .seg button:first-child { border-radius: 3px 0 0 3px; }

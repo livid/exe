@@ -5,6 +5,7 @@
 <title>Blue Pencil</title>
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/controls.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes and Hub apps) */
 :root {
@@ -22,17 +23,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
   user-select: none; -webkit-user-select: none; cursor: default; overflow: hidden; display: flex; flex-direction: column; }
-
-button { font: inherit; cursor: default; }
-button.ghost { background: var(--g300); color: var(--black);
-  border: 1px solid var(--black); border-radius: 3px;
-  padding: 2px 13px; font-size: 12px; line-height: 14px; font-weight: bold; height: 20px;
-  box-shadow: inset 1px 1px 0 var(--g300), inset -1px -1px 0 #777,
-    inset 2px 2px 0 #fff, inset -2px -2px 0 #aaa; }
-button.ghost:active { background: #666; color: #fff;
-  box-shadow: inset 1px 1px 0 #444, inset -1px -1px 0 #888,
-    inset 2px 2px 0 #555, inset -2px -2px 0 #777; }
-button.ghost:disabled { color: #777; border-color: #888; background: var(--g300); box-shadow: none; }
 
 textarea { font: inherit; color: var(--black); }
 textarea { background: #fff; border: 1px solid var(--black); padding: 5px 7px; border-radius: 0;
@@ -154,8 +144,6 @@ textarea:focus { outline: none; }
 #dlg .caution .msg { font-weight: bold; line-height: 1.35; }
 #dlg .caution .detail { font-size: 11px; line-height: 1.45; margin-top: 7px; }
 #dlg button:focus:not(.default) { outline: none; }
-button.ghost.danger { color: #7a1010; }
-button.ghost.default { outline: 2px solid var(--black); outline-offset: 1px; border-radius: 4px; }
 
 /* a contextual menu, the desktop's Finder one (index.html .dropdown and
    #ctx-menu) in the app: #ddd face, 1px black outline, white and #bbb
