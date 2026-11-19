@@ -425,7 +425,7 @@ function renderCost() {
     text = `${dollars(usd)} a month`;
     tip = [`About ${kwh(kw * MONTH_HOURS)} kWh a month, at Southern California Edison's ${SCE_PLAN} rates, before taxes`,
       ...parts.map(p => p.w == null ? `${p.name}: not measured` : `${p.name}: ${watts(p.w)} W on average, over the last ${sinceWords(p.span)}`),
-      `Not counted: ${st.info.cpu_power ? "" : "the CPU, whose power this machine does not give, "}memory, disks, fans and the power supply's loss`,
+      `Not counted: ${st.info.cpu_power ? "" : "the CPU (no figure here), "}memory, disks, fans and the power supply's loss`,
     ].join("\n");
   }
   cpu.cost.textContent = text;
