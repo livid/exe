@@ -1284,12 +1284,29 @@ var scrollbarCSS string
 //go:embed platinum/controls.css
 var controlsCSS string
 
+// menuCSS and menuJS are the Platinum menu for app windows, the sheet
+// and the script that works every menu the same way, served at
+// /platinum/menu.css and /platinum/menu.js.
+//
+//go:embed platinum/menu.css
+var menuCSS string
+
+//go:embed platinum/menu.js
+var menuJS string
+
+// checkboxCSS is the Platinum checkbox's block for app windows, served at
+// /platinum/checkbox.css.
+//
+//go:embed platinum/checkbox.css
+var checkboxCSS string
+
 // handlePlatinum serves a shared Platinum block (docs/platinum.md): the
 // pop-up menu button, which the Weather app and Blue Pencil link, and the
 // chrome, out of github.com/livid/exe-stats, and the combo button, which
-// Notes links, and the scroll bar and the controls (the push button and
-// the text field), which every app links, out of this package, so one
-// fix to a block reaches every page that wears it.
+// Notes links, and the scroll bar, the controls (the push button and the
+// text field), the menu and the checkbox, which the apps link, out of
+// this package, so one fix to a block reaches every page that wears it.
+// The menu's script goes out as it is; a sheet goes out with its night.
 func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	var css string
 	switch r.PathValue("file") {
@@ -1301,8 +1318,17 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		css = scrollbarCSS
 	case "controls.css":
 		css = controlsCSS
+	case "menu.css":
+		css = menuCSS
+	case "checkbox.css":
+		css = checkboxCSS
 	case "chrome.css":
 		css = stats.ChromeCSS()
+	case "menu.js":
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write([]byte(menuJS))
+		return
 	default:
 		http.NotFound(w, r)
 		return

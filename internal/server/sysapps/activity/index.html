@@ -6,6 +6,7 @@
 <title>Activity Monitor</title>
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
+<link rel="stylesheet" href="/platinum/menu.css">
 <style>
 /* Platinum values match the exe desktop (the Solana and Analytics apps'
    block). The pop-up menu button is the shared block, linked above. */
@@ -29,9 +30,10 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
   border-bottom: 1px solid var(--black); }
 /* The node pop-up is the Analytics app's host menu: the shared block
    (/platinum/popup.css, linked above, never copied) at the 20 rows of a
-   push button, a button in the select's place, and a Platinum menu whose
-   rows carry each node's icon — the desktop's .dropdown.icons: the check
-   mark's column, then the 16px icon's, then the name. */
+   push button, a button in the select's place, and the shared Platinum
+   menu (/platinum/menu.css and menu.js, linked, never copied) whose rows
+   carry each node's icon, its .dropdown.icons: the check mark's column,
+   then the 16px icon's, then the name. */
 #node-wrap { width: 240px; min-width: 0; flex: 0 1 240px; height: 20px; }
 #node-wrap .well b { background-position: 4px 3px; }
 #node-wrap button, #scale-wrap button { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none;
@@ -44,27 +46,15 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
 #scale-label { margin-left: auto; padding-left: 6px; white-space: nowrap; }
 #scale-wrap { width: 104px; flex: none; height: 20px; }
 #scale-wrap .well b { background-position: 4px 3px; }
-#scale-menu .dd-item { position: relative; } /* the check mark's place is its row */
-/* an item that cannot be had, greyed as Mac OS greyed one */
-.dd-item.dis { color: var(--g500); }
 .hico { flex: none; width: 16px; height: 16px; }
-.hico svg, .dd-ico svg { display: block; width: 16px; height: 16px; }
+.hico svg { display: block; width: 16px; height: 16px; }
 /* the icons are 32-grid art at half size; between 1x and 2x a half pixel
    smears, so there they are drawn as geometry */
 @media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) {
-  .hico svg, .dd-ico svg { shape-rendering: geometricPrecision; }
+  .hico svg { shape-rendering: geometricPrecision; }
 }
-.dropdown { position: fixed; z-index: 30; min-width: 170px; background: var(--g300);
-  border: 1px solid var(--black); padding: 2px 1px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
-.dd-item { padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
-.dd-item.on { background: var(--hl); color: #fff; }
-.dropdown.icons .dd-item { position: relative; padding-left: 40px; }
-.dd-ico { position: absolute; left: 17px; top: 50%; margin-top: -8px; width: 16px; height: 16px; }
-.dd-chk { position: absolute; left: 5px; top: 50%; margin-top: -4px; width: 10px; height: 8px; }
-.dd-chk svg { display: block; width: 10px; height: 8px; fill: currentColor; }
-/* never wider than the window, never past its foot */
-#node-menu { max-width: calc(100vw - 12px); overflow-x: hidden; overflow-y: auto; }
+/* never wider than the window: a long name clips */
+#node-menu { max-width: calc(100vw - 12px); }
 #node-menu .dd-item { overflow: hidden; text-overflow: ellipsis; }
 
 /* a scroll bar only where the figures are taller than the window: grown
@@ -149,6 +139,7 @@ body.mobile #status { padding-right: 8px; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 
+<script src="/platinum/menu.js"></script>
 <script>
 "use strict";
 // Activity Monitor: this node's CPU and graphics cards, or another
@@ -462,7 +453,6 @@ function nodeName(id = st.node) {
 // (Configuration → General → Icon on that node, drawn from the desk's set),
 // grey while the node does not answer, and the check mark beside the one
 // shown. The row under the pointer or the arrow keys is .on, never :hover.
-const CHECK_MARK = `<svg width="10" height="8" viewBox="0 0 10 8" shape-rendering="crispEdges"><path d="M9 0h1v2H9zM8 1h1v2H8zM7 2h1v2H7zM6 3h1v2H6zM5 4h1v2H5zM4 5h1v2H4zM3 6h1v2H3zM0 3h1v2H0zM1 4h1v2H1zM2 5h1v2H2z"/></svg>`;
 const nodeBtn = $("#node"), nodeMenu = $("#node-menu");
 let iconSet = null; // id → {palette, rows}, from /ui/node-icons.json
 async function loadIconSet() {
@@ -531,7 +521,7 @@ function fillNodeMenu() {
       row.className = "dd-item";
       row.setAttribute("role", "option");
       row.dataset.node = n.id;
-      row.innerHTML = '<span class="dd-chk">' + CHECK_MARK + '</span><span class="dd-ico"></span>';
+      row.innerHTML = platinumMenu.check + '<span class="dd-ico"></span>';
       row.append(n.name);
       return row;
     }));
@@ -543,57 +533,16 @@ function fillNodeMenu() {
   }
   paintNodes();
 }
-function nodeOn(row) {
-  for (const r of nodeMenu.children) r.classList.toggle("on", r === row);
-  if (row) row.scrollIntoView({ block: "nearest" });
-}
 // the menu hangs 2px under the button at its left edge, at least as wide,
-// kept inside the window
-function openNodeMenu() {
-  closeScaleMenu();
-  fillNodeMenu();
-  nodeMenu.hidden = false;
-  const r = $("#node-wrap").getBoundingClientRect();
-  nodeMenu.style.minWidth = r.width + "px";
-  nodeMenu.style.top = (r.bottom + 2) + "px";
-  nodeMenu.style.maxHeight = Math.max(72, innerHeight - r.bottom - 10) + "px";
-  nodeMenu.style.left = Math.max(4, Math.min(r.left, innerWidth - nodeMenu.offsetWidth - 6)) + "px";
-  nodeOn([...nodeMenu.children].find(row => row.dataset.node === st.node));
-  nodeBtn.setAttribute("aria-expanded", "true");
-  refreshNodes(); // who answers now
-}
-function closeNodeMenu() {
-  if (nodeMenu.hidden) return;
-  nodeMenu.hidden = true;
-  nodeBtn.setAttribute("aria-expanded", "false");
-}
-nodeBtn.addEventListener("click", () => { if (nodeMenu.hidden) openNodeMenu(); else closeNodeMenu(); });
-nodeMenu.addEventListener("pointermove", e => {
-  const row = e.target.closest(".dd-item");
-  if (row && !row.classList.contains("on")) nodeOn(row);
-});
-nodeMenu.addEventListener("click", e => {
-  const row = e.target.closest(".dd-item");
-  if (row) { closeNodeMenu(); pick(row.dataset.node); }
-});
-// a press anywhere else, Escape, or the window losing the keyboard puts
-// the menu away; the arrows walk it and Return picks
-document.addEventListener("pointerdown", e => {
-  if (!e.target.closest("#node-menu, #node-wrap")) closeNodeMenu();
-}, true);
-addEventListener("blur", closeNodeMenu);
-document.addEventListener("keydown", e => {
-  if (nodeMenu.hidden) {
-    if (document.activeElement === nodeBtn && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); openNodeMenu(); }
-    return;
-  }
-  const rows = [...nodeMenu.children], at = rows.findIndex(r => r.classList.contains("on"));
-  if (e.key === "Escape") closeNodeMenu();
-  else if (e.key === "ArrowDown") nodeOn(rows[Math.min(rows.length - 1, at + 1)]);
-  else if (e.key === "ArrowUp") nodeOn(rows[Math.max(0, at - 1)]);
-  else if (e.key === "Enter" && at >= 0) { closeNodeMenu(); pick(rows[at].dataset.node); }
-  else return;
-  e.preventDefault();
+// kept inside the window; the row under the pointer or the arrow keys is
+// lit, Return or a press picks, Escape, a press elsewhere or the window
+// losing the keyboard puts it away: all of it the shared menu's
+// (/platinum/menu.js), and one menu is up at a time
+const nodePop = platinumMenu(nodeMenu, {
+  button: nodeBtn, anchor: $("#node-wrap"), fill: fillNodeMenu,
+  current: () => [...nodeMenu.children].find(row => row.dataset.node === st.node),
+  pick: row => pick(row.dataset.node),
+  opened: () => refreshNodes(), // who answers now
 });
 
 // The histories' scale: how long a pixel stands for. Two seconds is the
@@ -613,28 +562,16 @@ function fillScaleMenu() {
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", cur ? "true" : "false");
     row.dataset.res = res;
-    row.innerHTML = '<span class="dd-chk"' + (cur ? "" : " hidden") + ">" + CHECK_MARK + "</span>";
+    if (cur) row.innerHTML = platinumMenu.check;
     row.append(words);
     return row;
   }));
 }
-function scaleOn(row) { for (const r of scaleMenu.children) r.classList.toggle("on", r === row); }
-function openScaleMenu() {
-  closeNodeMenu();
-  fillScaleMenu();
-  scaleMenu.hidden = false;
-  const r = $("#scale-wrap").getBoundingClientRect();
-  scaleMenu.style.minWidth = r.width + "px";
-  scaleMenu.style.top = (r.bottom + 2) + "px";
-  scaleMenu.style.left = Math.max(4, Math.min(r.left, innerWidth - scaleMenu.offsetWidth - 6)) + "px";
-  scaleOn([...scaleMenu.children].find(row => row.getAttribute("aria-selected") === "true"));
-  scaleBtn.setAttribute("aria-expanded", "true");
-}
-function closeScaleMenu() {
-  if (scaleMenu.hidden) return;
-  scaleMenu.hidden = true;
-  scaleBtn.setAttribute("aria-expanded", "false");
-}
+const scalePop = platinumMenu(scaleMenu, {
+  button: scaleBtn, anchor: $("#scale-wrap"), fill: fillScaleMenu,
+  current: () => [...scaleMenu.children].find(row => row.getAttribute("aria-selected") === "true"),
+  pick: row => pickScale(+row.dataset.res),
+});
 function pickScale(res) {
   if ((res > 2 && !st.histOK) || res === st.res) return;
   st.res = res;
@@ -646,32 +583,6 @@ function pickScale(res) {
   render();
   poll();
 }
-scaleBtn.addEventListener("click", () => { if (scaleMenu.hidden) openScaleMenu(); else closeScaleMenu(); });
-scaleMenu.addEventListener("pointermove", e => {
-  const row = e.target.closest(".dd-item");
-  if (row && !row.classList.contains("dis") && !row.classList.contains("on")) scaleOn(row);
-});
-scaleMenu.addEventListener("click", e => {
-  const row = e.target.closest(".dd-item");
-  if (row && !row.classList.contains("dis")) { closeScaleMenu(); pickScale(+row.dataset.res); }
-});
-document.addEventListener("pointerdown", e => {
-  if (!e.target.closest("#scale-menu, #scale-wrap")) closeScaleMenu();
-}, true);
-addEventListener("blur", closeScaleMenu);
-document.addEventListener("keydown", e => {
-  if (scaleMenu.hidden) {
-    if (document.activeElement === scaleBtn && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); openScaleMenu(); }
-    return;
-  }
-  const rows = [...scaleMenu.children].filter(r => !r.classList.contains("dis")), at = rows.findIndex(r => r.classList.contains("on"));
-  if (e.key === "Escape") closeScaleMenu();
-  else if (e.key === "ArrowDown") scaleOn(rows[Math.min(rows.length - 1, at + 1)]);
-  else if (e.key === "ArrowUp") scaleOn(rows[Math.max(0, at - 1)]);
-  else if (e.key === "Enter" && at >= 0) { closeScaleMenu(); pickScale(+rows[at].dataset.res); }
-  else return;
-  e.preventDefault();
-});
 paintScale();
 
 // the nodes: this one, then each joined one with the icon it last named

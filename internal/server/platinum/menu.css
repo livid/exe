@@ -1,0 +1,43 @@
+/* The Platinum menu, one block for every app window: the list that hangs
+   under a pop-up menu button whose items carry icons, the contextual
+   menu at the pointer, and the list of words under a field. It is the
+   Finder's contextual menu, sampled from a real OS 9 capture: a #ddd
+   face, a 1px #262626 line round it, white inside the top and left and
+   #bbb inside the bottom and right, a hard shadow 2px down and to the
+   right. Each app carried a copy, and its own script to open and close
+   it; the copies' disabled items were three greys, and one menu had no
+   arrow keys. The exe daemon serves this sheet at /platinum/menu.css and
+   the script that works every menu at /platinum/menu.js (its head says
+   how): an app links both, never copies either, and says after the sheet
+   only what is its own. The host may set --g300, --g500, --g600, --black
+   and --hl; without them the Platinum colours here stand.
+
+   .dropdown is the menu, fixed in the window, hidden until it is asked
+   for; where the script gives it less room than its rows need (a list
+   under a button near the window's foot) it scrolls inside. .dd-item is a row of 24px (18px of line, 3px over and under), the
+   words 18px in. One row at a time is .on, the #333399 highlight with
+   white words: the row under the pointer or the one the arrow keys
+   reached, set by the script, so there is no :hover here and never two
+   rows lit. .dis is an item that cannot be had, #888, and it never
+   lights. .dd-sep is the separator, a 1px #999 line over a 1px white one.
+   .dd-chk is the 10 by 8 check mark 5px in beside the chosen item, in
+   the row's own ink. In a .dropdown.icons menu each row has a 16px
+   .dd-ico at 17px and its words at 40px. The pictures are pixels at
+   whole scales and geometry between 1x and 2x. */
+.dropdown { position: fixed; z-index: 30; box-sizing: border-box; min-width: 170px;
+  overflow-x: hidden; overflow-y: auto;
+  background: var(--g300, #ddd); border: 1px solid var(--black, #262626); padding: 2px 1px;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500, #bbb), 2px 2px 0 rgba(38,38,38,.85); }
+.dd-item { position: relative; padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
+.dd-item.on { background: var(--hl, #333399); color: #fff; }
+.dd-item.dis { color: #888; }
+.dd-sep { box-sizing: border-box; height: 2px; margin: 3px 2px;
+  border-top: 1px solid var(--g600, #999); border-bottom: 1px solid #fff; }
+.dd-chk { position: absolute; left: 5px; top: 50%; margin-top: -4px; width: 10px; height: 8px; }
+.dd-chk svg { display: block; width: 10px; height: 8px; fill: currentColor; }
+.dropdown.icons .dd-item { padding-left: 40px; }
+.dd-ico { position: absolute; left: 17px; top: 50%; margin-top: -8px; width: 16px; height: 16px; }
+.dd-ico svg, .dd-ico img { display: block; width: 16px; height: 16px; }
+@media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) {
+  .dd-chk svg, .dd-ico svg { shape-rendering: geometricPrecision; }
+}

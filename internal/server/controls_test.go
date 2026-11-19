@@ -63,3 +63,74 @@ func TestControlsAreShared(t *testing.T) {
 		}
 	}
 }
+
+// TestMenuAndCheckboxAreShared: the Platinum menu is one sheet and one
+// script, /platinum/menu.css and /platinum/menu.js, and the checkbox one
+// sheet, /platinum/checkbox.css. Seven apps carried the menu's block and
+// six of them a script of their own to work it: three greys for an item
+// that cannot be had, one menu with no arrow keys, rows lit by :hover in
+// some and by the script in others. Four carried the checkbox, two with no
+// keyboard ring and two with no disabled state (2026-11-19). A system app
+// that shows a menu or a checkbox links the block, and none says it again.
+func TestMenuAndCheckboxAreShared(t *testing.T) {
+	for _, want := range []string{".dropdown {", ".dd-item {", ".dd-item.on {", ".dd-item.dis {", ".dd-sep {", ".dd-chk {", ".dropdown.icons .dd-item {"} {
+		if !strings.Contains(menuCSS, want) {
+			t.Errorf("/platinum/menu.css has no %s", want)
+		}
+	}
+	if regexp.MustCompile(`(?m)^[^\n]*:hover[^{}\n]*\{`).MatchString(menuCSS) {
+		t.Error("/platinum/menu.css lights a row by :hover: the script lights one row, .on")
+	}
+	for _, want := range []string{"window.platinumMenu = platinumMenu", `"ArrowDown"`, `"Escape"`, `"pointerup"`, `addEventListener("blur"`} {
+		if !strings.Contains(menuJS, want) {
+			t.Errorf("/platinum/menu.js has no %s", want)
+		}
+	}
+	for _, want := range []string{"input[type=checkbox] {", ":checked", ":focus-visible", ":disabled", "label.check {"} {
+		if !strings.Contains(checkboxCSS, want) {
+			t.Errorf("/platinum/checkbox.css has no %s", want)
+		}
+	}
+	menuCopy := regexp.MustCompile(`(?m)^\.(dropdown|dd-item(\.on|\.dis|:hover)?|dd-sep|dd-chk|dd-ico)\s*(,[^{]*)?\{`)
+	boxCopy := regexp.MustCompile(`(?m)^(#\w+ )?(input\[type=checkbox\](:checked|:disabled)?|label\.check)\s*\{[^}]*(appearance|url\(|display: flex|box-shadow)`)
+	entries, err := fs.ReadDir(sysAppsFS, "sysapps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		dir := "sysapps/" + e.Name()
+		files, _ := fs.ReadDir(sysAppsFS, dir)
+		var all string
+		for _, f := range files {
+			name := f.Name()
+			if !strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".css") && !strings.HasSuffix(name, ".js") {
+				continue
+			}
+			b, err := fs.ReadFile(sysAppsFS, dir+"/"+name)
+			if err != nil {
+				continue
+			}
+			src := string(b)
+			all += src
+			if strings.HasSuffix(name, ".js") {
+				continue
+			}
+			if m := menuCopy.FindString(src); m != "" {
+				t.Errorf("%s/%s carries a copy of the menu's block (%s): link /platinum/menu.css", e.Name(), name, strings.TrimSpace(m))
+			}
+			if m := boxCopy.FindString(src); m != "" {
+				t.Errorf("%s/%s draws the checkbox itself: link /platinum/checkbox.css", e.Name(), name)
+			}
+		}
+		has := func(s string) bool { return strings.Contains(all, s) }
+		if (has(`class="dropdown`) || has(`"dropdown"`)) && !has(`href="/platinum/menu.css"`) {
+			t.Errorf("%s shows a menu and does not link /platinum/menu.css", e.Name())
+		}
+		if has("platinumMenu(") && !has(`src="/platinum/menu.js"`) {
+			t.Errorf("%s works a menu and does not link /platinum/menu.js", e.Name())
+		}
+		if (has(`type="checkbox"`) || has(`type: "checkbox"`)) && !has(`href="/platinum/checkbox.css"`) {
+			t.Errorf("%s has a checkbox and does not link /platinum/checkbox.css", e.Name())
+		}
+	}
+}

@@ -361,8 +361,8 @@ reader's system.
   answer): a native select cannot draw a picture in an
   option, so the shared block keeps its frame and well around a `button`
   in the select's place (the select's box said again for the button: the
-  16px icon, then the name, ellipsised), and the list is a Platinum menu
-  of the app's own, the contextual menu block with the desktop's
+  16px icon, then the name, ellipsised), and the list is the shared
+  Platinum menu ("Menus in an app", below) with its
   `.dropdown.icons` columns: the 10px check mark 5px in beside the chosen
   item, the 16px icon at 17px, the text at 40px. It hangs 2px under the
   button at its left edge, at least as wide, clamped inside the window,
@@ -373,6 +373,52 @@ reader's system.
   picture arrives. Pictures scale smoothly (a 180px touch icon at 16);
   glyphs of our own are pixels at whole scales and `geometricPrecision`
   between 1x and 2x.
+- Menus in an app: one shared sheet and one shared script,
+  `internal/server/platinum/menu.css` and `menu.js`, served at
+  `/platinum/menu.css` and `/platinum/menu.js`. An app links both (the
+  sheet before its `<style>`, the script before its own), never copies
+  either, and keeps only what is its own: what the rows are and what a
+  pick does. Seven apps carried the block until 2026-11-19 and six a
+  script of their own to work it: an item that cannot be had was `#bbb`
+  in one, `#777` in another and `#888` in the rest, Blue Pencil's and
+  Notes' menus had no arrow keys, and some lit a row by `:hover` where
+  others lit it by script. `TestMenuAndCheckboxAreShared` fails a system
+  app that says the block again. The menu is the Finder's contextual
+  one: `.dropdown`, `#ddd`, a 1px line, white and `#bbb` inside, a hard
+  2px shadow; `.dd-item` rows of 24px; `.dd-sep` the groove; `.dd-chk`
+  the 10 by 8 check mark 5px in; `.dropdown.icons` for rows with a 16px
+  `.dd-ico`. What the script does for every menu: one menu is up at a
+  time; one row is lit at a time, `.on`, the pointer's or the arrow
+  keys', and never a `.dis` one (`#888`); the pointer leaving the menu
+  leaves no row lit; a press and release on a row picks it, and so does
+  a release on a row after a press held from elsewhere on the menu or
+  from the button that showed it (`drag`), as a Mac's menus pick;
+  ArrowDown and ArrowUp walk the rows and stop at the ends, Home and End
+  go to them, Return picks; Escape puts the menu away and nothing under
+  it hears that Escape; a press anywhere else and the window losing the
+  keyboard put it away; the caret stays where it was. `platinumMenu(el,
+  opts)` gives `under(box)` for a list hung 2px under a pop-up button
+  (at least as wide, kept inside the window, scrolling inside past the
+  window's foot) and `at(x, y)` for a contextual menu; with `button` it
+  wires the button too. A menu over words being written says `keys:
+  false` (the Hub app's, under a marked word): the arrows and Return stay
+  the composer's. The script's head is the reference. Dictionary's list
+  of words under its field wears the sheet and is worked by the field's
+  own keys, as a combo box is. The desktop's own menus (the menu bar's,
+  the Finder's contextual menu with its submenus) are the desk's and are
+  not this script.
+- Checkbox: one shared block, `internal/server/platinum/checkbox.css`,
+  served at `/platinum/checkbox.css` and linked, never copied (Extras,
+  Welcome, Blue Pencil's options and Darkroom's Compress each carried
+  one; two had no keyboard ring and two no disabled state). Markup
+  `<label class="check"><input type="checkbox"> Words</label>`: a white
+  12px box, a 1px `#262626` line, `#999` inside the top and left and
+  white outside the bottom and right, 5px to its words; checked, the
+  10px pixel check mark; the 2px `#9999fe` ring where the keyboard is
+  (`:focus-visible`); disabled, flat `#eee` with an `#888` line, and
+  `.off` on the label greys the words `#888`. A radio button has no
+  Platinum drawing yet: the Hub app's Draw dialog and the desktop show
+  the browser's, tinted `#333`.
 - Combo button (Notes' Corkboard): a push button whose right end is an
   arrow part. A click on the body does the button's own function; a press
   on the arrow part shows a menu of more functions. Mac OS 9 has no such
@@ -434,7 +480,7 @@ reader's system.
   box round each marked stretch: a border, so it is crisp at 150 percent
   and sits in the line's leading without moving anything. A click is
   matched to a mark by the marks' client rects. What a mark offers floats:
-  the app contextual menu (Blue Pencil's `.dropdown` block) hung 2px under
+  the shared Platinum menu (`/platinum/menu.css`, `keys: false`) hung 2px under
   the word, opening with a `.dd-head` line that never inverts, and never
   taking the focus from the field. A composer's "@" list (Hub's `#at`,
   `.at-item` rows: the 14px picture, the name, the id in 10px mono) is the

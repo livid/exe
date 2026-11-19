@@ -6,6 +6,8 @@
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
+<link rel="stylesheet" href="/platinum/checkbox.css">
+<link rel="stylesheet" href="/platinum/menu.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes and Hub apps) */
 :root {
@@ -116,13 +118,8 @@ textarea:focus { outline: none; }
 #dlg .row label { text-align: right; }
 #dlg .row .hint { grid-column: 2; margin-top: 3px; }
 #dlg label { font-size: 12px; }
-#dlg label.check { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 4px; }
-/* a Platinum check box: sunken white square, a black check when on */
-#dlg input[type=checkbox] { appearance: none; margin: 0; width: 12px; height: 12px; flex: none;
-  background: #fff; border: 1px solid var(--black);
-  box-shadow: inset 1px 1px 0 #999, 1px 1px 0 #fff; }
-#dlg input[type=checkbox]:checked { background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" shape-rendering="crispEdges"><path fill="black" d="M1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM8 3h1v1H8zM8 2h1v1H8zM2 4h1v1H2zM3 5h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM7 3h1v1H7z"/></svg>') center no-repeat; }
-#dlg input[type=checkbox]:focus { outline: none; }
+/* a check box is /platinum/checkbox.css, linked above */
+#dlg label.check { font-size: 12px; margin-top: 4px; }
 #dlg .hint { font-size: 10px; color: #666; }
 /* the custom prompt: a field too wide for the label column, so its label
    sits above it the way Comments does in a Get Info window, and its hint
@@ -145,20 +142,8 @@ textarea:focus { outline: none; }
 #dlg .caution .detail { font-size: 11px; line-height: 1.45; margin-top: 7px; }
 #dlg button:focus:not(.default) { outline: none; }
 
-/* a contextual menu, the desktop's Finder one (index.html .dropdown and
-   #ctx-menu) in the app: #ddd face, 1px black outline, white and #bbb
-   inset bevel, the hard 2px shadow; rows 3px 22px 3px 18px on 18px
-   lines, inverted under the pointer, grey when disabled; a groove for a
-   separator. Whole-pixel rows keep each separator on the same
-   device-pixel phase. */
-.dropdown { position: fixed; z-index: 30; min-width: 170px; background: var(--g300);
-  border: 1px solid var(--black); padding: 2px 1px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
-.dd-item { padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
-.dd-item:hover { background: var(--hl); color: #fff; }
-.dd-item.dis { color: #888; }
-.dd-item.dis:hover { background: none; color: #888; }
-.dd-sep { height: 2px; margin: 3px 2px; border-top: 1px solid var(--g600); border-bottom: 1px solid #fff; }
+/* a contextual menu is the shared Platinum menu (/platinum/menu.css and
+   menu.js, linked, never copied) */
 
 /* toast — the desktop's #status-bar pattern */
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -236,6 +221,7 @@ body.mobile .sess-grip { display: none; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 
+<script src="/platinum/menu.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -1123,25 +1109,16 @@ list.addEventListener("contextmenu", e => {
   e.preventDefault();
   showMenu(e.clientX, e.clientY, [{ label: "New Draft", act: newDraft }]);
 });
-// the contextual menu: the desktop's, in the app — items { label, act,
-// dis } and "-" separators, closed by a click anywhere, Escape, or a pick
-const ctx = $("#ctx");
+// the contextual menu: the shared Platinum menu (/platinum/menu.js), its
+// rows from items { label, act, dis } and "-" separators. The pointer or
+// the arrow keys light a row, a press or Return picks, and a press
+// anywhere else, Escape or the window losing the keyboard puts it away.
+const ctx = $("#ctx"), ctxMenu = platinumMenu(ctx);
 function showMenu(x, y, items) {
-  hideMenu();
-  ctx.replaceChildren(...items.map(it => {
-    if (it === "-") return el("div", { class: "dd-sep" });
-    const d = el("div", { class: "dd-item" + (it.dis ? " dis" : "") }, it.label);
-    if (!it.dis) d.onclick = () => { hideMenu(); it.act(); };
-    return d;
-  }));
-  ctx.hidden = false;
-  const r = ctx.getBoundingClientRect();
-  ctx.style.left = Math.max(0, Math.min(x, innerWidth - r.width - 4)) + "px";
-  ctx.style.top = Math.max(0, Math.min(y, innerHeight - r.height - 4)) + "px";
+  ctx.replaceChildren(...items.map(platinumMenu.row));
+  ctxMenu.at(x, y);
 }
-function hideMenu() { ctx.hidden = true; }
-document.addEventListener("mousedown", e => { if (!e.target.closest("#ctx")) hideMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") hideMenu(); });
+function hideMenu() { ctxMenu.close(); }
 // the seam between the column and the fields drags the column's width,
 // kept per viewer like the open draft; the fields keep 280px whatever
 // the window's width. A phone's strip has no seam.

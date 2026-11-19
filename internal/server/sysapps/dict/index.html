@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
+<link rel="stylesheet" href="/platinum/menu.css">
 <style>
 /* Platinum values match the exe desktop (same block as Blue Pencil and Notes) */
 :root {
@@ -108,14 +109,11 @@ input[type=text] { min-width: 0; }
 #qx .disc { fill: #999; }
 #qx:active .disc { fill: #555; }
 #go { grid-area: go; width: 72px; padding-left: 0; padding-right: 0; }
-/* The shared Platinum menu block (Analytics): candidates float beneath
-   the field, leaving the tabs and entry in place. */
-.dropdown { position: fixed; z-index: 30; min-width: 170px; background: var(--g300);
-  border: 1px solid var(--black); padding: 2px 1px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
-.dd-item { padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
-.dd-item.on { background: var(--hl); color: #fff; }
-#suggestions { min-width: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+/* The shared Platinum menu's sheet (/platinum/menu.css, linked, never
+   copied): candidates float beneath the field, leaving the tabs and
+   entry in place. The list is the field's own, worked by its keys, so
+   the page's script lights the rows and not /platinum/menu.js. */
+#suggestions { min-width: 0; overscroll-behavior: contain; }
 #suggestions .dd-item { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 459px) {
   #bar { grid-template-columns: 1fr 9px 1fr auto;

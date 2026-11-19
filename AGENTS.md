@@ -118,6 +118,9 @@ truth). The UI guide is `docs/platinum.md` — read it before touching UI.
   (`button.ghost`) and the sunken text field are `/platinum/controls.css`;
   an app says after it only what is its own (a width, a place), and
   `TestControlsAreShared` fails a system app that says the block again.
+  A menu is `/platinum/menu.css` with `/platinum/menu.js`, the one
+  script that lights, walks, picks and closes every app's menu; a
+  checkbox is `/platinum/checkbox.css`.
   The `.popup` menu button is the one block in exe-stats (`popup.css`),
   linked as `/platinum/popup.css` by apps and sysapps and embedded by the
   hub as `{{popup}}`, like the chrome. The scroll bar is

@@ -1,0 +1,25 @@
+/* The Platinum checkbox, one block for every app window (HIG dialog
+   layout: a 12px box with 5px to its label). Four apps carried a copy;
+   two of them had no keyboard ring, two no disabled state, and the two
+   that had one drew it differently. The exe daemon serves this sheet at
+   /platinum/checkbox.css: an app links it, never copies it. The host may
+   set --g200 and --black. Markup:
+     <label class="check"><input type="checkbox"> Words</label>
+
+   The box is white, 12px, a 1px #262626 line, a #999 shade inside the top
+   and left and a white line outside the bottom and right. Checked, it
+   holds the 10px pixel check mark. Where the keyboard is it wears the
+   2px #9999fe ring (:focus-visible; a click leaves none). Disabled it is
+   flat: #eee, an #888 line, no shade; .off on its label greys the words,
+   #888, as a menu greys an item. A radio button is not here: the apps
+   that have one show the browser's, as the desktop does. */
+label.check { display: flex; align-items: center; gap: 5px; }
+label.check.off { color: #888; }
+input[type=checkbox] { appearance: none; -webkit-appearance: none; box-sizing: border-box; flex: none;
+  margin: 0; width: 12px; height: 12px;
+  background: #fff; border: 1px solid var(--black, #262626); border-radius: 0;
+  box-shadow: inset 1px 1px 0 #999, 1px 1px 0 #fff; }
+input[type=checkbox]:checked { background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" shape-rendering="crispEdges"><path fill="black" d="M1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM8 3h1v1H8zM8 2h1v1H8zM2 4h1v1H2zM3 5h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM7 3h1v1H7z"/></svg>') center no-repeat; }
+input[type=checkbox]:focus { outline: none; }
+input[type=checkbox]:focus-visible { outline: 2px solid #9999fe; }
+input[type=checkbox]:disabled { border-color: #888; box-shadow: none; background-color: var(--g200, #eee); }

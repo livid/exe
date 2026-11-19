@@ -6,6 +6,7 @@
 <title>Extras</title>
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
+<link rel="stylesheet" href="/platinum/checkbox.css">
 <style>
 /* Platinum values match the exe desktop (same block as Welcome and Notes) */
 :root {
@@ -25,17 +26,7 @@ body { margin: 0; font: 12px/16px var(--font); color: var(--black); background: 
    one button Return presses wears a ring */
 button:focus:not(.default) { outline: none; }
 
-/* a Platinum check box: sunken white square, a black check when on
-   (Welcome's, Blue Pencil's options) */
-label.check { display: flex; align-items: center; gap: 5px; }
-input[type=checkbox] { appearance: none; -webkit-appearance: none; margin: 0; width: 12px; height: 12px; flex: none;
-  background: #fff; border: 1px solid var(--black); border-radius: 0;
-  box-shadow: inset 1px 1px 0 #999, 1px 1px 0 #fff; }
-input[type=checkbox]:checked { background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" shape-rendering="crispEdges"><path fill="black" d="M1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM8 3h1v1H8zM8 2h1v1H8zM2 4h1v1H2zM3 5h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM7 3h1v1H7z"/></svg>') center no-repeat; }
-input[type=checkbox]:focus { outline: none; }
-input[type=checkbox]:focus-visible { outline: 2px solid #9999fe; }
-input[type=checkbox]:disabled { border-color: #888; box-shadow: none; background-color: var(--g200); }
-label.check.off { color: #777; }
+/* a check box is /platinum/checkbox.css, linked above */
 
 /* a text field is /platinum/controls.css, linked above */
 input[type=text] { min-width: 0; }

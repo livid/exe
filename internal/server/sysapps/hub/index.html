@@ -5,6 +5,7 @@
 <title>Hub</title>
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
+<link rel="stylesheet" href="/platinum/menu.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes app) */
 :root {
@@ -685,20 +686,8 @@ body.joining #wrap { visibility: hidden; }
   .j-foot { flex-wrap: wrap; row-gap: 10px; }
 }
 
-/* a contextual menu, the desktop's Finder one (index.html .dropdown and
-   #ctx-menu) in the app — Blue Pencil's block: #ddd face, 1px black
-   outline, white and #bbb inset bevel, the hard 2px shadow; rows 3px 22px
-   3px 18px on 18px lines, inverted under the pointer, grey when disabled;
-   a groove for a separator. Whole-pixel rows keep each separator on the
-   same device-pixel phase. */
-.dropdown { position: fixed; z-index: 30; min-width: 170px; background: var(--g300);
-  border: 1px solid var(--black); padding: 2px 1px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--g500), 2px 2px 0 rgba(38,38,38,.85); }
-.dd-item { padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
-.dd-item:hover { background: var(--hl); color: #fff; }
-.dd-item.dis { color: #888; }
-.dd-item.dis:hover { background: none; color: #888; }
-.dd-sep { height: 2px; margin: 3px 2px; border-top: 1px solid var(--g600); border-bottom: 1px solid #fff; }
+/* a contextual menu is the shared Platinum menu (/platinum/menu.css and
+   menu.js, linked, never copied) */
 /* the "@" list: the people a mention may name, in the contextual menu's
    dress, hung 2px under the "@" being typed. A layer of its own, so the
    pencil's menu and it never share a box. Each row is a post's head in
@@ -728,8 +717,8 @@ body.joining #wrap { visibility: hidden; }
 .dd-head.wide { max-width: min(360px, calc(100vw - 16px)); padding: 4px 12px 2px 8px; }
 /* a layer of sentences is pinned where it opens (under the field, under
    its button) rather than slid up over the text it is compared with; past
-   the window's foot it scrolls inside itself */
-.dropdown.pin { overflow-y: auto; }
+   the window's foot it scrolls inside itself, as the shared menu does
+   (.pin only says which kind is up) */
 
 /* toast — the desktop's #status-bar pattern */
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -846,6 +835,7 @@ body.mobile #status { padding-right: 8px; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 
+<script src="/platinum/menu.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -4227,35 +4217,22 @@ function revealCaret(i) {
 // anywhere, Escape, a pick, typing, or (a word's menu) the field
 // scrolling. It never takes the focus from the field, so the caret (and a
 // phone's keyboard) stays.
+const ctxMenu = platinumMenu(ctxEl, {
+  keys: false, // the arrows and Return stay the composer's
+  closed: () => { reviewOpen = false; suggEl.classList.remove("open"); },
+});
 function showMenu(x, y, items, pin) {
-  hideMenu();
-  ctxEl.replaceChildren(...items.map(it => {
-    if (it === "-") return el("div", { class: "dd-sep" });
-    if (it.head) return el("div", { class: "dd-head" + (it.wide ? " wide" : "") + (it.cls ? " " + it.cls : "") }, ...it.head);
-    const d = el("div", { class: "dd-item" + (it.dis ? " dis" : "") }, it.label);
-    if (!it.dis) d.onclick = () => { hideMenu(); it.act(); };
-    return d;
-  }));
-  ctxEl.style.left = ctxEl.style.top = "0";
-  ctxEl.style.maxHeight = "";
+  ctxEl.replaceChildren(...items.map(it => it.head
+    ? el("div", { class: "dd-head" + (it.wide ? " wide" : "") + (it.cls ? " " + it.cls : "") }, ...it.head)
+    : platinumMenu.row(it)));
   ctxEl.classList.toggle("pin", !!pin);
-  ctxEl.hidden = false;
-  const r = ctxEl.getBoundingClientRect();
-  ctxEl.style.left = Math.max(0, Math.min(x, innerWidth - r.width - 4)) + "px";
-  if (pin) { // it stays where it was hung, and scrolls inside past the window's foot
-    ctxEl.style.top = y + "px";
-    ctxEl.style.maxHeight = Math.max(90, innerHeight - y - 6) + "px";
-  } else ctxEl.style.top = Math.max(0, Math.min(y, innerHeight - r.height - 4)) + "px";
+  ctxMenu.at(x, y, { pin });
 }
 function hideMenu() {
-  ctxEl.hidden = true;
+  ctxMenu.close();
   reviewOpen = false;
   suggEl.classList.remove("open");
 }
-ctxEl.addEventListener("mousedown", e => e.preventDefault());
-document.addEventListener("mousedown", e => { if (!e.target.closest("#ctx")) hideMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") hideMenu(); });
-window.addEventListener("blur", hideMenu);
 
 // ---- mentions in the composer (the hub's PLAN.md, Mentions) ----
 // "@" at the start of a word, and what is typed after it, opens a list of

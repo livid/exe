@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
+<link rel="stylesheet" href="/platinum/checkbox.css">
 <style>
 :root {
   --black: #262626;
@@ -292,14 +293,7 @@ body.mobile #status { padding-right: 8px; }
 #dlg .trim input { width: 74px; }
 #dlg .trim span { color: #555; font-size: 11px; }
 #dlg .checks { margin: 10px 0 0 72px; display: flex; flex-direction: column; gap: 4px; }
-#dlg label.check { display: flex; align-items: center; gap: 5px; }
-#dlg label.check.off { color: #888; }
-#dlg input[type=checkbox] { appearance: none; -webkit-appearance: none; margin: 0; width: 12px; height: 12px; flex: none;
-  background: #fff; border: 1px solid var(--black);
-  box-shadow: inset 1px 1px 0 #999, 1px 1px 0 #fff; }
-#dlg input[type=checkbox]:checked { background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" shape-rendering="crispEdges"><path fill="black" d="M1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4zM5 6h1v1H5zM6 5h1v1H6zM7 4h1v1H7zM8 3h1v1H8zM8 2h1v1H8zM2 4h1v1H2zM3 5h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM6 4h1v1H6zM7 3h1v1H7z"/></svg>') center no-repeat; }
-#dlg input[type=checkbox]:disabled { background-color: var(--g200); border-color: #888; }
-#dlg input[type=checkbox]:focus { outline: none; }
+/* a check box is /platinum/checkbox.css, linked above */
 #dlg .err { color: #7a1010; font-size: 11px; min-height: 16px; margin-top: 8px; }
 #dlg .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px; }
 /* Turn On…: the same panel, saying what tagging sends where */
