@@ -105,7 +105,8 @@ type column struct {
 // columns are the figures a machine of this info gives, in a fixed order.
 func columns(info Info) []column {
 	c := []column{{"cpu", kPct}, {"cpu_temp", kTemp}, {"mem", kPct}, {"mem_used", kMiB}, {"gpu", kPct}, {"gpu_temp", kTemp},
-		{"gpu_power", kDeciW}, {"net_in", kRate}, {"net_out", kRate}, {"disk_read", kRate}, {"disk_write", kRate}}
+		{"gpu_power", kDeciW}, {"net_in", kRate}, {"net_out", kRate}, {"disk_read", kRate}, {"disk_write", kRate},
+		{"cpu_power", kDeciW}}
 	for i := range info.CPUs {
 		c = append(c, column{"core/" + strconv.Itoa(i), kPct}, column{"freq/" + strconv.Itoa(i), kMHz})
 	}
@@ -162,6 +163,8 @@ func fieldFor(name string, info Info) field {
 		return ptrField(func(s *Sample) **float64 { return &s.GPUTemp })
 	case "gpu_power":
 		return ptrField(func(s *Sample) **float64 { return &s.GPUPower })
+	case "cpu_power":
+		return ptrField(func(s *Sample) **float64 { return &s.CPUPower })
 	case "net_in":
 		return ptrField(func(s *Sample) **float64 { return &s.NetIn })
 	case "net_out":

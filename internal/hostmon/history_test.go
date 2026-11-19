@@ -151,6 +151,49 @@ func TestHistoryLayoutChange(t *testing.T) {
 	h.Close()
 }
 
+// A history written before the CPU's power was kept gains its column on
+// the next start, and keeps its rows: the CPU's power is unknown in those,
+// and an hour that spans the change averages only the samples that gave it.
+func TestHistoryGainsCPUPower(t *testing.T) {
+	dir := t.TempDir()
+	info := histInfo("eth0")
+	h, _ := OpenHistory(dir)
+	for i := int64(0); i < 30; i++ {
+		h.Add(histSample(t0+2*i, 20, 0, 0, 1), info)
+	}
+	// as an exe before it wrote them: every column but the CPU's power
+	var old []column
+	for _, c := range h.cols {
+		if c.Name != "cpu_power" {
+			old = append(old, c)
+		}
+	}
+	for _, tr := range h.tiers {
+		tr.write(&tr.acc)
+		tr.acc = accum{}
+		if err := h.rewrite(tr, old, uint32(t0+60)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.Close()
+	h, _ = OpenHistory(dir)
+	for i := int64(30); i < 60; i++ {
+		s := histSample(t0+2*i, 20, 0, 0, 1)
+		s.CPUPower = num(150)
+		h.Add(s, info)
+	}
+	rows, _ := h.Read(60, time.Unix(t0+119, 0), 0, 5)
+	if len(rows) != 2 || rows[0].N != 30 || rows[0].CPUPower != nil || !near(rows[0].CPU, 20) ||
+		!near(rows[1].CPUPower, 150) || !near(rows[1].Peak.CPUPower, 150) {
+		t.Fatalf("the minutes across the change: %+v", rows)
+	}
+	rows, _ = h.Read(3600, time.Unix(t0+119, 0), 0, 5)
+	if len(rows) != 1 || rows[0].N != 60 || !near(rows[0].CPUPower, 150) || !near(rows[0].Cards[0].Power, 123.4) {
+		t.Fatalf("the hour across the change: %+v", rows)
+	}
+	h.Close()
+}
+
 // A while without samples is a gap; "more" says there is older history
 // than was asked for; a slot older than its ring is not read.
 func TestHistoryGapsAndMore(t *testing.T) {

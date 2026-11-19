@@ -5,7 +5,6 @@ docs/release.md, "The notes", says how it is written. What every release
 before it said is kept in CHANGELOG.md.
 -->
 
-- **Claude Code** and **Codex**: a session's details show beside the window on a hover, not over the terminal.
 - **Claude Code** and **Codex**: **Upload…** under the terminal hands the agent a file, or on a phone a photo.
 - **Workspace** and app windows open where they were left, on every screen, and stay closed once closed.
 - **Desk** on a phone: a dialog stays above the keys, and Newsfeed, Chat and Trash end the icon grid.
@@ -13,3 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
 - **Solana** ticker and app: SPCX, the tokenized SpaceX share, with alerts. The app shows on-chain volume.
 - **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.
+- **Activity Monitor**: the CPU's power, and what the node's power costs a month at SCE's rates.

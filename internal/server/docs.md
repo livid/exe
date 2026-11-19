@@ -5400,6 +5400,16 @@ this node, or any node you joined to it (**Joining desks together**).
   minutes; its meter is the last minute's against the number of threads.
   **Uptime** is how long the machine has run since it started. Rest the
   pointer on it to read when that was.
+- **Electricity**, under Uptime, is what the power the node reads would
+  cost a month at Southern California Edison's rates: its default home
+  plan, TOU-D-4-9PM, delivery and generation together, before taxes, the
+  baseline credit and the daily Base Services Charge. It takes the CPU's
+  and each card's draw at night, through the day and in the 4 to 9 PM
+  peak over the last 30 days of the daemon's history, and prices each
+  hour at its own rate. Rest the pointer on it to read the kWh a month
+  and each part's average draw. It counts only what the node measures:
+  not memory, disks, fans or the power supply's loss, nor a CPU that
+  gives no power figure, as the GB10.
 - **Under the chip**: each thread's load over the last minutes, a row
   each, the newest at the right. A row is dark when idle and goes through
   blue and green to red at full load.

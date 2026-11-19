@@ -279,6 +279,159 @@ function rateFrac(v, ifc) {
   return v < 1000 ? (v > 0 ? 0.01 : 0) : Math.min(1, Math.log10(v / 1000) / Math.log10(top / 1000));
 }
 
+// ---- electricity --------------------------------------------------------------
+// What the power a node reads would cost a month on Southern California
+// Edison's TOU-D-4-9PM, the plan SCE puts its homes on: delivery and
+// generation together, a kWh, as sce.com gave them in November 2026.
+// Summer is June to September. 4 to 9 PM is on-peak on summer weekdays,
+// and mid-peak on summer weekends and every winter day; 8 AM to 4 PM in
+// winter is super off-peak; the rest is off-peak. Left out: the baseline
+// credit, which the house's own use takes, the Base Services Charge, paid
+// by the day with no node at all, and taxes.
+const SCE_PLAN = "TOU-D-4-9PM";
+const PACIFIC = new Intl.DateTimeFormat("en-US",
+  { timeZone: "America/Los_Angeles", month: "numeric", weekday: "short", hour: "numeric", hourCycle: "h23" });
+function pacific(t) {
+  const p = {};
+  for (const x of PACIFIC.formatToParts(t)) p[x.type] = x.value;
+  return { month: +p.month, hour: +p.hour % 24, weekend: p.weekday === "Sat" || p.weekday === "Sun" };
+}
+function sceRate(t) { // dollars a kWh at a time, unix ms
+  const { month, hour, weekend } = pacific(t), peak = hour >= 16 && hour < 21;
+  if (month >= 6 && month <= 9) return peak ? (weekend ? 0.44 : 0.59) : 0.33;
+  return peak ? 0.50 : hour >= 8 && hour < 16 ? 0.32 : 0.36;
+}
+// the part of the day a time is in, as the rates split it: 0 the night
+// (9 PM to 8 AM), 1 the day (8 AM to 4 PM), 2 the evening (4 to 9 PM).
+// California is a whole number of hours from UTC, so an hour has one.
+const BAND_SHARE = [11 / 24, 8 / 24, 5 / 24];
+const bands = new Map(); // UTC hour → band
+function bandAt(t) {
+  const h = Math.floor(t / 3600e3);
+  let b = bands.get(h);
+  if (b == null) {
+    const { hour } = pacific(h * 3600e3 + 1800e3);
+    b = hour >= 16 && hour < 21 ? 2 : hour >= 8 && hour < 16 ? 1 : 0;
+    if (bands.size > 5000) bands.clear();
+    bands.set(h, b);
+  }
+  return b;
+}
+const COST_HOURS = 30 * 24; // the history it is priced from: the last 30 days, an hour a row
+const MONTH_HOURS = 730.5;  // an average month's
+// what a kW drawn in each band through the last 30 days' hours costs an
+// hour of them, each hour at its own rate: summed, the hours' average rate
+let bandCost = { hour: -1, r: [0, 0, 0] };
+function bandRates() {
+  const h = Math.floor(Date.now() / 3600e3);
+  if (bandCost.hour !== h) {
+    const r = [0, 0, 0];
+    for (let i = 0; i < COST_HOURS; i++) {
+      const t = (h - i) * 3600e3 + 1800e3;
+      r[bandAt(t)] += sceRate(t) / COST_HOURS;
+    }
+    bandCost = { hour: h, r };
+  }
+  return bandCost.r;
+}
+// the parts whose power a node reads: the processor, where it reads it,
+// and each graphics card
+function powerParts(info) {
+  const cards = info.cards || [];
+  const parts = cards.map((c, i) => ({ name: cards.length > 1 ? `GPU ${i + 1}` : "GPU", get: s => s.cards && s.cards[i] ? s.cards[i].power : null }));
+  if (info.cpu_power) parts.unshift({ name: "CPU", get: s => s.cpu_power });
+  return parts;
+}
+const dollars = v => v < 9.995 ? "$" + v.toFixed(2) : "$" + Math.round(v).toLocaleString("en-US");
+const kwh = v => v < 9.95 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
+function sinceWords(ms) {
+  const h = ms / 3600e3;
+  if (h >= 48) return plural(Math.round(h / 24), "day", "days");
+  if (h >= 2) return plural(Math.round(h), "hour", "hours");
+  return plural(Math.max(1, Math.round(h * 60)), "minute", "minutes");
+}
+// Each part's draw in each band of the day, from the node's history of
+// the last 30 days, priced at the rates of those 30 days' hours: a machine
+// that works through the evening's peak pays for it. A band the history
+// has no figure for yet takes the part's average, so three hours at noon
+// are not a month of noons. A part the history has nothing of (an exe
+// from before it, or a CPU whose power it has kept only since this
+// release) is taken from the samples held.
+function estimate() {
+  const P = st.power, newest = P.rows.length ? P.rows[P.rows.length - 1].t : 0, R = bandRates();
+  return powerParts(st.info).map(p => {
+    const sum = [0, 0, 0], cnt = [0, 0, 0];
+    let from = 0, to = 0;
+    for (const r of P.rows) {
+      const v = p.get(r);
+      if (v == null) continue;
+      const k = r.n || 1;
+      sum[r.band] += k * v; cnt[r.band] += k;
+      if (!from) from = r.t;
+    }
+    if (from) to = Math.min(newest + 3600e3, Date.now());
+    else {
+      for (const s of st.samples) {
+        const v = p.get(s);
+        if (v == null) continue;
+        const b = bandAt(s.t);
+        sum[b] += v; cnt[b]++;
+        if (!from) from = s.t;
+        to = s.t + st.step;
+      }
+      if (!from && st.now && p.get(st.now) != null) {
+        sum[bandAt(st.now.t)] += p.get(st.now); cnt[bandAt(st.now.t)]++;
+        from = st.now.t; to = from + st.step;
+      }
+    }
+    const n = cnt[0] + cnt[1] + cnt[2];
+    if (!n) return { name: p.name, w: null };
+    const avg = (sum[0] + sum[1] + sum[2]) / n, W = [0, 1, 2].map(b => cnt[b] ? sum[b] / cnt[b] : avg);
+    return { name: p.name, w: avg, span: to - from,
+      usdH: W.reduce((a, w, b) => a + w * R[b], 0) / 1000,
+      kW: W.reduce((a, w, b) => a + w * BAND_SHARE[b], 0) / 1000 };
+  });
+}
+// the last 30 days of hours, asked when a node is shown and every ten
+// minutes after it, from the newest hour held, which is still filling
+async function fetchPower() {
+  const P = st.power, seq = st.seq;
+  P.at = Date.now();
+  if (!st.info || !powerParts(st.info).length) return;
+  const q = `after=${P.lastT ? P.lastT - 1 : 0}&limit=${COST_HOURS}&res=3600`;
+  const url = st.node ? `/v1/peers/${encodeURIComponent(st.node)}/monitor?${q}` : `/v1/host/monitor?detail=1&${q}`;
+  let r = null;
+  try { r = await api(url); } catch {}
+  if (seq !== st.seq) return; // another node by now
+  P.done = true;
+  if (!r || r.res !== 3600) { renderCost(); return; } // no answer, or an exe with no history: the samples
+  for (const s of r.samples || []) {
+    const row = { t: s.t, n: s.n, band: bandAt(s.t), cpu_power: s.cpu_power, cards: (s.cards || []).map(c => ({ power: c.power })) };
+    if (s.t > P.lastT) { P.rows.push(row); P.lastT = s.t; }
+    else if (s.t === P.lastT && P.rows.length) P.rows[P.rows.length - 1] = row;
+  }
+  const from = P.lastT - (COST_HOURS - 1) * 3600e3; // by the node's clock
+  while (P.rows.length && P.rows[0].t < from) P.rows.shift();
+  renderCost();
+}
+function renderCost() {
+  const cpu = V.cpu;
+  if (!cpu || !cpu.cost) return;
+  const parts = estimate(), known = parts.filter(p => p.w != null);
+  let text = "—", tip = "";
+  if (known.length && st.power.done) { // the history's answer first, so the figure does not jump
+    const usd = known.reduce((a, p) => a + p.usdH, 0) * MONTH_HOURS;
+    const kw = known.reduce((a, p) => a + p.kW, 0);
+    text = `${dollars(usd)} a month`;
+    tip = [`About ${kwh(kw * MONTH_HOURS)} kWh a month, at Southern California Edison's ${SCE_PLAN} rates, before taxes`,
+      ...parts.map(p => p.w == null ? `${p.name}: not measured` : `${p.name}: ${watts(p.w)} W on average, over the last ${sinceWords(p.span)}`),
+      `Not counted: ${st.info.cpu_power ? "" : "the CPU, whose power this machine does not give, "}memory, disks, fans and the power supply's loss`,
+    ].join("\n");
+  }
+  cpu.cost.textContent = text;
+  if (cpu.costRow.title !== tip) cpu.costRow.title = tip;
+}
+
 // ---- state --------------------------------------------------------------------
 const st = {
   nodes: [],         // {id, name, self}; this node's id is ""
@@ -294,6 +447,7 @@ const st = {
   state: "loading",  // loading | ok | down | old | unsupported | gone
   powerTop: [],      // the most each card drew, for a card that names no limit
   cpuPowerTop: 0,    // the most the processor drew, where it names no limit
+  power: { rows: [], lastT: 0, at: 0, done: false }, // the history's hours of power, for the electricity (fetchPower)
 };
 const V = { cpu: null, cards: [], net: null }; // what build() made
 
@@ -562,6 +716,7 @@ function pick(id) {
   st.seq++;
   if (st.ctl) st.ctl.abort();
   st.samples = []; st.lastT = 0; st.powerTop = []; st.cpuPowerTop = 0; st.info = null; st.key = ""; st.more = false; st.now = null;
+  st.power = { rows: [], lastT: 0, at: 0, done: false };
   st.histOK = true; paintScale();
   restore();
   setState("loading");
@@ -622,6 +777,7 @@ async function poll() {
     if (after === 0) { st.samples = []; st.lastT = 0; st.more = !!r.more; st.asked = want; }
     st.now = hist ? r.now || null : null;
     take(r);
+    if (Date.now() - st.power.at > 600e3) fetchPower();
   }
   if (!st.paused) st.timer = setTimeout(poll, st.interval);
 }
@@ -818,6 +974,13 @@ function build() {
     cpu.upRow = el("div", { class: "fig words" }, el("span", { class: "k" }, "Uptime"), cpu.up);
     cpu.figs.append(cpu.upRow);
   }
+  // what the power it reads would cost a month (estimate())
+  cpu.cost = null;
+  if (powerParts(info).length) {
+    cpu.cost = el("span", { class: "v" }, "—");
+    cpu.costRow = el("div", { class: "fig words" }, el("span", { class: "k" }, "Electricity"), cpu.cost);
+    cpu.figs.append(cpu.costRow);
+  }
   cpu.heat = document.createElement("canvas");
   cpu.span = el("span", {}, "");
   cpu.sec.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, cpu.heat),
@@ -986,6 +1149,7 @@ function render() {
     const tip = info.boot ? "Running since " + new Date(info.boot * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
     if (V.cpu.upRow.title !== tip) V.cpu.upRow.title = tip;
   }
+  renderCost();
   drawHeat();
   // cards
   for (const k of V.cards) {
