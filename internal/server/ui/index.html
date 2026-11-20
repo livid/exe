@@ -1779,6 +1779,11 @@ body.mobile .cf-note { height: 48px; }
 .nt-box svg { display: block; }
 .nt-box svg + svg, .nt-box:active svg:first-child { display: none; }
 .nt-box:active svg + svg { display: block; }
+/* the boxes' greys, said again so that each has a night (the fills are
+   written by the script): the ring, the bevel, the face, a pressed well */
+.nt-box [fill="#222"] { fill: #222; } .nt-box [fill="#444"] { fill: #444; } .nt-box [fill="#555"] { fill: #555; } .nt-box [fill="#666"] { fill: #666; } .nt-box [fill="#777"] { fill: #777; }
+.nt-box [fill="#888"] { fill: #888; } .nt-box [fill="#999"] { fill: #999; } .nt-box [fill="#aaa"] { fill: #aaa; } .nt-box [fill="#bbb"] { fill: #bbb; } .nt-box [fill="#ccc"] { fill: #ccc; }
+.nt-box [fill="#ddd"] { fill: #ddd; } .nt-box [fill="#eee"] { fill: #eee; } .nt-box [fill="#fff"] { fill: #fff; }
 .nt-grip { flex: 1; margin: 2px 0; background: #ccc url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3" shape-rendering="crispEdges"><rect width="3" height="3" fill="%23cccccc"/><rect x="1" width="1" height="1" fill="%23ffffff"/><rect x="2" y="1" width="1" height="1" fill="%23777777"/></svg>') 0 0 / 3px 3px; }
 .nt-text { border: 1px solid #000; background: #ffff99; color: #000; padding: 4px 5px; font-size: 11px; line-height: 13px;
   overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
@@ -3187,13 +3192,13 @@ const NT_BOX = (lines) => `<svg width="10" height="10" viewBox="0 0 10 10" shape
 const NT_CLOSE = NT_BOX('<path fill="#888" d="M0 0h9v1H1v8H0zM7 3h1v4H7zM3 7h5v1H3z"/>'
   + '<path fill="#222" fill-rule="evenodd" d="M1 1h8v8H1zM2 2h6v6H2z"/>'
   + '<path fill="#fff" d="M9 1h1v9H1V9h8zM2 2h1v1H2zM6 6h1v1H6z"/>'
-  + '<path fill="#ccc" d="M9 0h1v1H9zM0 9h1v1H0zM3 2h5v1H3zM2 3h1v5H2zM3 6h1v1H3zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4z"/>'
+  + '<path fill="#ccc" d="M3 2h5v1H3zM2 3h1v5H2zM3 6h1v1H3zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4z"/>'
   + '<path fill="#999" d="M3 3h2v1H3zM3 4h1v1H3z"/><path fill="#aaa" d="M5 3h1v1H5zM4 4h1v1H4zM3 5h1v1H3z"/>'
   + '<path fill="#ddd" d="M6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4z"/><path fill="#eee" d="M6 5h1v1H6zM5 6h1v1H5z"/>');
 const NT_SHADE = NT_BOX('<path fill="#888" d="M0 0h9v1H1v8H0zM7 4h1v1H7zM7 6h1v1H7zM3 7h5v1H3z"/>'
   + '<path fill="#222" fill-rule="evenodd" d="M1 1h8v8H1zM2 2h6v6H2z"/><path fill="#222" d="M2 3h6v1H2zM2 5h6v1H2z"/>'
   + '<path fill="#fff" d="M9 1h1v9H1V9h8zM2 2h1v1H2zM6 6h1v1H6z"/>'
-  + '<path fill="#ccc" d="M9 0h1v1H9zM0 9h1v1H0zM3 2h5v1H3zM2 4h1v1H2zM5 4h1v1H5zM2 6h2v1H2zM2 7h1v1H2z"/>'
+  + '<path fill="#ccc" d="M3 2h5v1H3zM2 4h1v1H2zM5 4h1v1H5zM2 6h2v1H2zM2 7h1v1H2z"/>'
   + '<path fill="#999" d="M3 4h1v1H3z"/><path fill="#aaa" d="M4 4h1v1H4z"/>'
   + '<path fill="#ddd" d="M6 4h1v1H6zM4 6h1v1H4z"/><path fill="#eee" d="M5 6h1v1H5z"/>');
 // Pressed, the ring keeps its bevel and the well inside it is a ramp, #444
@@ -3203,10 +3208,10 @@ const NT_RAMP = (() => {
   let s = "";
   for (let y = 2; y < 8; y++) for (let x = 2; x < 8; x++) {
     const v = x === 7 || y === 7 ? 0x99 : Math.max(0x44, 0x11 * (x + y - 1));
-    s += `<rect x="${x}" y="${y}" width="1" height="1" fill="#${v.toString(16).repeat(3)}"/>`;
+    s += `<rect x="${x}" y="${y}" width="1" height="1" fill="#${v.toString(16)[0].repeat(3)}"/>`;
   }
   return '<path fill="#888" d="M0 0h9v1H1v8H0z"/><path fill="#222" fill-rule="evenodd" d="M1 1h8v8H1zM2 2h6v6H2z"/>'
-    + '<path fill="#fff" d="M9 1h1v9H1V9h8z"/><path fill="#ccc" d="M9 0h1v1H9zM0 9h1v1H0z"/>' + s;
+    + '<path fill="#fff" d="M9 1h1v9H1V9h8z"/>' + s;
 })();
 const NT_CLOSE_DOWN = NT_BOX(NT_RAMP);
 const NT_SHADE_DOWN = NT_BOX(NT_RAMP + '<path fill="#222" d="M2 3h6v1H2zM2 5h6v1H2z"/>');

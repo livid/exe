@@ -76,6 +76,16 @@ var night = map[string]string{
 	"t-fff-ink": "#1c1c1c", "f-fff-ink": "#1c1c1c",
 	// a white box that floats over the page, as a menu does
 	"b-fff-float": "#2b2b2b",
+	// a bevel drawn with borders (border-color: #fff #999 #999 #fff): its shadow edge
+	"l-999-bevel": "#191919",
+	// a note by night: dark paper and the yellow as its ink (a toast, a notice)
+	"b-ffffc9-note": "#1f1e0f", "b-ff9-note": "#1f1e0f", "t-000-note": "#f4ef98",
+	// a notice's close box and collapse box: the ring, the bevel, the face's
+	// ramp (#999 to #fff) and the well of a pressed one (#444 to #bbb), one ramp
+	"f-222-note": "#000", "f-444-note": "#0c0c0c", "f-555-note": "#111", "f-666-note": "#161616",
+	"f-777-note": "#1c1c1c", "f-888-note": "#222", "f-999-note": "#303030", "f-aaa-note": "#3c3c3c",
+	"f-bbb-note": "#464646", "f-ccc-note": "#505050", "f-ddd-note": "#5e5e5e", "f-eee-note": "#686868",
+	"f-fff-note": "#6c6c6c",
 	// a scroll box (boxNight, below): its lit edge, body, dark edge and, for a dragged box, one step more
 	"g-ccf-box": "#7a7a7a", "g-99f-box": "#5c5c5c", "g-66c-box": "#3c3c3c", "g-339-box": "#1c1c1c",
 	"s-ccf-box": "#7a7a7a", "s-99f-box": "#5c5c5c", "s-66c-box": "#3c3c3c", "s-339-box": "#1c1c1c",

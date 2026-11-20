@@ -288,6 +288,12 @@ func TestContext(t *testing.T) {
 .tail { stroke: #f4a4a4; }
 .lamp { fill: #1f9e33; }
 .veil { background: rgba(255,255,255,.9); }
+.bevel { border: 1px solid; border-color: #fff #999 #999 #fff; }
+.edge { border: 1px solid #999; }
+.note { background: #ffffc9; color: #000; border: 1px solid #262626; }
+.slip { background: #ffff99; color: #000; }
+.page { background: #fff; color: #000; }
+.nt-box [fill="#999"] { fill: #999; }
 .said { margin: 0;
   /* a comment may say more: a colon, even */
   background: #fff; }
@@ -314,6 +320,12 @@ func TestContext(t *testing.T) {
 		{".only", "var(--t-fff)", ".only is not .on"},
 		{".row.sel .dot", "var(--f-fff-p)", "a white glyph on a chosen row stays white"},
 		{".go .open .w", "var(--f-fff);", "a button called open is not a chosen row"},
+		{".bevel", "var(--l-fff) var(--l-999-bevel) var(--l-999-bevel) var(--l-fff)", "four borders, white on two and #999 on two, are a bevel: its #999 is the shadow edge"},
+		{".edge", "var(--l-999);", "a line of #999 round a box is no bevel"},
+		{".note", "background: var(--b-ffffc9-note); color: var(--t-000-note); border: 1px solid var(--l-262626);", "a toast is a note: paper and ink, and its outline is an outline"},
+		{".slip", "background: var(--b-ff9-note); color: var(--t-000-note);", "and so is a notice's yellow"},
+		{".page", "color: var(--t-000);", "ink on white is no note"},
+		{`.nt-box [fill="#999"]`, "fill: var(--f-999-note)", "a notice's box is drawn in a ramp of its own"},
 		{".said", "background: var(--b-fff);", "a colon in a comment is not the declaration's"},
 	} {
 		if !strings.Contains(rule(c.sel), c.has) {
@@ -328,7 +340,7 @@ func TestContext(t *testing.T) {
 	}
 	for key, want := range map[string]string{"l-999-etch": "#262626", "l-808080-etch": "#262626", "b-fff-float": "#2b2b2b",
 		"f-fff-ink": "#1c1c1c", "t-fff-ink": "#1c1c1c", "f-fff-p": "#fff", "t-bbb": "#707070", "f-1f9e33": "#1f9e33",
-		"b-rgba-255-255-255-90": "rgba(28,28,28,0.9)"} {
+		"b-rgba-255-255-255-90": "rgba(28,28,28,0.9)", "l-999-bevel": "#191919", "b-ffffc9-note": "#1f1e0f", "b-ff9-note": "#1f1e0f", "t-000-note": "#f4ef98", "f-999-note": "#303030"} {
 		if got := night(key); got != want {
 			t.Errorf("--%s is %s by night, want %s", key, got, want)
 		}

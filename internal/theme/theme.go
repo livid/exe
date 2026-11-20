@@ -128,6 +128,8 @@ type ruleCtx struct {
 	groove bool // a line of shadow with a line of white beside it: engraved, not an edge
 	float  bool // a white box that casts a shadow: it stands over the page, as a menu does
 	tile   bool // a PNG laid over the whole box, again and again: a ground, as the desktop's pattern is
+	bevel  bool // border-color says all four sides, white on two and #999 on two: a bevel drawn with borders
+	note   bool // the ground is a note's yellow (a toast's #ffffc9, a notice's #ffff99)
 }
 
 // New is an empty Sheet.
@@ -320,6 +322,20 @@ func (t *Sheet) where(sel, kd, nm, value string) string {
 	if kd == "l" && (nm == "888" || nm == "808080") && t.rule.groove {
 		return "etch"
 	}
+	// a bevel drawn with borders: its #999 is the shadow edge, as dark by
+	// night as a bevel's drawn with box-shadow, not a line that must be seen
+	if kd == "l" && nm == "999" && t.rule.bevel {
+		return "bevel"
+	}
+	// a note, a toast's or a notice's: by night the yellow is its ink and
+	// the paper is dark, for the night of a yellow ground is olive. A
+	// notice's two boxes are bevels drawn as glyphs, in one ramp of greys
+	if t.rule.note && ((kd == "b" && (nm == "ffffc9" || nm == "ff9")) || (kd == "t" && nm == "000")) {
+		return "note"
+	}
+	if kd == "f" && strings.Contains(s, ".nt-box") {
+		return "note"
+	}
 	// a white box over the page, a menu of the page's own: a step lighter
 	// than the page by night, where its black edge and its shadow are lost
 	if kd == "b" && nm == "fff" && t.rule.float {
@@ -418,8 +434,11 @@ func (t *Sheet) context(body []string) ruleCtx {
 			}
 		case "border":
 			full = full || t.hasColour(v)
+		case "border-color":
+			c.bevel = c.bevel || (is(v, "fff") && is(v, "999"))
 		case "background", "background-color":
 			white = white || (!strings.Contains(v, "gradient(") && !strings.Contains(v, "url(") && is(v, "fff"))
+			c.note = c.note || (!strings.Contains(v, "gradient(") && !strings.Contains(v, "url(") && is(v, "ffffc9", "ff9"))
 		case "box-shadow":
 			for _, part := range splitTop(v) {
 				part = strings.TrimSpace(part)

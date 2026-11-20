@@ -225,7 +225,8 @@ reader's system.
   chosen row, `-etch` an etched line, `-ink` white on a ground of ink,
   `-float` a white box that casts a shadow, `-box` a scroll box, `-grow`
   the grow box, `-well` the strip's scroll arrows, `-glint` the white on
-  gold.
+  gold, `-bevel` the shadow edge of a bevel drawn with borders, `-note` a
+  note's paper, its ink and a notice's two boxes.
 - **Where a colour stands is read from the rule, not only the selector.**
   A side border in `#999` with a white line beside it (the opposite
   border, or `inset 0 1px 0 #fff`) is a groove: shadow over light by
@@ -254,6 +255,23 @@ reader's system.
   text `#e2e2e2`, a link `#a9a9ff`, a bevel's lit edge `#6c6c6c`, outlines
   black, the highlight `#3d3dad`. A button held down is darker than its
   strip. The desktop's tile is the same picture at a third of its light.
+- **A note is yellow ink on dark paper by night.** A toast (`#ffffc9`) and
+  a notice (`#ffff99`) are yellow paper with black words by day. The night
+  of a light ground keeps its hue, and a dark yellow is olive: the notice
+  was a khaki slab with grey words, and the toast another olive. So by
+  night the yellow is the ink, `#f4ef98`, and the paper is `#1f1e0f`, the
+  white frame's night with the yellow's warmth. Any rule whose ground is
+  one of the two yellows is a note, its `color: #000` with it, so the
+  toasts that Blue Pencil and Hub copied need nothing. A notice's frame
+  and well are bevels drawn with borders (`border-color: #fff #999 #999
+  #fff`): the `#999` there is the shadow edge, `#191919` by night as a
+  box-shadow bevel's is, where `#999` as a line is `#5c5c5c` and left the
+  frame a flat ring. The notice's two boxes are drawn by the script, so
+  the sheet says each of their greys again (`.nt-box [fill="#999"] { fill:
+  #999; }`) and the table has one ramp for them: the ring `#000`, the
+  bevel `#222` and `#6c6c6c`, the face `#303030` to `#6c6c6c`, and a
+  pressed well `#0c0c0c` to `#464646`, darker than the face as by day.
+  Until then they kept the day and were the brightest thing in the note.
 - **A scroll box is graphite by night.** By day it is Platinum's lavender
   ramp, `#eee #ccf #99f #66c #339 #006`: the ridge's tip, the lit edge, the
   body, the dark edge, the ridge's shadow, and one step down for a box that
