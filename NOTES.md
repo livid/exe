@@ -12,4 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
 - **Solana** ticker and app: SPCX, the tokenized SpaceX share, with alerts. The app shows on-chain volume.
 - **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.
-- **Activity Monitor**: the CPU's power, and what the node's power costs a month at SCE's rates.
+- **Activity Monitor**: the CPU's power, a month's cost at SCE's rates, and fans that turn at the card's pace.

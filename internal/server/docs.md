@@ -5415,7 +5415,9 @@ this node, or any node you joined to it (**Joining desks together**).
   blue and green to red at full load.
 - **Each graphics card** is its board. The cells of its die light as the
   GPU works, the memory chips round the die light as its memory fills, and
-  the fan turns as fast as the card's own. A GPU that shares the
+  the fan turns in step with the card's own: still at 0 percent, and
+  twice as fast at twice the percent, so two cards can be told apart. A
+  GPU that shares the
   machine's memory, as the GB10 does, is a package instead: the GPU die,
   a CPU die with a cell for each core, and memory chips that light as the
   machine's memory fills.

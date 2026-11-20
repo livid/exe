@@ -900,7 +900,7 @@ function build() {
   V.cards = (info.cards || []).map((card, i, all) => {
     view.append(el("div", { class: "sep" }));
     const name = card.name;
-    const k = { i, card, unified: card.mem_total == null, sec: el("div", { class: "sec" }), shimmer: null, angle: 0, frame: 0 };
+    const k = { i, card, unified: card.mem_total == null, sec: el("div", { class: "sec" }), shimmer: null, angle: 0, spin: null, frame: 0 };
     k.big = el("span", { class: "big" }, "—");
     k.sec.append(el("div", { class: "head" }, el("span", { class: "t" }, all.length > 1 ? `GPU ${i + 1}` : "GPU"),
       el("span", { class: "sub", title: name }, name), k.big));
@@ -1346,7 +1346,8 @@ function drawHist(k) {
 // A board seen from above with its cooler taken off: the bracket at the
 // left, the gold fingers under it, the GPU's die in the middle with cells
 // that light as it works, its memory chips round it lit as they fill, the
-// power stages, and the blower fan, turning as fast as the card's fan.
+// power stages, and the blower fan, turning in proportion to the card's fan
+// (frame(), under motion).
 // A GPU that shares the host's memory (the GB10) is a package instead: its
 // GPU die, a CPU die whose cells are the cores, and the memory round them.
 const PCB = "#1f2a26", PCB_HI = "#33433c", PCB_LO = "#141c19";
@@ -1477,46 +1478,83 @@ function coreLoads(s, n) {
   return out;
 }
 
-function drawFan(c, f, angle) {
+// blades alone: only the ring the blades sweep, for the frames between two
+// drawings of the whole card. A colour is set once and its pixels filled
+// together: sixty frames a second is most of what this window draws.
+const FAN_INKS = ["#000", "#555", "#444", "#999", "#aaa", "#777", "#bbb", "#8a8a8a", "#262626"];
+function drawFan(c, f, angle, blades) {
   const B = 9, step = 2 * Math.PI / B;
+  const by = f.by || (f.by = FAN_INKS.map(() => []));
+  for (const l of by) l.length = 0;
   for (const p of f.px) {
     let col;
-    if (p.d > f.r - 1) col = "#000";
-    else if (p.d > f.r - 2) col = "#555";
-    else if (p.d <= 2) col = p.d < 1 ? "#444" : "#999";
-    else if (p.d <= 4) col = p.x - f.cx + p.y - f.cy < 0 ? "#aaa" : "#777";
-    else {
+    if (p.d > f.r - 2 || p.d <= 4) {
+      if (blades) continue;
+      if (p.d > f.r - 1) col = 0;
+      else if (p.d > f.r - 2) col = 1;
+      else if (p.d <= 2) col = p.d < 1 ? 2 : 3;
+      else col = p.x - f.cx + p.y - f.cy < 0 ? 4 : 5;
+    } else {
       let a = (p.a - angle - (p.d - 4) * 0.07) % step;
       if (a < 0) a += step;
-      col = a < step * 0.38 ? (a < step * 0.12 ? "#bbb" : "#8a8a8a") : "#262626";
+      col = a < step * 0.38 ? (a < step * 0.12 ? 6 : 7) : 8;
     }
-    R(c, p.x, p.y, 1, 1, col);
+    by[col].push(p);
   }
+  by.forEach((l, i) => {
+    if (!l.length) return;
+    c.fillStyle = FAN_INKS[i];
+    for (const p of l) c.fillRect(p.x, p.y, 1, 1);
+  });
 }
 
 // ---- motion -------------------------------------------------------------------
-// Ten frames a second on a fixed clock while a card or a port is shown: the
-// fan turns with the card's fan speed, the die's lit cells move about, and
-// a port's activity lamp blinks with its traffic. It stops
-// while the window is hidden; with less motion one settled frame is drawn.
-let anim = 0;
+// While a card or a port is shown the picture moves on the display's own
+// clock. The fan turns by the time since the last frame, in proportion to
+// the card's fan speed: still at 0, a turn and a fifth a second at 100
+// percent, so a card at 60 turns a fifth faster than one at 50 and the eye
+// can tell them apart. (The percent is the rotor's speed: an RTX 6000 Ada
+// measured 1671 rpm at 49 and 2034 at 59, 34 a percent. The picture turns
+// at about a fiftieth of that; nine blades at the real speed would only
+// flicker.) A new reading is reached over about a second, as a rotor does.
+// The die's lit cells move about and a port's activity lamp blinks ten
+// times a second, as before. It stops while the window is hidden; with
+// less motion one settled frame is drawn.
+const FAN_TOP = 1.2 * 2 * Math.PI; // radians a second at 100 percent
+const FAN_EASE = 0.5;              // seconds to close most of a change in speed
+let anim = 0, animT = 0, tick = 0;
 function animate() {
   const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !document.hidden && st.state === "ok";
-  if (want && !anim) anim = setInterval(frame, 100);
-  if (!want && anim) { clearInterval(anim); anim = 0; }
+  if (want && !anim) { animT = 0; anim = requestAnimationFrame(frame); }
+  if (!want && anim) { cancelAnimationFrame(anim); anim = 0; }
 }
-function frame() {
+function frame(t) {
+  anim = requestAnimationFrame(frame);
+  // a frame that came late still turns the fan by the time that passed,
+  // up to a quarter second: past that the window was not being drawn
+  const dt = animT ? Math.min(0.25, Math.max(0, (t - animT) / 1000)) : 0;
+  animT = t;
+  tick += dt;
+  const tenth = tick >= 0.1;
+  if (tenth) tick = tick >= 0.2 ? 0 : tick - 0.1;
   const s = last();
   for (const k of V.cards) {
     const c = s && s.cards ? s.cards[k.i] : null;
     if (!c) continue;
     const g = cardGeo(k);
-    k.frame++;
     if (g.fan) {
-      const speed = c.fan != null ? c.fan : 0;
-      if (speed > 0) k.angle += (0.03 + speed / 100 * 0.25);
+      const want = Math.max(0, c.fan || 0) / 100 * FAN_TOP;
+      if (k.spin == null) k.spin = want; // a window just opened shows the fan already turning
+      k.spin += (want - k.spin) * (1 - Math.exp(-dt / FAN_EASE));
+      if (Math.abs(want - k.spin) < 0.005) k.spin = want;
+      k.angle = (k.angle + k.spin * dt) % (2 * Math.PI);
     }
-    // a few lit cells trade places with dark ones each frame: a twinkle
+    if (!tenth) {
+      if (g.fan && k.spin > 0) drawFan(k.art.getContext("2d"), g.fan, k.angle, true);
+      continue;
+    }
+    k.frame++;
+    // a few lit cells trade places with dark ones each tenth: a twinkle
     if (!k.shimmer) k.shimmer = g.order.slice();
     const n = g.cells.length, lit = Math.round((c.util || 0) / 100 * n);
     if (lit > 0 && lit < n) {
@@ -1527,7 +1565,7 @@ function frame() {
     }
     drawCard(k, c, s);
   }
-  if (V.net) { V.net.frame++; drawPanel(s); } // the activity lamps blink, the waves pulse
+  if (tenth && V.net) { V.net.frame++; drawPanel(s); } // the activity lamps blink, the waves pulse
 }
 REDUCED.addEventListener?.("change", () => { animate(); render(); });
 
