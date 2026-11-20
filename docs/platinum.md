@@ -419,6 +419,42 @@ reader's system.
   `.off` on the label greys the words `#888`. A radio button has no
   Platinum drawing yet: the Hub app's Draw dialog and the desktop show
   the browser's, tinted `#333`.
+- A dialog in an app: one shared block,
+  `internal/server/platinum/dialog.css`, served at
+  `/platinum/dialog.css`, and `/platinum/dialog.js` beside it; an app
+  links both and never copies the block. Seven apps carried it until
+  2026-11-19, and the copies had drifted: 14px inside the panel in the
+  Hub app, Blue Pencil and Darkroom where the HIG and the desktop say 12;
+  three shadows; no tint under Notes' and Paint's; a Darkroom panel 8px
+  from a phone's edges; a Cancel 67px wide beside an OK of 58.
+  `TestDialogIsShared` fails a system app that says the block again.
+  Markup: `<div class="veil"><div class="dlg" role="dialog"
+  aria-modal="true"><h2>Title</h2> … <div class="btns"><button
+  class="ghost">Cancel</button><button class="ghost
+  default">OK</button></div></div></div>`. `.veil` covers the window with
+  12% black at `z-index: 10`, above the page and its grow box and under
+  a toast (20) and a menu (30); `.on` shows it. The panel `.dlg` stands
+  in the middle by its own auto margins and never nearer than 16px to an
+  edge; in a window too small for it the margins give way and the veil
+  scrolls, so the buttons can always be reached. The panel is `#ddd`
+  with a 1px line, white and `#999` inside and a soft 2px shadow, 330px
+  wide unless the app says another width (Darkroom's Compress 380, the
+  Mac apps' Setup details 520), 12px inside every edge; its `h2` is bold
+  12px with 10px under it; `.btns` is the row at the lower right, 12px
+  over it and 12px between buttons, `.left` in it a second action at the
+  lower left. A button in the row is 58px wide, Cancel and OK alike (one
+  width for the set, as the HIG asks), and a longer word keeps 8px at
+  each side. The script keeps the keyboard in the dialog: while a veil
+  is up, Tab and Shift-Tab go round the panel's controls and a Tab from
+  outside lands on the first. Only the Mac apps did this before, and
+  where Tab walked out, Paint's and Notes' dialogs stopped hearing
+  Escape. Return (the default button) and Escape (Cancel) stay each
+  dialog's own code. What an app keeps: its rows, a width, and a place
+  when it has a reason (Notes' question hangs 56px down, under the
+  toolbar and clear of a phone's keys; the Hub app's drawing pad takes
+  the window to 4px of its edges). The Hub app's alert, the desktop's
+  movable alert box with the red-striped bar, stands on the same veil
+  and is not this panel.
 - Combo button (Notes' Corkboard): a push button whose right end is an
   arrow part. A click on the body does the button's own function; a press
   on the arrow part shows a menu of more functions. Mac OS 9 has no such

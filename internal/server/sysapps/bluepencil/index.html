@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/checkbox.css">
 <link rel="stylesheet" href="/platinum/menu.css">
+<link rel="stylesheet" href="/platinum/dialog.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes and Hub apps) */
 :root {
@@ -103,16 +104,8 @@ textarea:focus { outline: none; }
   vertical-align: -1px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* options dialog: a Platinum panel over everything (Hub's). It sits in
-   the middle by its own auto margins, not by the veil's alignment: in a
-   window too small for it the margins give way and the veil scrolls, so
-   the buttons can always be reached — centred by alignment, a panel
-   taller than its window loses its top and its bottom alike */
-#veil { position: fixed; inset: 0; background: rgba(0,0,0,.12); display: none; overflow: auto; }
-#veil.on { display: flex; }
-#dlg { flex: none; margin: auto; width: 330px; background: var(--g300); border: 1px solid var(--black); padding: 14px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
-#dlg h2 { font-size: 12px; margin: 0 0 10px; }
+/* the options dialog is the shared veil and panel (/platinum/dialog.css
+   and dialog.js, linked, never copied); what follows is its own rows */
 #dlg .row { margin: 0 0 8px; display: grid; grid-template-columns: 58px 1fr; column-gap: 5px;
   align-items: center; }
 #dlg .row label { text-align: right; }
@@ -128,12 +121,10 @@ textarea:focus { outline: none; }
 #dlg .own label, #dlg .own .hint { display: block; }
 #dlg .own textarea { display: block; width: 100%; height: 84px; margin: 3px 0 4px; font: 12px/1.5 var(--font);
   overflow-y: scroll; overflow-x: hidden; }
-#dlg .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 12px; }
-#dlg .btns button { min-width: 58px; }
 /* a confirm on the same panel: the desktop's alert layout — the caution
    sign, a bold question, the detail under it, Cancel and the action
    button at the lower right, the default ringed, Return presses it */
-#dlg.confirm { width: 380px; max-width: calc(100vw - 24px); }
+#dlg.confirm { width: 380px; }
 #dlg .caution { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
 #dlg .caution .sign { flex: none; display: block; width: 32px; height: 32px; }
 #dlg .caution .sign svg { display: block; }
@@ -207,8 +198,8 @@ body.mobile .sess-grip { display: none; }
 
 <div id="toast"></div>
 <div id="ctx" class="dropdown" hidden></div>
-<div id="veil">
-  <div id="dlg"></div>
+<div id="veil" class="veil">
+  <div id="dlg" class="dlg"></div>
 </div>
 
 <!-- grow box sampled pixel-for-pixel from Mac OS 9 (Infinite Mac) -->
@@ -221,6 +212,7 @@ body.mobile .sess-grip { display: none; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 
+<script src="/platinum/dialog.js"></script>
 <script src="/platinum/menu.js"></script>
 <script>
 "use strict";

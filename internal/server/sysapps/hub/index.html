@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/menu.css">
+<link rel="stylesheet" href="/platinum/dialog.css">
 <style>
 /* Platinum values match the exe desktop (same block as the Notes app) */
 :root {
@@ -448,17 +449,10 @@ body.mobile #summary { padding: 2px 8px; }
 .summary .s-meta { font-size: 10px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .summary .cite { color: #666; text-decoration: none; font-size: 11px; }
 
-/* onboarding / profile dialog: a Platinum panel over everything */
-#veil { position: fixed; inset: 0; background: rgba(0,0,0,.12); display: none;
-  align-items: center; justify-content: center; }
-#veil.on { display: flex; }
-#dlg { width: 330px; background: var(--g300); border: 1px solid var(--black); padding: 14px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
-#dlg h2 { font-size: 12px; margin: 0 0 10px; }
+/* onboarding / profile dialog: the shared veil and panel
+   (/platinum/dialog.css and dialog.js, linked, never copied) */
 #dlg .row { margin: 0 0 8px; display: flex; flex-direction: column; gap: 3px; }
 #dlg label { font-size: 11px; }
-#dlg .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 12px; }
-#dlg .btns .left { margin-right: auto; } /* secondary action, lower left (HIG) */
 #dlg .err { color: var(--red); font-size: 11px; min-height: 14px; margin-top: 6px; }
 /* Draw…: the panel on the veil. It opens on the two choices a drawing is
    made of, the pad and the palette (a white list, the chosen row
@@ -468,6 +462,10 @@ body.mobile #summary { padding: 2px 8px; }
    canvas is sized to a whole number of device pixels a pad pixel
    (drawScale). Radios are the desktop's. */
 #dlg.draw { width: auto; }
+/* the pad takes the window to 4px of its edges (drawScale), so the veil
+   keeps no gutter round it and the panel no limit of its own */
+#veil:has(> #dlg.draw:not(.setup)) { padding: 0; }
+#dlg.draw:not(.setup) { max-width: none; }
 #dlg.draw.setup { width: 330px; }
 #dlg input[type=radio] { background: none; border: 0; padding: 0; box-shadow: none; accent-color: #333; margin: 0 5px 0 0; vertical-align: -2px; }
 #dlg input[type=radio]:focus { outline: none; }
@@ -554,7 +552,7 @@ body.mobile #dlg.draw.setup { width: min(330px, calc(100vw - 16px)); }
 .win-body { padding: 14px 14px 12px; }
 /* the alert's own layout, the desktop's confirm box's numbers: icon and
    text 20px apart, 24px over the button row; a phone keeps 16px gutters */
-#alert { width: min(380px, calc(100vw - 32px)); }
+#alert { flex: none; margin: auto; width: min(380px, calc(100vw - 32px)); }
 #alert .a-row { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
 #alert .a-row svg { flex: none; }
 #alert .a-text { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; cursor: text; }
@@ -563,7 +561,7 @@ body.mobile #dlg.draw.setup { width: min(330px, calc(100vw - 16px)); }
 #a-detail[hidden] { display: none; }
 #alert .btns { display: flex; gap: 12px; justify-content: flex-end; margin: 0 0 2px; }
 /* OK and Cancel are 58px wide (HIG); a longer word keeps its own width */
-#dlg .btns button, #alert .btns button { min-width: 58px; }
+#alert .btns button { min-width: 58px; padding-left: 8px; padding-right: 8px; }
 /* hub-info rows: right-aligned labels, selectable values */
 .irow { display: flex; gap: 8px; margin: 0 0 6px; align-items: baseline; }
 .ilab { width: 70px; flex: none; font-size: 11px; color: #555; text-align: right; }
@@ -806,8 +804,8 @@ body.mobile #status { padding-right: 8px; }
 <div id="ctx" class="dropdown" hidden></div>
 <div id="peek" class="dropdown" aria-hidden="true" hidden><img alt=""><div></div></div>
 <div id="at" class="dropdown" role="listbox" aria-label="Mention" hidden></div>
-<div id="veil">
-  <div id="dlg"></div>
+<div id="veil" class="veil">
+  <div id="dlg" class="dlg"></div>
   <div id="alert" class="window" role="alertdialog" aria-labelledby="a-msg" aria-describedby="a-detail">
     <div class="titlebar alert-bar"><div class="stripe"></div></div>
     <div class="win-body">
@@ -835,6 +833,7 @@ body.mobile #status { padding-right: 8px; }
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>
 
+<script src="/platinum/dialog.js"></script>
 <script src="/platinum/menu.js"></script>
 <script>
 "use strict";
@@ -2936,9 +2935,9 @@ const drawLast = () => { try { return JSON.parse(localStorage.getItem("exe-hub-d
 // the panel's dialog: the veil's, under the draw class, given back as it was
 function drawDialog(kids, setup) {
   const dlg = $("#dlg");
-  dlg.className = "draw" + (setup ? " setup" : "");
+  dlg.className = "dlg draw" + (setup ? " setup" : ""); // .dlg: the shared panel
   const off = dialog(kids);
-  return () => { dlg.className = ""; drawRefit = null; off(); };
+  return () => { dlg.className = "dlg"; drawRefit = null; off(); };
 }
 $("#draw").onclick = () => {
   if (!myProfile) { profileDialog(true); return; } // a first post needs a name, and its panel would take this one's place

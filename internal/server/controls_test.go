@@ -134,3 +134,61 @@ func TestMenuAndCheckboxAreShared(t *testing.T) {
 		}
 	}
 }
+
+// TestDialogIsShared: a dialog in an app window is one block, the veil
+// and the panel of /platinum/dialog.css, with /platinum/dialog.js to keep
+// Tab inside it. Each app with a dialog carried the block: 14px inside
+// the panel in three where the rule says 12, a Cancel 67px wide beside an
+// OK of 58, a panel that touched a phone's edges, and only the Mac apps
+// kept Tab from walking out under the veil, after which Escape no longer
+// closed Paint's and Notes' dialogs (2026-11-19). A system app with a
+// dialog links both, and none says the veil or the panel again.
+func TestDialogIsShared(t *testing.T) {
+	for _, want := range []string{".veil {", ".veil.on {", ".dlg {", ".dlg h2 {", ".dlg .btns {", ".dlg .btns button {", "padding: 12px", "min-width: 58px"} {
+		if !strings.Contains(dialogCSS, want) {
+			t.Errorf("/platinum/dialog.css has no %s", want)
+		}
+	}
+	for _, want := range []string{`"Tab"`, `".veil.on"`, "shiftKey"} {
+		if !strings.Contains(dialogJS, want) {
+			t.Errorf("/platinum/dialog.js has no %s", want)
+		}
+	}
+	// the veil's tint and the panel's bevel-and-shadow, said in a sheet of
+	// the app's own: a copy
+	copyRE := regexp.MustCompile(`(?m)^#?[\w#., -]*(veil|dlg|ask)[\w#., -]*\{[^}]*(background: rgba\(0,0,0,\.12\)|inset -1px -1px 0 #999, 2px 2px 0 rgba\(0,0,0,\.\d+\))`)
+	entries, err := fs.ReadDir(sysAppsFS, "sysapps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		dir := "sysapps/" + e.Name()
+		files, _ := fs.ReadDir(sysAppsFS, dir)
+		var all string
+		for _, f := range files {
+			name := f.Name()
+			if !strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".css") {
+				continue
+			}
+			b, err := fs.ReadFile(sysAppsFS, dir+"/"+name)
+			if err != nil {
+				continue
+			}
+			src := string(b)
+			all += src
+			if m := copyRE.FindString(src); m != "" {
+				t.Errorf("%s/%s carries a copy of the dialog's block (%.40s…): link /platinum/dialog.css", e.Name(), name, m)
+			}
+		}
+		has := func(s string) bool { return strings.Contains(all, s) }
+		if !has(`role="dialog"`) && !has(`id="veil"`) && !has(`class="veil`) {
+			continue
+		}
+		if !has(`href="/platinum/dialog.css"`) || !has(`src="/platinum/dialog.js"`) {
+			t.Errorf("%s has a dialog and does not link /platinum/dialog.css and /platinum/dialog.js", e.Name())
+		}
+		if regexp.MustCompile(`id="(veil2?|cd-veil)"(>| [^c])`).MatchString(all) {
+			t.Errorf("%s has a veil that is not the shared one (class=\"veil\")", e.Name())
+		}
+	}
+}

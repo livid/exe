@@ -120,7 +120,9 @@ truth). The UI guide is `docs/platinum.md` — read it before touching UI.
   `TestControlsAreShared` fails a system app that says the block again.
   A menu is `/platinum/menu.css` with `/platinum/menu.js`, the one
   script that lights, walks, picks and closes every app's menu; a
-  checkbox is `/platinum/checkbox.css`.
+  checkbox is `/platinum/checkbox.css`. A dialog is the veil and the
+  panel of `/platinum/dialog.css`, with `/platinum/dialog.js` to keep Tab
+  inside it.
   The `.popup` menu button is the one block in exe-stats (`popup.css`),
   linked as `/platinum/popup.css` by apps and sysapps and embedded by the
   hub as `{{popup}}`, like the chrome. The scroll bar is

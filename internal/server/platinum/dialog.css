@@ -1,0 +1,37 @@
+/* A dialog in an app window, one block for every app: a veil over the
+   window and on it the Platinum panel, laid out by the HIG's dialog
+   rules. Seven apps carried a copy, and the copies had drifted: 14px
+   inside the panel's edges in three where the rule and the desktop say
+   12, three shadows, a veil with no tint, a panel that touched a phone's
+   edges, a Cancel 67px wide beside an OK of 58. The exe daemon serves
+   this sheet at /platinum/dialog.css, and /platinum/dialog.js keeps Tab
+   inside whichever dialog is up; an app links both and never copies the
+   block. The host may set --g300 and --black. Markup:
+     <div class="veil"><div class="dlg" role="dialog" aria-modal="true">
+       <h2>Title</h2> … <div class="btns"><button class="ghost">Cancel</button>
+       <button class="ghost default">OK</button></div></div></div>
+
+   .veil covers the window with 12% black, above the page and its grow
+   box and under a menu or a toast, and takes every press; .on shows it. The panel stands in the
+   middle by its own auto margins, never nearer than 16px to an edge; in
+   a window too small for it the margins give way and the veil scrolls,
+   so the buttons can always be reached.
+
+   .dlg is the panel: #ddd, a 1px #262626 line, white inside the top and
+   left and #999 inside the bottom and right, a soft 2px shadow; 330px
+   wide unless the app says another width; 12px inside every edge. Its
+   h2 is the title, bold 12px with 10px under it. .btns is the button
+   row at the lower right, 12px over it and 12px between buttons, the
+   default rightmost and Cancel at its left; .left in it is a second
+   action, at the lower left. A button in the row is 58px wide, Cancel
+   and OK alike, and a longer word keeps 8px at each side. */
+.veil { position: fixed; inset: 0; z-index: 10; box-sizing: border-box; display: none; overflow: auto;
+  padding: 16px; background: rgba(0,0,0,.12); }
+.veil.on { display: flex; }
+.dlg { box-sizing: border-box; flex: none; margin: auto; width: 330px; max-width: 100%; padding: 12px;
+  background: var(--g300, #ddd); border: 1px solid var(--black, #262626);
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
+.dlg h2 { margin: 0 0 10px; font-size: 12px; }
+.dlg .btns { display: flex; justify-content: flex-end; gap: 12px; margin-top: 12px; }
+.dlg .btns button { min-width: 58px; padding-left: 8px; padding-right: 8px; }
+.dlg .btns .left { margin-right: auto; }

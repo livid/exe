@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/menu.css">
+<link rel="stylesheet" href="/platinum/dialog.css">
 <link rel="stylesheet" href="../macos9/mac.css">
 </head>
 <body data-api="/v1/macosx" data-hardware="PowerPC G4 · 1 GB" data-cd-gib="9" data-pointer-trims="0 0.15"
@@ -49,10 +50,10 @@
 </main>
 <footer id="status" role="status" aria-live="polite"><span id="lamp" aria-hidden="true"></span><span id="message">Checking your Mac…</span><span id="hardware">PowerPC G4 · 1 GB</span><span id="connection"></span></footer>
 
-<div id="veil">
+<div id="veil" class="veil">
   <!-- One page at a time, chosen from the bar's Setup menu: the steps,
        the Workspace volume, or the agent's way in. -->
-  <section id="dlg" role="dialog" aria-modal="true" aria-labelledby="setup-title" data-page="details">
+  <section id="dlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="setup-title" data-page="details">
     <h2 id="setup-title">Setup details</h2>
     <div id="download-progress" hidden><progress id="progress" aria-label="Installer download"></progress><div id="transfer"></div></div>
     <div id="setup" tabindex="0">
@@ -77,8 +78,8 @@
   </section>
 </div>
 
-<div id="cd-veil">
-  <section id="cd-dlg" role="dialog" aria-modal="true" aria-labelledby="cd-title">
+<div id="cd-veil" class="veil">
+  <section id="cd-dlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="cd-title">
     <h2 id="cd-title">CD image</h2>
     <div>Mounted CD</div><p id="cd-current">Checking the CD drive…</p>
     <label for="cd-images">Available images</label>
@@ -90,6 +91,7 @@
     <div class="btns"><button class="ghost default" id="cd-close">OK</button></div>
   </section>
 </div>
+<script src="/platinum/dialog.js"></script>
 <script src="/platinum/menu.js"></script>
 <script type="module" src="../macos9/app.js"></script>
 </body></html>

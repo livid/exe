@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/checkbox.css">
+<link rel="stylesheet" href="/platinum/dialog.css">
 <style>
 :root {
   --black: #262626;
@@ -276,13 +277,10 @@ body.mobile #side .head { padding: 14px 8px 4px; }
 body.mobile #grow { display: none; }
 body.mobile #status { padding-right: 8px; }
 
-/* Compress…: a Platinum panel over everything (Blue Pencil's) */
-#veil { position: fixed; inset: 0; background: rgba(0,0,0,.12); display: none; overflow: auto; z-index: 20; }
-#veil.on { display: flex; }
-#dlg { flex: none; margin: auto; width: 380px; max-width: calc(100vw - 16px); background: var(--g300);
-  border: 1px solid var(--black); padding: 14px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
-#dlg h2 { font-size: 12px; margin: 0 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Compress…: the shared veil and panel (/platinum/dialog.css and
+   dialog.js, linked, never copied), 380px wide, its title one line */
+#dlg { width: 380px; }
+#dlg h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #dlg .row { margin: 0 0 6px; display: grid; grid-template-columns: 64px 1fr; column-gap: 8px; align-items: center; }
 #dlg .row > label { text-align: right; }
 #dlg .row.off > label { color: #888; }
@@ -295,18 +293,10 @@ body.mobile #status { padding-right: 8px; }
 #dlg .checks { margin: 10px 0 0 72px; display: flex; flex-direction: column; gap: 4px; }
 /* a check box is /platinum/checkbox.css, linked above */
 #dlg .err { color: #7a1010; font-size: 11px; min-height: 16px; margin-top: 8px; }
-#dlg .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px; }
+#dlg .btns { margin-top: 4px; } /* the line for what went wrong stands over it */
 /* Turn On…: the same panel, saying what tagging sends where */
-#veil2 { position: fixed; inset: 0; background: rgba(0,0,0,.12); display: none; overflow: auto; z-index: 20; }
-#veil2.on { display: flex; }
-#ask { flex: none; margin: auto; width: 380px; max-width: calc(100vw - 16px); background: var(--g300);
-  border: 1px solid var(--black); padding: 14px;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #999, 2px 2px 0 rgba(0,0,0,.25); }
-#ask h2 { font-size: 12px; margin: 0 0 8px; }
-#ask p { margin: 0 0 14px; line-height: 16px; user-select: text; -webkit-user-select: text; }
-#ask .btns { display: flex; gap: 12px; justify-content: flex-end; }
-#ask .btns button { min-width: 58px; }
-#dlg .btns button { min-width: 58px; }
+#ask { width: 380px; }
+#ask p { margin: 0; line-height: 16px; user-select: text; -webkit-user-select: text; }
 
 /* narrow windows and phones: the toolbar's words give way to glyphs */
 @media (max-width: 500px) {
@@ -378,13 +368,13 @@ body.mobile #status { padding-right: 8px; }
 </svg>
 <input type="file" id="picker" multiple accept="image/*,video/*,.heic,.heif,.mkv,.mts,.m2ts" hidden>
 
-<div id="veil2"><div id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+<div id="veil2" class="veil"><div id="ask" class="dlg" role="dialog" aria-modal="true" aria-labelledby="ask-title">
   <h2 id="ask-title">Tag your pictures?</h2>
   <p id="ask-text"></p>
   <div class="btns"><button class="ghost" id="ask-cancel">Cancel</button><button class="ghost default" id="ask-go">Turn On</button></div>
 </div></div>
 
-<div id="veil"><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="d-title">
+<div id="veil" class="veil"><div id="dlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-title">
   <h2 id="d-title">Compress</h2>
   <div class="row"><label for="d-use">Use</label><span class="popup"><select id="d-use">
     <option value="web">Web — H.264, plays everywhere</option>
@@ -411,6 +401,7 @@ body.mobile #status { padding-right: 8px; }
   <div class="btns"><button class="ghost" id="d-cancel">Cancel</button><button class="ghost default" id="d-go">Compress</button></div>
 </div></div>
 
+<script src="/platinum/dialog.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);

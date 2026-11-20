@@ -1300,13 +1300,24 @@ var menuJS string
 //go:embed platinum/checkbox.css
 var checkboxCSS string
 
+// dialogCSS and dialogJS are the dialog of an app window, the veil and
+// the panel and the script that keeps Tab inside it, served at
+// /platinum/dialog.css and /platinum/dialog.js.
+//
+//go:embed platinum/dialog.css
+var dialogCSS string
+
+//go:embed platinum/dialog.js
+var dialogJS string
+
 // handlePlatinum serves a shared Platinum block (docs/platinum.md): the
 // pop-up menu button, which the Weather app and Blue Pencil link, and the
 // chrome, out of github.com/livid/exe-stats, and the combo button, which
 // Notes links, and the scroll bar, the controls (the push button and the
-// text field), the menu and the checkbox, which the apps link, out of
-// this package, so one fix to a block reaches every page that wears it.
-// The menu's script goes out as it is; a sheet goes out with its night.
+// text field), the menu, the checkbox and the dialog, which the apps
+// link, out of this package, so one fix to a block reaches every page
+// that wears it. A script goes out as it is; a sheet goes out with its
+// night.
 func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	var css string
 	switch r.PathValue("file") {
@@ -1324,10 +1335,16 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		css = checkboxCSS
 	case "chrome.css":
 		css = stats.ChromeCSS()
-	case "menu.js":
+	case "dialog.css":
+		css = dialogCSS
+	case "menu.js", "dialog.js":
+		js := menuJS
+		if r.PathValue("file") == "dialog.js" {
+			js = dialogJS
+		}
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		w.Write([]byte(menuJS))
+		w.Write([]byte(js))
 		return
 	default:
 		http.NotFound(w, r)

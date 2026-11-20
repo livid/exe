@@ -449,13 +449,7 @@ document.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   if (e.key === 'Escape' || (e.key === 'Enter' && !e.target.closest('a, button, select, input'))) {
     e.preventDefault(); panel.id === 'cd-dlg' ? cd.close(true) : setupDetails(false);
-  } else if (e.key === 'Tab') {
-    const items = [...panel.querySelectorAll('a[href], button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea, [tabindex="0"]')].filter(el => el.getClientRects().length);
-    const first = items[0], last = items[items.length - 1];
-    if (!panel.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  }
+  } // Tab goes round the panel: the shared dialog's script (/platinum/dialog.js)
 }, true);
 let shortcutBusy = false;
 $('#mac-keys').onchange = async e => {
