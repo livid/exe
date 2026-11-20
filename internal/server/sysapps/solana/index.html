@@ -180,6 +180,17 @@ const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker", 
 const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6", SPCX: "#4a6f96", ANT: "#d97757" };
 const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1", SPCX: "#e4ebf2", ANT: "#fbece6" };
 const SOURCE = { SPCX: "Jupiter", ANT: "Jupiter" };
+// The buttons stand in the order the ticker's menu lists the tokens, which
+// is the reader's: a row of that menu drags, and the desk keeps the order
+// in this key of the browser's (pxOrder in the desk's index.html). A token
+// the saved order does not name goes after the others.
+const ORDER_KEY = "exe_cstrip_order";
+function tokenOrder() {
+  let saved = [];
+  try { saved = (localStorage.getItem(ORDER_KEY) || "").split(","); } catch (e) {}
+  const known = saved.filter((t, i) => TOKENS.includes(t) && saved.indexOf(t) === i);
+  return [...known, ...TOKENS.filter(t => !known.includes(t))];
+}
 const source = () => SOURCE[token] || "Coinbase";
 // The chart is a canvas, and the daemon that gives the page its night
 // (docs/platinum.md, "Appearance") cannot read one: it has its colours
@@ -838,13 +849,20 @@ function setKind(k) {
 }
 
 // ---- the controls ----
-for (const t of TOKENS) {
+for (const t of tokenOrder()) {
   const b = document.createElement("button");
   b.className = "ghost" + (t === token ? " on" : ""); b.dataset.t = t;
   b.innerHTML = COINS[t] + `<span class="w">${t}</span>`;
   b.addEventListener("click", () => { if (t !== token) { selAt = 0; setToken(t); } });
   $("#tokens").append(b);
 }
+// a row dragged in the ticker's menu while this window is open: the buttons
+// take the new order where they stand (the desk is another document of the
+// same browser, so its write is heard here)
+addEventListener("storage", e => {
+  if (e.key !== ORDER_KEY) return;
+  for (const t of tokenOrder()) $("#tokens").append($(`#tokens button[data-t="${t}"]`));
+});
 for (const [f] of TFS) {
   const b = document.createElement("button");
   b.className = "ghost" + (f === tf ? " on" : ""); b.dataset.f = f; b.textContent = f;

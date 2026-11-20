@@ -1244,6 +1244,19 @@ reader's system.
   sends a Kitty graphics query in one just after its own: the window
   ignores it (`openHostTermWin`). `~/tools/playwright/exe-term-title-test.js`
   checks it on a scratch daemon.
+- A run of a desk menu's rows can drag into an order of the reader's own
+  (the ticker's tokens): each item carries its `key` and the same
+  `reorder`, which is told the keys in their new order (`ctxDragBegin`).
+  The pick-up is the lists' below, a mouse after 4px and a finger after
+  resting 500ms within 8px, so a click and a tap still pick the row. The
+  row picked up stays lit and no other lights under the pointer; a 2px
+  line of ink at the gap says where it would go, and there is none at the
+  two gaps beside the row itself, where a release moves nothing. The line
+  is the `box-shadow` of the row next to the gap, not a box placed in the
+  menu: a placed box was painted half a pixel off at 150%. The release
+  moves the row where it stands and leaves the menu up, and the click
+  that follows a drag picks nothing. `~/tools/playwright/exe-cstrip-order-test.js`
+  checks it with a mouse and a finger, on a scratch daemon.
 - A list whose rows drag to reorder (Todo, Weather) is the opposite case:
   a finger must still scroll it, so the rows keep the default
   `touch-action`. A mouse picks a row up after 4px; a touch only after

@@ -115,7 +115,7 @@ body.mobile #clock { padding: 0 10px; }
 }
 /* Whole-pixel rows keep each separator on the same device-pixel phase. */
 .dd-item { padding: 3px 22px 3px 18px; line-height: 18px; white-space: nowrap; }
-.dd-item:hover { background: var(--hl); color: #fff; }
+.dd-item:hover, .dd-item.dragging { background: var(--hl); color: #fff; }
 .dd-item.dis { color: #888; }
 .dd-item.dis:hover { background: none; color: #888; }
 /* a line that is there to be read, not picked (a module's history): inert
@@ -157,7 +157,19 @@ body.mobile #clock { padding: 0 10px; }
 @media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) {
   .dd-mark svg { shape-rendering: geometricPrecision; }
 }
-.dd-item:hover .dd-mark svg { fill: #fff; }
+.dd-item:hover .dd-mark svg, .dd-item.dragging .dd-mark svg { fill: #fff; }
+/* rows the reader drags into an order of their own (the ticker's tokens,
+   ctxDragBegin): the row picked up stays lit and no other lights under the
+   pointer, and a 2px line at the gap says where it would go — OS 9's list
+   drop indicator, as Todo's rows have it. The line is the edge of the row
+   next to the gap, in that row's ink, so it is seen by night and it is on
+   the row's own whole pixels: a box of its own, placed in the menu, came
+   out half a pixel off at Windows' 150%, two grey rows about a dark one.
+   A finger held on a row picks it up, with no iOS callout */
+.dropdown.reordering .dd-item:not(.dragging) { pointer-events: none; }
+.dd-item.drags { -webkit-touch-callout: none; }
+.dd-item.drop-before { box-shadow: inset 0 2px 0 currentColor; }
+.dd-item.drop-after { box-shadow: inset 0 -2px 0 currentColor; }
 .dd-item.dis .dd-mark svg { fill: #888; }
 /* the price module's rows line up in columns: symbol, dollars, day change,
    and the SOL price of the ecosystem tokens */
@@ -8093,6 +8105,7 @@ function ctxCloseSubs(depth) { // close every panel deeper than depth
 }
 function hideCtxMenu() {
   ctxHoldClear();
+  ctxDragEnd();
   if (ctxMenu.hidden) return;
   ctxCloseSubs(0);
   ctxMenu.hidden = true;
@@ -8154,7 +8167,8 @@ document.addEventListener("mousemove", e => {
 // lays every row out with the icon column. Submenus open on hover (a click
 // opens them too, for touch) to the right of the parent, overlapping it by
 // 3px with the first item level with the parent item, or to the left when
-// there's no room.
+// there's no room. Rows that carry a `key` and the same `reorder` drag into
+// an order of the reader's own (ctxDragBegin, below).
 // the dot a module menu puts before its current choice (OS 9's, 5px)
 const DD_MARK = `<svg width="6" height="6" viewBox="0 0 6 6" shape-rendering="crispEdges"><path d="M1 0h4v1H1zM0 1h6v4H0zM1 5h4v1H1z"/></svg>`;
 function ctxFill(panel, items, depth) {
@@ -8172,10 +8186,94 @@ function ctxFill(panel, items, depth) {
     const act = sub ? () => ctxOpenSub(d, panel, it.items, depth + 1) : () => ctxCloseSubs(depth);
     d.addEventListener("mouseenter", e => ctxHover(e, depth, act));
     if (sub) d.addEventListener("click", e => { e.stopPropagation(); ctxHoldClear(); act(); });
-    else if (!it.dis) d.addEventListener("click", () => { if (ctxTapOpened()) return; hideCtxMenu(); it.act(); });
+    else if (!it.dis) d.addEventListener("click", () => { if (ctxTapOpened() || Date.now() - ctxDragAt < 400) return; hideCtxMenu(); it.act(); });
+    if (it.reorder && it.key != null) {
+      d._key = it.key; d._reorder = it.reorder;
+      d.classList.add("drags");
+      d.addEventListener("pointerdown", e => ctxDragBegin(e, d, panel));
+    }
     panel.append(d);
   }
 }
+// ---- menu rows that drag into an order ----
+// The rows of a panel that carry the same `reorder` are one run, and a row
+// of it dragged up or down goes to the gap the pointer is over: the row
+// stays lit, a line marks the gap (none at the two gaps beside the row
+// itself, where a release moves nothing), and at the release the row is moved
+// where it stands — the menu stays up, to go on arranging — and `reorder`
+// is told the run's keys in their new order. The pick-up is Todo's and
+// Weather's (docs/platinum.md): a mouse after 4px up or down, a finger
+// after resting 500ms within 8px, the phone's long press; a quicker lift is
+// the tap that picks the row. A row let go after it was picked up is not
+// picked by the click that follows, wherever it was let go.
+let ctxDrag = null, ctxDragAt = 0; // ctxDrag: {row, panel, rows, from, mark, pid, x0, y0, active, gap, hold}
+function ctxDragBegin(e, row, panel) {
+  if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+  ctxDragEnd();
+  ctxDrag = { row, panel, pid: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, gap: -1, hold: 0 };
+  if (e.pointerType !== "mouse") ctxDrag.hold = setTimeout(() => { ctxDragPick(); ctxDragTo(ctxDrag.y0); }, 500);
+  addEventListener("pointermove", ctxDragMove);
+  addEventListener("pointerup", ctxDragUp);
+  addEventListener("pointercancel", ctxDragEnd);
+}
+function ctxDragPick() {
+  const d = ctxDrag;
+  d.hold = 0;
+  d.active = true;
+  d.rows = [...d.panel.children].filter(r => r._reorder === d.row._reorder);
+  d.from = d.rows.indexOf(d.row);
+  d.row.classList.add("dragging");
+  d.panel.classList.add("reordering");
+}
+function ctxDragMove(e) {
+  const d = ctxDrag;
+  if (!d || e.pointerId !== d.pid) return;
+  if (!d.active) {
+    if (d.hold) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) >= 8) ctxDragEnd(); return; }
+    if (Math.abs(e.clientY - d.y0) < 4) return;
+    ctxDragPick();
+  }
+  ctxDragTo(e.clientY);
+}
+// the gap the pointer is over: above the first row whose middle is under
+// it. Its line is the top edge of the row under the gap, or the bottom edge
+// of the last row
+function ctxDragTo(y) {
+  const d = ctxDrag, n = d.rows.length;
+  d.gap = d.rows.filter(r => { const b = r.getBoundingClientRect(); return y > b.top + b.height / 2; }).length;
+  ctxDragMark(d, d.gap === d.from || d.gap === d.from + 1 ? null : d.rows[Math.min(d.gap, n - 1)], d.gap < n ? "drop-before" : "drop-after");
+}
+function ctxDragMark(d, row, cls) {
+  if (d.mark) d.mark.classList.remove("drop-before", "drop-after");
+  d.mark = row;
+  if (row) row.classList.add(cls);
+}
+function ctxDragUp(e) {
+  const d = ctxDrag;
+  if (!d || e.pointerId !== d.pid) return;
+  ctxDragEnd();
+  if (!d.active) return;
+  ctxDragAt = Date.now();
+  if (d.gap < 0 || d.gap === d.from || d.gap === d.from + 1) return; // let go where it was
+  d.panel.insertBefore(d.row, d.gap < d.rows.length ? d.rows[d.gap] : d.rows[d.rows.length - 1].nextSibling);
+  d.row._reorder([...d.panel.children].filter(r => r._reorder === d.row._reorder).map(r => r._key));
+}
+function ctxDragEnd() {
+  const d = ctxDrag;
+  if (!d) return;
+  ctxDrag = null;
+  clearTimeout(d.hold);
+  d.row.classList.remove("dragging");
+  d.panel.classList.remove("reordering");
+  ctxDragMark(d, null);
+  removeEventListener("pointermove", ctxDragMove);
+  removeEventListener("pointerup", ctxDragUp);
+  removeEventListener("pointercancel", ctxDragEnd);
+}
+// once a finger has picked a row up its moves drag the row and pan nothing,
+// and its long press is no context menu (Android sends one as it is picked up)
+addEventListener("touchmove", e => { if (ctxDrag && ctxDrag.active) e.preventDefault(); }, { passive: false });
+addEventListener("contextmenu", e => { if (ctxDrag) { e.preventDefault(); e.stopPropagation(); } }, true);
 function ctxOpenSub(item, parent, items, depth) {
   if (ctxPanels[depth - 1] && ctxPanels[depth - 1]._owner === item) return; // already up
   ctxCloseSubs(depth - 1);
@@ -14411,6 +14509,21 @@ cfStripPaint();
 const PX_TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX", "ANT"];
 const PX_PAIRS = ["SOL-USD", "PUMP-USD", "MET-USD", "SKR-USD", "SPCX-USD", "ANT-USD", "PUMP-SOL", "MET-SOL", "SKR-SOL", "SPCX-SOL", "ANT-SOL"];
 const PX_ICON = { SOL: "solana", PUMP: "pump", MET: "meteora", SKR: "seeker", SPCX: "spcx", ANT: "ant" }; // ICON_DEFS keys
+// The order the menu lists them in is the reader's: a row of the menu drags
+// up or down (ctxDragBegin), and the order is kept per browser, like the
+// tile's token. The Solana app reads the same key for its buttons. A token
+// the saved order does not name, one added since, goes after the others.
+const PX_ORDER_KEY = "exe_cstrip_order";
+function pxOrder() {
+  let saved = [];
+  try { saved = (localStorage.getItem(PX_ORDER_KEY) || "").split(","); } catch (e) {}
+  const known = saved.filter((t, i) => PX_TOKENS.includes(t) && saved.indexOf(t) === i);
+  return [...known, ...PX_TOKENS.filter(t => !known.includes(t))];
+}
+function pxReorder(order) {
+  try { localStorage.setItem(PX_ORDER_KEY, order.join(",")); } catch (e) {}
+  pxStripPaint(); // the tile's tooltip lists them in the same order
+}
 const csSol = $("#cs-sol");
 let pxShown = "SOL";
 try { const t = localStorage.getItem("exe_cstrip_token"); if (PX_TOKENS.includes(t)) pxShown = t; } catch (e) {}
@@ -14463,7 +14576,7 @@ function pxStripPaint() {
   $("#cs-sol .cs-ico").innerHTML = iconCurrent(PX_ICON[pxShown]);
   const q = pxQuote(pxShown + "-USD");
   $("#cs-sol .cs-txt").replaceChildren(...(q ? pxUSD(q.spot, true) : ["—"]));
-  csSol.title = pxLast ? PX_TOKENS.map(pxLine).join("\n") + "\n" + pxHead() : L("Solana prices — checking…");
+  csSol.title = pxLast ? pxOrder().map(pxLine).join("\n") + "\n" + pxHead() : L("Solana prices — checking…");
 }
 async function pxRefresh(force) {
   try {
@@ -14559,7 +14672,7 @@ function pxStripMenu() {
   showCtxMenu(0, 0, [
     { label: pxHead(), dis: true },
     "-",
-    ...PX_TOKENS.map(tok => ({ label: pxRow(tok), icon: iconCurrent(PX_ICON[tok]), mark: tok === pxShown, act: () => {
+    ...pxOrder().map(tok => ({ label: pxRow(tok), icon: iconCurrent(PX_ICON[tok]), mark: tok === pxShown, key: tok, reorder: pxReorder, act: () => {
       pxShown = tok;
       try { localStorage.setItem("exe_cstrip_token", tok); } catch (e) {}
       pxStripPaint();
@@ -14573,7 +14686,7 @@ function pxStripMenu() {
     { label: L("Open Solana…"), act: () => openSolana(pxShown), dis: !hasSolanaApp() },
     "-",
     { label: L("Update Now"), act: () => pxRefresh(true).then(() =>
-      toast(pxLast ? PX_TOKENS.map(pxLine).join(" · ") : L("Coinbase did not answer."))) },
+      toast(pxLast ? pxOrder().map(pxLine).join(" · ") : L("Coinbase did not answer."))) },
   ], () => { csSol.classList.remove("down"); csMenuClosedAt = Date.now(); });
   csSol.classList.add("down");
   csMenuAt(csSol);

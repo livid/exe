@@ -463,6 +463,12 @@ their price in SOL as well: SPCX at about 1.9 SOL reads 1.916 SOL. Its
 first line names the source of the prices and their time, and **Update
 Now** fetches them again.
 
+The order of the tokens is yours. Drag a token's row up or down in the
+menu: a line shows where the row will go, and the menu stays open while
+you arrange. On a phone, hold a finger on the row for half a second, then
+drag. The order is kept in this browser, and the Solana app's buttons
+stand in the same order.
+
 A long run of zeros after the point folds into a small sunk count, so PUMP's
 0.00003717 SOL reads 0.0₄3717 SOL, MET's 0.002404 SOL reads 0.0₂2404 SOL,
 and the column lines up. A price in SOL folds from two zeros, a dollar price
@@ -5326,7 +5332,8 @@ down and green up, with its change beside it.
   ticker's menu, or by a click on the words of a big-move notice. Opened
   on a move, the app brings that move into view, rings it, and writes its
   words in a box.
-- **Pick a token** with the six buttons at the top.
+- **Pick a token** with the six buttons at the top. They stand in the
+  order of the ticker's menu, which you set by dragging its rows.
 - **Bookmark a chart**: open the app at its own address, `/apps/solana/`
   on the desktop's host, and the address ends in the token and the
   timeframe, such as `#coin=PUMP&tf=15m`. It follows each button you press,

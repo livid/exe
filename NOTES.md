@@ -10,6 +10,6 @@ before it said is kept in CHANGELOG.md.
 - **Desk** on a phone: a dialog stays above the keys, and Newsfeed, Chat and Trash end the icon grid.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
-- **Solana** ticker and app: SPCX and ANT, the tokenized SpaceX and Anthropic shares. On-chain volume too.
+- **Solana**: SPCX and ANT, tokenized shares, and on-chain volume. Drag the ticker menu's rows to reorder.
 - **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.
 - **Activity Monitor**: the CPU's power, a month's cost at SCE's rates, and fans that turn at the card's pace.
