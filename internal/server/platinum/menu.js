@@ -14,7 +14,12 @@
    - A press and release on a row picks it, and so does a release on a
      row after a press held from somewhere else on the menu, as a Mac's
      menus pick. { drag: true } says the press that showed the menu is
-     still down, so its release on a row picks too.
+     still down, so its release on a row picks too. A press let go on the
+     row it began on is picked by its click, not by its release: the menu
+     is then still under the finger when the click comes, where a menu
+     put away at the release would let a finger's click through to the
+     page beneath (it opened an issue under Projects' menu, 2026-11-19).
+     A release that picks is followed by no click the page can hear.
    - ArrowDown and ArrowUp walk the rows that can be had and stop at the
      ends, Home and End go to them, Return picks the lit row. Escape puts
      the menu away and is the menu's alone: nothing under it hears it.
@@ -90,6 +95,14 @@
     if (m.o.pick) m.o.pick(row);
     else if (row._act) row._act();
   }
+  // quiet: the click that may follow a release that picked is nobody's.
+  // The menu is away by then, and the click would go to what was under it.
+  function quiet() {
+    const eat = e => { e.preventDefault(); e.stopPropagation(); off(); };
+    const off = () => { document.removeEventListener("click", eat, true); clearTimeout(t); };
+    const t = setTimeout(off, 500);
+    document.addEventListener("click", eat, true);
+  }
   // show: the rows are written, the menu is laid out at the window's
   // corner to be measured, a whole number of pixels wide so that its
   // right line is one device pixel, and then put in its place
@@ -104,6 +117,7 @@
     up = m;
     m.from = (opt && opt.anchor) || null;
     m.armed = !!(opt && opt.drag);
+    m.down = null;
     px = py = NaN;
     if (m.o.button) m.o.button.setAttribute("aria-expanded", "true");
     if (m.o.opened) m.o.opened();
@@ -122,13 +136,19 @@
     el.addEventListener("pointerdown", e => {
       if (up !== m || e.button) return;
       m.armed = true;
-      light(m, rowAt(m, e.target));
+      m.down = rowAt(m, e.target);
+      light(m, m.down);
     });
     el.addEventListener("pointerup", e => {
       if (up !== m || e.button || !m.armed) return;
-      choose(m, rowAt(m, e.target));
+      const row = rowAt(m, e.target), same = row && row === m.down;
+      m.down = null;
+      if (same || !live(row)) return; // one row pressed and let go: its click picks
+      quiet();
+      choose(m, row);
     });
-    // a click that no pointer made: a screen reader's, or a script's
+    // a press let go where it began, and a click that no pointer made (a
+    // screen reader's, a script's)
     el.addEventListener("click", e => choose(m, rowAt(m, e.target)));
     el.addEventListener("mousedown", e => e.preventDefault()); // the caret stays where it is
     el.addEventListener("contextmenu", e => e.preventDefault());

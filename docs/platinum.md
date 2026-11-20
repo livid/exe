@@ -421,7 +421,12 @@ reader's system.
   keys', and never a `.dis` one (`#888`); the pointer leaving the menu
   leaves no row lit; a press and release on a row picks it, and so does
   a release on a row after a press held from elsewhere on the menu or
-  from the button that showed it (`drag`), as a Mac's menus pick;
+  from the button that showed it (`drag`), as a Mac's menus pick. A
+  press let go on the row it began on is picked by its click and not by
+  its release: a menu put away at the release let a finger's click
+  through to the page beneath (a tap on Notes' board menu opened the
+  note under it; found by Projects' phone test, 2026-11-19), and a
+  release that does pick is followed by no click the page can hear;
   ArrowDown and ArrowUp walk the rows and stop at the ends, Home and End
   go to them, Return picks; Escape puts the menu away and nothing under
   it hears that Escape; a press anywhere else and the window losing the
