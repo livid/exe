@@ -5863,7 +5863,7 @@ let tsLast = null; // the last /v1/tailscale answer, for the same reason
 // the Control Strip's price module: one coin per token — the same struck
 // coin (an object) in the token's colour, the mark on its face saying
 // which: Solana's three bars, pump.fun's pill, Meteora's streaks, the
-// Seeker phone, SpaceX's rocket. coinIcon strikes them; each is its own
+// Seeker phone, SpaceX's rocket, Anthropic's spark. coinIcon strikes them; each is its own
 // `let` so the Icon Editor can repaint any one
 const coinIcon = (face, hi, lo, mark) => `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <path fill="${face}" d="M5 1h6v1H5zM3 2h10v1H3zM2 3h12v2H2zM1 5h14v6H1zM2 11h12v2H2zM3 13h10v1H3zM5 14h6v1H5z"/>
@@ -5891,6 +5891,8 @@ let SPCX_ICON = coinIcon("#5c7a99", "#a9c0d6", "#3d5470", // a rocket: its windo
   <path fill="#000" d="M7 6h2v2H7z"/>
   <path fill="#ffd000" d="M7 12h2v1H7z"/>
   <path fill="#ff6a00" d="M7 13h2v1H7z"/>`);
+let ANT_ICON = coinIcon("#ebdfc9", "#fffaf0", "#b8a98c", // a spark of eight rays, clay on paper
+  `<path fill="#d97757" d="M7 3h2v10H7zM3 7h10v2H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM11 4h1v1H11zM10 5h1v1H10zM9 6h1v1H9zM4 11h1v1H4zM5 10h1v1H5zM6 9h1v1H6zM11 11h1v1H11zM10 10h1v1H10zM9 9h1v1H9z"/>`);
 let pxLast = null; // the last Coinbase answer, for the same reason
 // the Control Strip's agent usage module: the two agents' desktop Macs at the
 // strip's own 16 grid, the screen mark redrawn to fit — Claude Code's orange
@@ -7550,6 +7552,7 @@ const ICON_DEFS = [
   { key: "meteora", label: L("MET coin"), size: 16, get: () => MET_ICON, set: s => MET_ICON = s },
   { key: "seeker", label: L("SKR coin"), size: 16, get: () => SKR_ICON, set: s => SKR_ICON = s },
   { key: "spcx", label: L("SPCX coin"), size: 16, get: () => SPCX_ICON, set: s => SPCX_ICON = s },
+  { key: "ant", label: L("ANT coin"), size: 16, get: () => ANT_ICON, set: s => ANT_ICON = s },
   { key: "claude-mini", label: L("Claude Code (mini)"), size: 16, get: () => CLAUDE_MINI_ICON, set: s => CLAUDE_MINI_ICON = s,
     note: L("the Control Strip's usage meter wears the chosen agent's Mac") },
   { key: "codex-mini", label: L("Codex (mini)"), size: 16, get: () => CODEX_MINI_ICON, set: s => CODEX_MINI_ICON = s },
@@ -14396,8 +14399,8 @@ cfStripPaint();
 // ---- Control Strip: Solana prices ----
 // The price ticker is a wide module, the way OS 9's battery module was: the
 // chosen token's coin and dollar price, and a menu with them all — SOL, and
-// the ecosystem tokens PUMP, MET and SKR and SPCX, SpaceX's tokenized
-// share, with their prices in SOL as well, each row beside its coin the
+// the ecosystem tokens PUMP, MET and SKR, and SPCX and ANT, SpaceX's and
+// Anthropic's tokenized shares, with their prices in SOL as well, each row beside its coin the
 // way the Application menu showed programs.
 // The figures are Coinbase's public spot prices by way of the daemon
 // (/v1/prices caches them a minute for every desktop on the node), and
@@ -14405,9 +14408,9 @@ cfStripPaint();
 // a row puts that token on the tile, remembered per browser like the strip.
 // PX_PAIRS is the daemon's alertPairs, in its order: the sampler fills the
 // cache under that list (go test ./internal/server says when they differ)
-const PX_TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX"];
-const PX_PAIRS = ["SOL-USD", "PUMP-USD", "MET-USD", "SKR-USD", "SPCX-USD", "PUMP-SOL", "MET-SOL", "SKR-SOL", "SPCX-SOL"];
-const PX_ICON = { SOL: "solana", PUMP: "pump", MET: "meteora", SKR: "seeker", SPCX: "spcx" }; // ICON_DEFS keys
+const PX_TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX", "ANT"];
+const PX_PAIRS = ["SOL-USD", "PUMP-USD", "MET-USD", "SKR-USD", "SPCX-USD", "ANT-USD", "PUMP-SOL", "MET-SOL", "SKR-SOL", "SPCX-SOL", "ANT-SOL"];
+const PX_ICON = { SOL: "solana", PUMP: "pump", MET: "meteora", SKR: "seeker", SPCX: "spcx", ANT: "ant" }; // ICON_DEFS keys
 const csSol = $("#cs-sol");
 let pxShown = "SOL";
 try { const t = localStorage.getItem("exe_cstrip_token"); if (PX_TOKENS.includes(t)) pxShown = t; } catch (e) {}

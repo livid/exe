@@ -454,10 +454,11 @@ once at the machine.
 
 ### Control Strip: Solana ticker
 
-The tile shows a token's coin and its dollar price: SOL, PUMP, MET, SKR or
-SPCX, SpaceX's tokenized share. Pick the one the tile wears from its menu.
+The tile shows a token's coin and its dollar price: SOL, PUMP, MET, SKR,
+SPCX or ANT. SPCX and ANT are SpaceX's and Anthropic's tokenized shares.
+Pick the one the tile wears from its menu.
 
-The menu lists all five with their day change, and the four after SOL with
+The menu lists all six with their day change, and the five after SOL with
 their price in SOL as well: SPCX at about 1.9 SOL reads 1.916 SOL. Its
 first line names the source of the prices and their time, and **Update
 Now** fetches them again.
@@ -576,6 +577,10 @@ within an hour or within a day:
 | MET | 6% | 15% |
 | SKR | 8% | 25% |
 | SPCX | 3% | 6% |
+
+ANT is on the ticker without a rule: it began to trade on 2026-11-19, and
+a rule is set by a month of a token's hours. No move of ANT notifies you
+yet.
 
 There are never more than four per token in 24 hours. A move that qualifies
 while the four are spent is counted into the next one. Each move is also a
@@ -3654,7 +3659,7 @@ These are part of exe itself, and each has a chapter of its own.
 | **Blue Pencil** | `bluepencil` | A proofreader that runs on your own model. | [Blue Pencil](https://exe.v2core.com/docs/using/blue-pencil) |
 | **Dict** | `dict` | A dictionary from English and five other languages into Chinese, Japanese or Korean. | [Dict](https://exe.v2core.com/docs/using/dict) |
 | **Analytics** | `analytics` | The traffic Cloudflare's edge saw for the hostnames this node publishes. | [Analytics](https://exe.v2core.com/docs/using/analytics) |
-| **Solana** | `solana` | A trading chart of SOL, PUMP, MET, SKR or SPCX, candles or a line, its big moves marked. | [Solana](https://exe.v2core.com/docs/using/solana) |
+| **Solana** | `solana` | A trading chart of SOL, PUMP, MET, SKR, SPCX or ANT, candles or a line, its big moves marked. | [Solana](https://exe.v2core.com/docs/using/solana) |
 | **Activity Monitor** | `activity` | Each core and each graphics card of this node or a joined one, live, as pixel art. | [Activity Monitor](https://exe.v2core.com/docs/using/activity-monitor) |
 | **Welcome** | `welcome` | exe in six cards. It has no desktop icon: choose **Help → Welcome…**. | [The desktop](https://exe.v2core.com/docs/using/the-desktop) |
 | **Extras** | `extras` | Turns the extra apps, Planet, Easel and Projects on and off. It has no desktop icon: press **Extras…** on Welcome's Apps card. | This chapter, under **Extras** |
@@ -5310,18 +5315,18 @@ stream open.
 
 ## Solana
 
-**Solana** is a price chart of SOL, PUMP, MET, SKR or SPCX, the tokens of
-the Control Strip's ticker (SPCX is SpaceX's tokenized share, from Backpack
-Securities), drawn from Coinbase's candles the way a trading chart draws
-them. Coinbase does not list SPCX, so its candles and its price are
-Jupiter's. Each big move of the token stands on its candle as a dot, red
+**Solana** is a price chart of SOL, PUMP, MET, SKR, SPCX or ANT, the tokens
+of the Control Strip's ticker (SPCX and ANT are SpaceX's and Anthropic's
+tokenized shares, from Backpack Securities), drawn from Coinbase's candles
+the way a trading chart draws them. Coinbase lists neither share, so their
+candles and their prices are Jupiter's. Each big move of the token stands on its candle as a dot, red
 down and green up, with its change beside it.
 
 - **Open it** from its desktop icon, from **Open Solana…** in the Solana
   ticker's menu, or by a click on the words of a big-move notice. Opened
   on a move, the app brings that move into view, rings it, and writes its
   words in a box.
-- **Pick a token** with the five buttons at the top.
+- **Pick a token** with the six buttons at the top.
 - **Bookmark a chart**: open the app at its own address, `/apps/solana/`
   on the desktop's host, and the address ends in the token and the
   timeframe, such as `#coin=PUMP&tf=15m`. It follows each button you press,
@@ -5355,7 +5360,7 @@ down and green up, with its change beside it.
 The candles are Coinbase Exchange's, fetched by the daemon and shared by
 every desktop open on the node: a page of 300 at a time (150 for 4h,
 which the daemon folds from the hour's candles on four-hour UTC
-boundaries). SPCX's are Jupiter's chart candles, the ones jup.ag draws,
+boundaries). SPCX's and ANT's are Jupiter's chart candles, the ones jup.ag draws,
 in the same pages; the status line says whose candles you see. A minute with no trade has no candle on Coinbase; the chart
 fills such a slot with a flat candle at the last close, as TradingView
 does, so a quiet pair reads as a line. A big move is one that passed the ticker's thresholds

@@ -41,11 +41,13 @@ var alertRules = map[string]alertRule{
 // alertTokens is the order the ticker shows them, and the Solana app's
 // list; alertPairs is the ticker's exact pair list (PX_PAIRS in the
 // desk's index.html), so the sampler's answer is the one the tile asks
-// for. Every token but SOL has its SOL cross rate too (SPCX's, a share's,
-// from Jupiter: its dollar price over SOL's).
-var alertTokens = []string{"SOL", "PUMP", "MET", "SKR", "SPCX"}
+// for. Every token but SOL has its SOL cross rate too (a share's, SPCX's
+// or ANT's, from Jupiter: its dollar price over SOL's). A token with no
+// line in alertRules is sampled and shown, and never alerts: ANT, until it
+// has a month of hours to set a rule by.
+var alertTokens = []string{"SOL", "PUMP", "MET", "SKR", "SPCX", "ANT"}
 
-const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,SPCX-USD,PUMP-SOL,MET-SOL,SKR-SOL,SPCX-SOL"
+const alertPairs = "SOL-USD,PUMP-USD,MET-USD,SKR-USD,SPCX-USD,ANT-USD,PUMP-SOL,MET-SOL,SKR-SOL,SPCX-SOL,ANT-SOL"
 
 func isAppToken(tok string) bool { return slices.Contains(alertTokens, tok) }
 
@@ -501,8 +503,8 @@ func (s *Server) handleAlerts(w http.ResponseWriter, r *http.Request) {
 // samples (one a minute, the 25 hours the alerts keep), its moves of the
 // last two days and the rule they qualified by, out of the alerts' own
 // state. The samples are what the rule judged, so a move marked on the
-// line sits on the price it was judged at. A token of the app alone has
-// samples, no moves, and a null rule.
+// line sits on the price it was judged at. A token with no rule yet (ANT)
+// has samples, no moves, and a null rule.
 func (s *Server) handlePriceHistory(w http.ResponseWriter, r *http.Request) {
 	tok := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("token")))
 	if tok == "" {

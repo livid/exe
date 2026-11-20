@@ -198,6 +198,36 @@ func TestAlertAppOnlyToken(t *testing.T) {
 	}
 }
 
+// ANT is on the ticker and in the app with no rule yet: it has its day of
+// samples and a null rule, and no move of its, however big, alerts.
+func TestTokenWithoutRule(t *testing.T) {
+	if _, ok := alertRules["ANT"]; ok {
+		t.Skip("ANT has a rule now: this test was for the time before it")
+	}
+	st := &alertState{Samples: map[string][]priceSample{}, PrevHit: map[string]bool{}, NextID: 1}
+	t0 := time.Date(2026, 11, 20, 13, 0, 0, 0, time.UTC)
+	for m := 0; m <= 95; m++ {
+		now := t0.Add(time.Duration(m) * time.Minute)
+		p := 88.0
+		if m >= 90 {
+			p = 120 // +36% within the hour
+		}
+		st.Samples["SOL"] = appendSample(st.Samples["SOL"], priceSample{T: now.Unix(), P: 72}, now)
+		st.Samples["ANT"] = appendSample(st.Samples["ANT"], priceSample{T: now.Unix(), P: p}, now)
+		if got := alertStep(st, "ANT", now); got != nil {
+			t.Fatalf("minute %d: a token with no rule alerted: %+v", m, *got)
+		}
+	}
+	s := &Server{alerts: st}
+	rec := httptest.NewRecorder()
+	s.handlePriceHistory(rec, httptest.NewRequest(http.MethodGet, "/v1/prices/history?token=ant", nil))
+	var out map[string]any
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != http.StatusOK || out["token"] != "ANT" || len(out["samples"].([]any)) != 96 || out["rule"] != nil {
+		t.Errorf("ANT's history: %d token %v, %d samples, rule %v", rec.Code, out["token"], len(out["samples"].([]any)), out["rule"])
+	}
+}
+
 // The sampler fills the price cache under alertPairs, and the tile asks
 // for PX_PAIRS: the two must be the same list in the same order, or every
 // desk's poll misses the cache and goes to Coinbase itself. The tile's

@@ -36,21 +36,23 @@ var (
 )
 
 // solanaMints is the mint behind each symbol the fallback can price: the
-// ticker's tokens, each Jupiter's verified token of that symbol (SPCX the
-// one Backpack Securities issues for SpaceX). USD needs none — Jupiter's
-// prices are in dollars.
+// ticker's tokens, each Jupiter's verified token of that symbol (SPCX and
+// ANT the ones Backpack Securities issues for SpaceX and for Anthropic).
+// USD needs none — Jupiter's prices are in dollars.
 var solanaMints = map[string]string{
 	"SOL":  "So11111111111111111111111111111111111111112", // wrapped SOL
 	"PUMP": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
 	"MET":  "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
 	"SKR":  "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
 	"SPCX": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb", // SpaceX, Backpack Securities' tokenized share
+	"ANT":  "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe", // Anthropic, Backpack Securities' tokenized share
 }
 
 // jupiterOnly are the symbols Coinbase is never asked about: it does not
 // list them, and a symbol it lists one day could be another asset's. Their
-// pairs go to Jupiter straight away, by mint.
-var jupiterOnly = map[string]bool{"SPCX": true}
+// pairs go to Jupiter straight away, by mint. Coinbase's ANT was Aragon's
+// token, delisted since.
+var jupiterOnly = map[string]bool{"SPCX": true, "ANT": true}
 
 const (
 	pricesTTL      = 60 * time.Second // Coinbase's own cache hint for spot prices

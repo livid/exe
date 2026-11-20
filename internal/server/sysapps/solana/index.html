@@ -172,14 +172,14 @@ async function api(url) {
   return r.json();
 }
 
-// the five tokens of the Control Strip's ticker, in its order (SPCX is
-// SpaceX's tokenized share), each with its coin — the strip's own struck
+// the six tokens of the Control Strip's ticker, in its order (SPCX and ANT
+// are SpaceX's and Anthropic's tokenized shares), each with its coin — the strip's own struck
 // coin in the token's colour — and the colour its line is drawn in. A token Coinbase does not list has Jupiter's candles.
-const TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX"];
-const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker", SPCX: "SpaceX" };
-const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6", SPCX: "#4a6f96" };
-const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1", SPCX: "#e4ebf2" };
-const SOURCE = { SPCX: "Jupiter" };
+const TOKENS = ["SOL", "PUMP", "MET", "SKR", "SPCX", "ANT"];
+const NAMES = { SOL: "Solana", PUMP: "pump.fun", MET: "Meteora", SKR: "Seeker", SPCX: "SpaceX", ANT: "Anthropic" };
+const LINE = { SOL: "#9945ff", PUMP: "#19c37d", MET: "#f54b00", SKR: "#14b8a6", SPCX: "#4a6f96", ANT: "#d97757" };
+const UNDER = { SOL: "#efe8ff", PUMP: "#e2f7ec", MET: "#ffe9df", SKR: "#dff4f1", SPCX: "#e4ebf2", ANT: "#fbece6" };
+const SOURCE = { SPCX: "Jupiter", ANT: "Jupiter" };
 const source = () => SOURCE[token] || "Coinbase";
 // The chart is a canvas, and the daemon that gives the page its night
 // (docs/platinum.md, "Appearance") cannot read one: it has its colours
@@ -194,7 +194,7 @@ const NIGHT = { axis: "#9e9e9e", grid: "#2a2a2a", rule: "#4c4c4c", label: "#b4b4
   up: "#5fcf85", down: "#ff8a80", upVol: "rgba(95,207,133,.45)", downVol: "rgba(255,138,128,.45)",
   bb: "130,160,255", bbBand: ".10", rsi: "#b39ddb", rsiBand: "rgba(179,157,219,.10)",
   ring: "#e2e2e2", halo: "#1c1c1c", box: "#2b2b2b", boxEdge: "#e2e2e2", tag: "#e2e2e2", tagText: "#1c1c1c",
-  under: { SOL: "#332345", PUMP: "#1b3a2e", MET: "#432517", SKR: "#1b3835", SPCX: "#1f2935" } };
+  under: { SOL: "#332345", PUMP: "#1b3a2e", MET: "#432517", SKR: "#1b3835", SPCX: "#1f2935", ANT: "#3b2a23" } };
 let P = DAY;
 const coinIcon = (face, hi, lo, mark) => `<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <path fill="${face}" d="M5 1h6v1H5zM3 2h10v1H3zM2 3h12v2H2zM1 5h14v6H1zM2 11h12v2H2zM3 13h10v1H3zM5 14h6v1H5z"/>
@@ -224,6 +224,9 @@ const COINS = {
   <path fill="#000" d="M7 6h2v2H7z"/>
   <path fill="#ffd000" d="M7 12h2v1H7z"/>
   <path fill="#ff6a00" d="M7 13h2v1H7z"/>`),
+  // a spark of eight rays, clay on paper
+  ANT: coinIcon("#ebdfc9", "#fffaf0", "#b8a98c",
+    `<path fill="#d97757" d="M7 3h2v10H7zM3 7h10v2H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM11 4h1v1H11zM10 5h1v1H10zM9 6h1v1H9zM4 11h1v1H4zM5 10h1v1H5zM6 9h1v1H6zM11 11h1v1H11zM10 10h1v1H10zM9 9h1v1H9z"/>`),
 };
 
 // the timeframes, as a trading chart names them, each the seconds a
@@ -736,7 +739,7 @@ function paint() {
   if (!moves.length) {
     const d = document.createElement("div"); d.className = "none";
     d.textContent = !data ? "" : data.rule ? `No big move of ${token} in the last two days.`
-      : `${token} is not on the ticker, so it has no move alerts.`;
+      : `${token} has no rule for a big move yet, so it has no move alerts.`;
     list.append(d);
   }
   for (const m of moves.slice(0, 6)) {
