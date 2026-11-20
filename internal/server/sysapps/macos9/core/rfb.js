@@ -199,6 +199,7 @@ export default class RFB extends EventTargetMixin {
         this._mouseButtonMask = 0;
         this._mouseLastMoveTime = 0;
         this.pointerTrim = 0; // exe: see pointerTarget
+        this.swapButtons = false; // exe: see _sendMouse
         // exe: update requests kept in flight. A server that answers each request (exe's
         // QEMU counts them) then sends the next frame while this one is on the way, so a
         // network round trip no longer allows only one frame; to any other server the
@@ -1258,6 +1259,14 @@ export default class RFB extends EventTargetMixin {
         // Highest bit in mask is never sent to the server
         if (mask & 0x8000) {
             throw new Error("Illegal mouse button mask (mask: " + mask + ")");
+        }
+
+        // exe: Apple's own server (Mac OS X 10.4.11) takes the protocol's
+        // second button as the Mac's right one and its third as the Mac's
+        // middle one, the other way round from every other server. For such
+        // a computer the app sets swapButtons, and the two change places.
+        if (this.swapButtons) {
+            mask = (mask & ~0x6) | (mask & 0x2) << 1 | (mask & 0x4) >> 1;
         }
 
         let extendedMouseButtons = mask & 0x7f80;
