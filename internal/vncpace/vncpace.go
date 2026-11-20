@@ -87,9 +87,24 @@ type relay struct {
 // Relay runs the session until either side closes; it returns the first error, io.EOF for a
 // side that closed.
 func Relay(viewer, server io.ReadWriter) error {
-	r := &relay{viewer: viewer, server: server, sr: bufio.NewReaderSize(server, 64<<10),
+	return newRelay(viewer, server).run((*relay).handshake)
+}
+
+// RelaySignedIn is Relay for a session whose two ends have each finished the versions and the
+// security exchange with somebody else (a daemon that signed in to the server itself, and told
+// the viewer it needs no password): the next bytes are the viewer's ClientInit and the
+// server's ServerInit.
+func RelaySignedIn(viewer, server io.ReadWriter) error {
+	return newRelay(viewer, server).run((*relay).init)
+}
+
+func newRelay(viewer, server io.ReadWriter) *relay {
+	return &relay{viewer: viewer, server: server, sr: bufio.NewReaderSize(server, 64<<10),
 		vr: bufio.NewReaderSize(viewer, 16<<10), vw: bufio.NewWriterSize(viewer, 64<<10)}
-	if err := r.handshake(); err != nil {
+}
+
+func (r *relay) run(begin func(*relay) error) error {
+	if err := begin(r); err != nil {
 		return err
 	}
 	done := make(chan error, 2)
@@ -174,7 +189,11 @@ func (r *relay) handshake() error {
 	if binary.BigEndian.Uint32(result) != 0 {
 		return r.giveUp()
 	}
-	// ClientInit, ServerInit
+	return r.init()
+}
+
+// init reads ClientInit and ServerInit through: the screen's size and the pixel format.
+func (r *relay) init() error {
 	shared := []byte{0}
 	if _, err := io.ReadFull(r.vr, shared); err != nil {
 		return err

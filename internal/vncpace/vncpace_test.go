@@ -247,3 +247,46 @@ func TestRelayCopiesWhatItCannotRead(t *testing.T) {
 	mustWrite(t, v, []byte{3, 1, 0, 0, 0, 0, 0x03, 0x20, 0x02, 0x58})
 	expectRequest(t, s) // as the viewer sent it, not paced
 }
+
+// A session whose sign-in somebody else finished begins at ClientInit, whatever version and
+// security the server spoke (Apple's 3.889 with a name and a password), and is paced the same.
+func TestRelaySignedInBeginsAtClientInit(t *testing.T) {
+	vSide, rView := net.Pipe()
+	rServer, sSide := net.Pipe()
+	s := &fakeServer{t: t, conn: sSide, requests: make(chan []byte, 64), msgs: make(chan []byte, 64)}
+	go RelaySignedIn(rView, rServer)
+	t.Cleanup(func() { vSide.Close(); sSide.Close(); rView.Close(); rServer.Close() })
+	go func() {
+		if b := make([]byte, 1); true {
+			io.ReadFull(s.conn, b) // ClientInit
+		}
+		init := []byte{0x04, 0x00, 0x03, 0x00} // 1024x768
+		init = append(init, format32...)
+		s.conn.Write(append(init, 0, 0, 0, 3, 'M', 'a', 'c'))
+		s.readLoop()
+	}()
+	mustWrite(t, vSide, []byte{1})
+	init := mustRead(t, vSide, 24)
+	if w, h := binary.BigEndian.Uint16(init), binary.BigEndian.Uint16(init[2:]); w != 1024 || h != 768 {
+		t.Fatalf("ServerInit says %d by %d", w, h)
+	}
+	if name := mustRead(t, vSide, 3); string(name) != "Mac" {
+		t.Fatalf("name %q", name)
+	}
+	// a whole screen asked for, and three requests in flight: the server gets one request, the
+	// first not incremental; a strip of Zlib comes through unchanged and the next is asked for
+	mustWrite(t, vSide, []byte{3, 0, 0, 0, 0, 0, 0x04, 0x00, 0x03, 0x00})
+	mustWrite(t, vSide, []byte{3, 1, 0, 0, 0, 0, 0x04, 0x00, 0x03, 0x00})
+	if r := expectRequest(t, s); r[1] != 0 {
+		t.Fatalf("the first request %v, want non-incremental", r)
+	}
+	expectNoRequest(t, s)
+	u := update(rect(0, 0, 1024, 32, encZlib, 0, 0, 0, 4, 9, 8, 7, 6))
+	go s.conn.Write(u)
+	if got := mustRead(t, vSide, len(u)); !bytes.Equal(got, u) {
+		t.Fatalf("the strip changed on its way")
+	}
+	if r := expectRequest(t, s); r[1] != 1 || binary.BigEndian.Uint16(r[6:]) != 1024 {
+		t.Fatalf("the second request %v, want incremental and the whole screen", r)
+	}
+}

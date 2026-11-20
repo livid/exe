@@ -42,6 +42,7 @@ import (
 	"exe/internal/sshexec"
 	"exe/internal/transcript"
 	"exe/internal/vmm"
+	"exe/internal/vnc"
 )
 
 type Server struct {
@@ -242,6 +243,11 @@ type Server struct {
 	pingOnce sync.Once
 	ping     *ping.Monitor
 
+	// The VNC app's saved computers (vnc.go), read from <state>/vnc the
+	// first time they are asked for.
+	vncOnce sync.Once
+	vnc     *vnc.Book
+
 	// One-writer guard for this node's Newsfeed journal (see newsfeed.go).
 	newsMu  sync.Mutex
 	newsSeq int64
@@ -440,6 +446,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/ping/targets/{id}", s.handlePingEdit)
 	mux.HandleFunc("DELETE /v1/ping/targets/{id}", s.handlePingDelete)
 	mux.HandleFunc("GET /v1/ping/targets/{id}/graph", s.handlePingGraph)
+	// The VNC app's computers and the road to their screens (vnc.go).
+	mux.HandleFunc("GET /v1/vnc", s.handleVNCList)
+	mux.HandleFunc("POST /v1/vnc/hosts", s.handleVNCAdd)
+	mux.HandleFunc("PUT /v1/vnc/hosts/{id}", s.handleVNCEdit)
+	mux.HandleFunc("DELETE /v1/vnc/hosts/{id}", s.handleVNCDelete)
+	mux.HandleFunc("GET /v1/vnc/hosts/{id}/console", s.handleVNCConsole)
 	mux.HandleFunc("GET /v1/vms/{name}/publish/scan", s.handlePublishScan)
 	mux.HandleFunc("POST /v1/vms/{name}/publish", s.handlePublish)
 	mux.HandleFunc("POST /v1/github/oauth/start", s.handleGitHubStart)

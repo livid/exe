@@ -492,18 +492,22 @@ body.mobile #cstrip { z-index: 5; }
 /* Full screen inside a Home Screen web app: preserve inline window geometry
    so leaving this view returns to the same desktop window. */
 #desktop.mac-fullscreen { z-index: 6000; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel).display-fullscreen {
+/* .fits-display: an app that shows a screen of its own size (the VNC app,
+   "display" in its app.json), fitted as an emulated Mac's window is; such a
+   window has no edges to drag, the screen gives it its size. */
+.window.fits-display > .win-edge { display: none; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen {
   position: fixed; inset: 0 !important; width: auto !important; height: auto !important;
   min-width: 0; margin: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal) !important;
   border: 0; box-shadow: none; background: #333; z-index: 6000 !important;
   display: flex; flex-direction: column;
 }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel).display-fullscreen::before { display: none; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel).display-fullscreen > .titlebar { display: none; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel).display-fullscreen > .win-frame {
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen::before { display: none; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen > .titlebar { display: none; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen > .win-frame {
   display: flex; flex: 1; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none;
 }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel).display-fullscreen .app-frame { flex: 1; min-height: 0; height: 100% !important; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen .app-frame { flex: 1; min-height: 0; height: 100% !important; }
 /* ---- OS 9 grow box corner, a small framework any window can reuse ----
    Add class "grow" to a .window and put a 15×15 grow tile at the frame's
    bottom-right: desktop windows drop in a class="grow-box" SVG (see the
@@ -4550,7 +4554,7 @@ const DOC_KEEP = 100;
 const isDocWin = id => /^win-(app|ws|ed|iv|pv|mv)-/.test(id);
 
 // a window the user can resize: a grow corner, edge grips, or both
-const winResizable = w => !w._std && (w.classList.contains("grow") || w.classList.contains("edge-grow") || !!w._edge);
+const winResizable = w => !w._std && !w.classList.contains("fits-display") && (w.classList.contains("grow") || w.classList.contains("edge-grow") || !!w._edge);
 // winClampPos keeps a window's title bar reachable at the width it has
 // now — at least 60px of it inside the viewport on either side, its top
 // on screen — the bounds a title-bar drag keeps. It goes after any width
@@ -6694,6 +6698,7 @@ async function loadApps() {
     if (!w) continue;
     appWinTitle(w, a.title || a.name);
     w.classList.toggle("grow", !!(a.window && a.window.grow));
+    w.classList.toggle("fits-display", appFitsDisplay(a));
     // app.json height is only a default — never clobber a height the user
     // resized (restored from the layout snapshot as an inline style)
     const fr = w.querySelector(".app-frame");
@@ -6728,7 +6733,12 @@ function appFrameSrc(name, args) {
 // not: its window is fitted to the guest's display (fitMacOS9Window).
 const MAC_APPS = ["macos9", "macosx", "macosxintel"]; // the Mac OS 9 app, the Mac OS X app and its Intel one
 const isMacWin = w => MAC_APPS.some(name => w.id === "win-app-" + name);
-const appOneSize = a => !!a.name && !MAC_APPS.includes(a.name) && !(a.window && a.window.grow);
+// An app that shows a screen of a size of its own says "display": true in
+// its app.json's window (the VNC app, a disk bundle): its window is fitted
+// to that screen as an emulated Mac's is, and may fill the desk with it.
+const appFitsDisplay = a => !!(a.window && a.window.display);
+const fitsDisplay = w => isMacWin(w) || w.classList.contains("fits-display");
+const appOneSize = a => !!a.name && !MAC_APPS.includes(a.name) && !appFitsDisplay(a) && !(a.window && a.window.grow);
 // the size an app's window opens at: its app.json's, inside this viewport
 function appWinSize(w, app) {
   w.style.width = Math.min((app.window && app.window.width) || 420, Math.max(240, window.innerWidth - 160)) + "px";
@@ -6766,6 +6776,7 @@ function openAppWin(name, args) {
       <div class="win-frame"><iframe class="app-frame" allow="fullscreen" allowfullscreen></iframe></div>`;
     w.querySelector(".title").textContent = app.title || name;
     if (app.window && app.window.grow) w.classList.add("grow");
+    if (appFitsDisplay(app)) w.classList.add("fits-display");
     const fr = w.querySelector(".app-frame");
     appWinSize(w, app);
     if (appOneSize(app)) w._std = () => appWinSize(w, app);
@@ -6814,10 +6825,7 @@ function fitMacOS9Window(w) {
   w._zoom = null;
 }
 window.addEventListener("resize", () => {
-  for (const name of MAC_APPS) {
-    const w = document.getElementById("win-app-" + name);
-    if (w) fitMacOS9Window(w);
-  }
+  for (const w of document.querySelectorAll("#desktop .app-window")) if (w._macDisplay) fitMacOS9Window(w);
 });
 // app windows: an OS 9 grow box inside the app's iframe streams pointer
 // deltas up via postMessage (the app can't reach its own window chrome);
@@ -6916,15 +6924,17 @@ window.addEventListener("message", async e => {
     // VM window's Run Agent pins one to its VM (the daemon's macChatPin)
     if (!chatDetected) { toast(L("No chat backend configured (Configuration → Ollama / OpenAI).")); return; }
     openChatWin(MAC_CHAT_PIN);
-  } else if (e.data.exe === "display-fullscreen" && isMacWin(w) && typeof e.data.active === "boolean") {
+  } else if (e.data.exe === "display-fullscreen" && fitsDisplay(w) && typeof e.data.active === "boolean") {
     const active = e.data.active && !w.hidden;
     w.classList.toggle("display-fullscreen", active);
     $("#desktop").classList.toggle("mac-fullscreen", active);
     if (!e.data.active) fitMacOS9Window(w);
-  } else if (e.data.exe === "display-size" && isMacWin(w)) {
+  } else if (e.data.exe === "display-size" && fitsDisplay(w)) {
     const {width, height, chromeHeight} = e.data;
-    if (![[640, 480], [800, 600], [1024, 768]].some(([x, y]) => x === width && y === height) ||
-        !Number.isFinite(chromeHeight) || chromeHeight < 0 || chromeHeight > 2000) return;
+    // an emulated Mac has three sizes; a screen somewhere else has its own
+    const sizes = isMacWin(w) ? [[640, 480], [800, 600], [1024, 768]].some(([x, y]) => x === width && y === height)
+      : [width, height].every(n => Number.isInteger(n) && n >= 16 && n <= 16384);
+    if (!sizes || !Number.isFinite(chromeHeight) || chromeHeight < 0 || chromeHeight > 2000) return;
     const minWidth = Number.isFinite(e.data.minWidth) ? Math.max(0, Math.min(e.data.minWidth, width)) : 0;
     w._macDisplay = {width, height, chromeHeight, minWidth};
     fitMacOS9Window(w);

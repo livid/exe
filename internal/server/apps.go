@@ -189,6 +189,10 @@ type appWindow struct {
 	Width  int  `json:"width,omitempty"`
 	Height int  `json:"height,omitempty"`
 	Grow   bool `json:"grow,omitempty"` // app draws an OS 9 grow box in its corner
+	// Display says the app shows a screen of a size of its own (the VNC
+	// app): the desk fits the window to the size the app reports, as it
+	// does an emulated Mac's, and the window has no other.
+	Display bool `json:"display,omitempty"`
 }
 
 type appMeta struct {

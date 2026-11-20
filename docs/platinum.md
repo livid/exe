@@ -378,7 +378,8 @@ reader's system.
 - Static dialog text: the [HIG control layout guidelines](https://dev.os9.ca/techpubs/mac/HIGOS8Guide/thig-52.html)
   specify 16px fields for 12-point Chicago. Use a 16px line height for compact
   dialog copy; keep the standard button dimensions and margins.
-- Text field (`input[type=text]`, in the same block): white, 1px
+- Text field (`input[type=text]`, and `input[type=password]` the same,
+  in the same block): white, 1px
   `#262626`, no radius, 20px, padding `2px 5px`, the sunken frame as
   shadows outside the border, `#999` over the top and left and `#fff`
   under the bottom and right, three shadows each (`-1px -1px`, `-1px 0`,
@@ -1573,6 +1574,19 @@ reader's system.
   `winconfig` takes a pane's name and `docs` a chapter's heading there
   (Welcome's Read More…; the same Go test holds each card to a chapter
   that exists).
+- An app that shows a screen of a size of its own (the VNC app, in
+  `/www/exe-vnc`: another computer's screen) says `"display": true` in its
+  app.json's `window`. Its window is fitted to that screen as an emulated
+  Mac's is: the page posts `{exe:"display-size", width, height,
+  chromeHeight, minWidth}` (the screen in its own pixels, and the height
+  of the page's bar and status line), and the desk gives the window the
+  size at which a screen pixel is a whole number of device pixels, the
+  most that fit the desk, or the whole desk's room when not even one
+  does. Such a window has no grow box and no edges to drag; its zoom box
+  fits it again. `{exe:"display-fullscreen", active}` fills the desk with
+  it, for a browser with no full screen of its own. The page says a size
+  before it has a screen (the last one it showed), so the window does not
+  change size when the screen comes.
 - An app that is opened from a menu and not from the desktop says
   `"hidden": true` in app.json (Welcome, under Help): it is listed, so its
   window, its icon in the window lists and the Icon Editor all work, but

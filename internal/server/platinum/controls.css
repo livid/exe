@@ -21,7 +21,7 @@
    deletes, .armed the red face of its second click, .sm the 10px button
    of a list row.
 
-   Text field (input[type=text]): white, 1px #262626, no radius, 20px,
+   Text field (input[type=text], and input[type=password] the same): white, 1px #262626, no radius, 20px,
    2px by 5px inside, and the sunken frame as shadows outside the border,
    #999 over the top and left and white under the bottom and right, each
    as three shadows so the corner pixel of each pair is drawn too.
@@ -56,12 +56,12 @@ button.ghost.default:disabled { outline-color: #888; }
 button:focus { outline: none; }
 button:focus-visible { outline: 2px solid #9999fe; outline-offset: 1px; }
 
-input[type=text] { box-sizing: border-box; height: 20px; padding: 2px 5px;
+input[type=password], input[type=text] { box-sizing: border-box; height: 20px; padding: 2px 5px;
   background: #fff; color: var(--black, #262626);
   border: 1px solid var(--black, #262626); border-radius: 0;
   font: inherit; font-size: 12px; line-height: 14px;
   box-shadow: -1px -1px 0 var(--g600, #999), -1px 0 0 var(--g600, #999), 0 -1px 0 var(--g600, #999),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff;
   user-select: text; -webkit-user-select: text; cursor: text; }
-input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
-input[type=text]:disabled { background: var(--g200, #eee); color: #888; }
+input[type=password]:focus, input[type=text]:focus { outline: 2px solid #9999fe; outline-offset: 0; }
+input[type=password]:disabled, input[type=text]:disabled { background: var(--g200, #eee); color: #888; }
