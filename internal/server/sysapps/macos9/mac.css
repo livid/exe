@@ -1,11 +1,7 @@
 /* The emulated Mac's window, for the Mac OS 9 app and the Mac OS X app
    (macosx/index.html links this file and runs this folder's app.js). */
-:root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-}
+/* The Platinum colours and faces are /platinum/tokens.css, which each
+   page links first. */
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: var(--g200);
@@ -108,7 +104,7 @@ h2 { font-size: 12px; margin: 0 0 12px; }
 #dlg:not([data-page="share"]) #share-renew { display: none; }
 #agent-line { display: block; width: 100%; height: 64px; margin: 0; padding: 3px 5px; resize: none; overflow-y: auto;
   background: #fff; color: var(--black); border: 1px solid var(--black); border-radius: 0;
-  font: 11px/14px Monaco, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: anywhere;
+  font: 11px/14px var(--mono); user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: anywhere;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
 #agent-line:focus { outline: 2px solid #9999fe; outline-offset: 0; }

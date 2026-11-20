@@ -13,18 +13,14 @@
      original. The daemon does the work (internal/darkroom): exe's own
      ffmpeg, fetched once from exe-assets, and the computer's GPU encoder
      where one runs. -->
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/checkbox.css">
 <link rel="stylesheet" href="/platinum/dialog.css">
 <style>
-:root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-}
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
@@ -142,7 +138,7 @@ body.mobile #side .head { padding: 14px 8px 4px; }
 .cell.sel .ph { outline: 2px solid var(--hl); outline-offset: 1px; }
 .cell.sel .name { background: var(--hl); color: #fff; }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  text-align: center; color: #666; padding: 24px; pointer-events: none; }
+  text-align: center; color: #777; padding: 24px; pointer-events: none; }
 #shelf.drop { box-shadow: inset 0 0 0 2px var(--hl); }
 
 /* a picture's tags under its name: up to three labels, a model's dotted

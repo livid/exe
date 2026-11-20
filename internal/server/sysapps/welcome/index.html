@@ -4,17 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Welcome</title>
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/checkbox.css">
 <style>
-/* Platinum values match the exe desktop (same block as Dict and Notes) */
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 :root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399; --red: #7a1010; --green: #1f9e33;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sky: 120px; /* the header's height */
 }
 * { box-sizing: border-box; }
@@ -97,7 +93,7 @@ button.ghost.ok { width: 58px; padding-left: 0; padding-right: 0; }
    before it comes and after */
 #c-state { min-height: 32px; color: #555; user-select: text; -webkit-user-select: text; }
 #c-state.ok { color: #0f6b20; }
-#c-state.warn { color: var(--red); }
+#c-state.warn { color: #7a1010; }
 #c-state .tick { display: inline-block; vertical-align: -1px; margin-right: 4px; visibility: visible; }
 
 /* buttons get a row of their own under a separator: 20px high, 12px apart

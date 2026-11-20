@@ -1300,6 +1300,12 @@ var menuJS string
 //go:embed platinum/checkbox.css
 var checkboxCSS string
 
+// tokensCSS is the Platinum colours and faces on :root, the desktop's
+// own values, for app windows: served at /platinum/tokens.css.
+//
+//go:embed platinum/tokens.css
+var tokensCSS string
+
 // dialogCSS and dialogJS are the dialog of an app window, the veil and
 // the panel and the script that keeps Tab inside it, served at
 // /platinum/dialog.css and /platinum/dialog.js.
@@ -1337,6 +1343,8 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		css = stats.ChromeCSS()
 	case "dialog.css":
 		css = dialogCSS
+	case "tokens.css":
+		css = tokensCSS
 	case "menu.js", "dialog.js":
 		js := menuJS
 		if r.PathValue("file") == "dialog.js" {

@@ -114,7 +114,10 @@ truth). The UI guide is `docs/platinum.md` — read it before touching UI.
 
 ## UI rules (details and numbers in docs/platinum.md)
 
-- Link the shared Platinum blocks, never copy them. The push button
+- Link the shared Platinum blocks, never copy them. The colours and
+  faces (`--black`, `--g200`…`--g800`, `--hl`, `--red`, `--green`,
+  `--font`, `--mono`) are `/platinum/tokens.css`, linked first; an app's
+  `:root` holds only what is its own. The push button
   (`button.ghost`) and the sunken text field are `/platinum/controls.css`;
   an app says after it only what is its own (a width, a place), and
   `TestControlsAreShared` fails a system app that says the block again.

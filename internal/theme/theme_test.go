@@ -460,3 +460,31 @@ func TestScrollBox(t *testing.T) {
 		}
 	}
 }
+
+// The colours of /platinum/tokens.css are the ones the theme knows by
+// name: a page links that sheet and says none of them itself, so a rule
+// that says var(--red) gets a night only if root has red, and the same
+// red.
+func TestRootIsTheTokens(t *testing.T) {
+	b, err := os.ReadFile("../server/platinum/tokens.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := map[string]string{}
+	for _, m := range regexp.MustCompile(`--([\w-]+):\s*(#[0-9a-fA-F]{3,8})\s*;`).FindAllStringSubmatch(string(b), -1) {
+		said[m[1]] = m[2]
+	}
+	if len(said) < 12 {
+		t.Fatalf("tokens.css says %d colours", len(said))
+	}
+	for k, v := range said {
+		if root[k] != v {
+			t.Errorf("tokens.css says --%s: %s, the theme's root %q", k, v, root[k])
+		}
+	}
+	for k, v := range root {
+		if said[k] != v {
+			t.Errorf("the theme's root has %s: %s, tokens.css %q", k, v, said[k])
+		}
+	}
+}

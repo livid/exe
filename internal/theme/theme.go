@@ -54,11 +54,15 @@ import (
 	"strings"
 )
 
-// root is the chrome's own handful of variables (the desk's :root, and
-// popup.css's fallbacks), read here as the colours they are: a rule that
-// says var(--g400) gets the night of #ccc in the job it does there.
+// root is the chrome's own handful of variables (the desk's :root,
+// popup.css's fallbacks, and the apps' /platinum/tokens.css, which a
+// page links and so does not say itself), read here as the colours they
+// are: a rule that says var(--g400) gets the night of #ccc in the job it
+// does there. A page that says one of these names on its own root with
+// another colour is believed (Learn).
 var root = map[string]string{"black": "#262626", "g200": "#eee", "g300": "#ddd", "g400": "#ccc", "g500": "#bbb",
-	"g600": "#999", "g700": "#808080", "g800": "#666", "hl": "#333399", "lav": "#ccf"}
+	"g600": "#999", "g700": "#808080", "g800": "#666", "hl": "#333399", "lav": "#ccf",
+	"green": "#1f9e33", "red": "#cc3333"}
 
 // named is the few colour words a sheet may say in place of a number.
 var named = map[string]string{"white": "#fff", "black": "#000", "gray": "#808080", "grey": "#808080", "silver": "#c0c0c0",

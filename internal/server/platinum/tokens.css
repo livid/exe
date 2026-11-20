@@ -1,0 +1,31 @@
+/* The Platinum colours and faces, one block for every app window: the
+   desktop's own root values (docs/platinum.md, "Palette and type"). Each
+   app said them again on its own :root, and three names had come apart:
+   --red was #cc3333 in most and #7a1010 in the three wizards, --mono was
+   three stacks with four more written out where they were used, and an
+   app that used --g700 or --g800 had to remember to say it. The exe
+   daemon serves this sheet at /platinum/tokens.css; an app links it
+   first, before the other shared sheets and its own <style>, and keeps on
+   its :root only what is its own (Solana's --up and --down, a phone's
+   safe edges).
+
+   --black is the ink and every 1px line. --g200 to --g800 are the greys:
+   #eee a window's ground, #ddd a button's and a menu's face, #ccc the
+   chrome, #bbb and #999 the shades of a bevel, #808080 and #666 the dark
+   ones. --hl is the highlight, with white words on it; --lav the desktop's
+   lavender. --green is a light that is on and a check mark; --red the
+   face of a button armed to delete, an alarm. Words that say something
+   went wrong are another red, #7a1010, dark enough to read at 11px, and
+   a rule writes that one out. --font is the face of everything, --mono
+   of an id, a path or code.
+
+   The night is not here: internal/theme knows each of these by name and
+   puts the night's colour where a rule uses one. */
+:root {
+  --black: #262626;
+  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999; --g700: #808080; --g800: #666;
+  --hl: #333399; --lav: #ccf;
+  --green: #1f9e33; --red: #cc3333;
+  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
+  --mono: "Monaco", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

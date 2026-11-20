@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blue Pencil</title>
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
@@ -10,14 +11,7 @@
 <link rel="stylesheet" href="/platinum/menu.css">
 <link rel="stylesheet" href="/platinum/dialog.css">
 <style>
-/* Platinum values match the exe desktop (same block as the Notes and Hub apps) */
-:root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399; --red: #cc3333; --green: #1f9e33;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-  --mono: "Berkeley Mono", "Monaco", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 * { box-sizing: border-box; }
 /* iOS Safari inflates text after a rotate to landscape (its text-size
    "auto" heuristic) and keeps the inflated size on the way back; 100% pins
@@ -89,10 +83,10 @@ textarea:focus { outline: none; }
   white-space: pre-wrap; overflow-wrap: break-word; user-select: text; -webkit-user-select: text; cursor: text;
   box-shadow: -1px -1px 0 var(--g600), -1px 0 0 var(--g600), 0 -1px 0 var(--g600),
     1px 1px 0 #fff, 1px 0 0 #fff, 0 1px 0 #fff; }
-#out .ph { color: #888; }
+#out .ph { color: #777; }
 /* a paragraph the pencil has not reached yet: the original, dimmed — same
    size as the corrected text will be, so nothing moves when it lands */
-#out .pending { color: #888; }
+#out .pending { color: #777; }
 /* the pencil's marks: what it wrote on a pale-blue field, a blue rule
    underneath; what it struck out, struck out */
 #out ins { text-decoration: none; background: #ccccff; box-shadow: inset 0 -1px 0 var(--hl); }
@@ -113,7 +107,7 @@ textarea:focus { outline: none; }
 #dlg label { font-size: 12px; }
 /* a check box is /platinum/checkbox.css, linked above */
 #dlg label.check { font-size: 12px; margin-top: 4px; }
-#dlg .hint { font-size: 10px; color: #666; }
+#dlg .hint { font-size: 10px; color: #555; }
 /* the custom prompt: a field too wide for the label column, so its label
    sits above it the way Comments does in a Get Info window, and its hint
    below. Four lines high, the bar always on, like the two fields behind */
@@ -150,7 +144,7 @@ textarea:focus { outline: none; }
   background: var(--g300); font-size: 11px; color: #333; padding: 0 20px 0 8px; height: 15px;
   box-shadow: inset 1px 1px 0 rgba(255,255,255,.6), inset -1px -1px 0 #aaa; overflow: clip; }
 #st-state { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#st-state.err { color: var(--red); }
+#st-state.err { color: #7a1010; }
 #st-model { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: var(--hl); text-decoration: underline; }
 #st-model:active { color: #000; }

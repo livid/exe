@@ -192,3 +192,59 @@ func TestDialogIsShared(t *testing.T) {
 		}
 	}
 }
+
+// TestTokensAreShared: the Platinum colours and faces are one block,
+// /platinum/tokens.css, the desktop's own root values. Each app said them
+// on its own :root, and --red and --mono had come to mean different
+// things in different apps (2026-11-19). A system app links the sheet and
+// says none of its names again.
+func TestTokensAreShared(t *testing.T) {
+	desk, err := uiFS.ReadFile("ui/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the sheet says what the desktop's root says, name for name
+	val := func(src, name string) string {
+		m := regexp.MustCompile(`--` + name + `:\s*([^;]+);`).FindStringSubmatch(src)
+		if m == nil {
+			return ""
+		}
+		return strings.Join(strings.Fields(m[1]), " ")
+	}
+	names := []string{"black", "g200", "g300", "g400", "g500", "g600", "g700", "g800", "hl", "lav", "green", "red", "font", "mono"}
+	for _, n := range names {
+		if got, want := val(tokensCSS, n), val(string(desk), n); got == "" || got != want {
+			t.Errorf("/platinum/tokens.css says --%s: %q, the desktop %q", n, got, want)
+		}
+	}
+	again := regexp.MustCompile(`(?m)^\s*--(` + strings.Join(names, "|") + `):`)
+	entries, err := fs.ReadDir(sysAppsFS, "sysapps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		dir := "sysapps/" + e.Name()
+		files, _ := fs.ReadDir(sysAppsFS, dir)
+		for _, f := range files {
+			name := f.Name()
+			if !strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".css") {
+				continue
+			}
+			b, err := fs.ReadFile(sysAppsFS, dir+"/"+name)
+			if err != nil {
+				continue
+			}
+			src := string(b)
+			if name == "index.html" && !strings.Contains(src, `href="/platinum/tokens.css"`) {
+				t.Errorf("%s does not link /platinum/tokens.css", e.Name())
+			}
+			for _, m := range again.FindAllStringSubmatch(src, -1) {
+				// the Hub app's --mono waits for Livid's word on the face
+				if e.Name() == "hub" && m[1] == "mono" {
+					continue
+				}
+				t.Errorf("%s/%s says --%s again: it is /platinum/tokens.css's", e.Name(), name, m[1])
+			}
+		}
+	}
+}

@@ -99,11 +99,40 @@ restyling: `internal/server/ui/index.html` (the desktop),
 
 - Root values, the same in the desktop and every app:
   `--black #262626; --g200 #eee; --g300 #ddd; --g400 #ccc; --g500 #bbb;
-  --g600 #999; --g700 #808080; --g800 #666; --hl #333399; --lav #ccf`.
+  --g600 #999; --g700 #808080; --g800 #666; --hl #333399; --lav #ccf;
+  --green #1f9e33; --red #cc3333`, with `--font` and `--mono`.
   Highlight is `--hl` with white text. The desktop is a lavender pattern
-  on `#ccf`.
+  on `#ccf`. An app does not say them: it links
+  `<link rel="stylesheet" href="/platinum/tokens.css">` first, before the
+  other shared sheets and its own `<style>`
+  (`internal/server/platinum/tokens.css`, the desktop's values name for
+  name; `TestTokensAreShared` holds the two together and fails a system
+  app that says one again), and keeps on its `:root` only what is its own
+  (Solana's `--up` and `--down`, a phone's safe edges). Every app said
+  them itself until 2026-11-19, and three had come apart: `--red` was
+  `#7a1010` in the three wizards, `--mono` was three stacks with four
+  more written out where they were used. The night of each is the
+  theme's, which knows them by name (`internal/theme`, `root`;
+  `TestRootIsTheTokens`).
+- Two reds. `--red` (`#cc3333`) is a face: a button armed to delete, an
+  alarm. Words that say something went wrong are `#7a1010`, written out,
+  dark enough to read at 11px: a refusal in a wizard, a dialog's line for
+  what failed, a status line's error (the Hub app's, Blue Pencil's and
+  Dictionary's were the bright red).
+- Three greys for words that are not the main text, as the desktop has
+  them: `#555` for words there to be read (a note, a hint, a legend, a
+  label), `#777` for words you may pass over (a count, a time, an id, a
+  placeholder, "none", an empty state, a pending or untitled row), and
+  `#999` for the faintest 10px bits beside those (a "+N", a profile's
+  id). `#888` is a control that is off: a menu's item, a checkbox's
+  label, a disabled field's words. The greys between (`#666`, `#808080`)
+  are not text colours; fifteen rules in four apps used one for these
+  jobs and were folded in.
 - Type is `12px/1.45 "Charcoal", "Chicago", "Geneva", "Lucida Grande",
-  "Lucida Sans", Geneva, Verdana, sans-serif`. Bold for menu titles, window
+  "Lucida Sans", Geneva, Verdana, sans-serif` (`--font`). An id, a path
+  or code is `--mono`, `"Monaco", ui-monospace, SFMono-Regular, Menlo,
+  monospace`, never a stack written out; the Hub app says Berkeley Mono
+  first on its own root until Livid says which face every app has. Bold for menu titles, window
   titles and buttons. 11px for status lines and icon labels, 10px for
   secondary meta. Never 13px, never a system font stack. There is one line
   of display type: the Welcome window's heading, 18px bold on a 22px line,

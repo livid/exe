@@ -28,18 +28,13 @@
   if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) h.classList.add("standalone");
 })();
 </script>
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/popup.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/menu.css">
 <style>
-/* Platinum values match the exe desktop (same block as Blue Pencil and Notes) */
-:root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399; --red: #cc3333; --green: #1f9e33;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-}
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* on its own on a phone, --vvh is the visual viewport's height (fitViewport,
@@ -164,7 +159,7 @@ input[type=text] { min-width: 0; }
 .tab .mk.live { border-radius: 50%; background: var(--green); width: 6px; height: 6px; margin: 4px 0 0 1px;
   animation: pulse 1.2s ease-in-out infinite; }
 .tab .lb { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.tab .lb.untitled { color: #666; }
+.tab .lb.untitled { color: #777; }
 /* A circular close target; its quiet hover wash fades without moving the X. */
 .tab .tx { flex: none; width: 15px; height: 15px; display: grid; place-items: center;
   border-radius: 50%; background-color: transparent; transition: background-color 120ms ease-out; }
@@ -191,7 +186,7 @@ input[type=text] { min-width: 0; }
 .page.off { visibility: hidden; }
 .entry { padding: 12px 14px 16px; user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: break-word; }
 .entry .hw { font-size: 18px; line-height: 24px; font-weight: bold; }
-.entry .hw.muted { color: #888; }
+.entry .hw.muted { color: #777; }
 .entry .head { display: flex; align-items: center; gap: 12px; min-height: 24px; }
 .entry .head .hw { min-width: 0; overflow-wrap: anywhere; }
 .entry .speak { flex: none; width: 30px; padding: 2px 7px; }
@@ -229,7 +224,7 @@ input[type=text] { min-width: 0; }
 .entry .link:active { color: #000; }
 /* what the page says when it holds no entry: centred, grey, in the page's
    own type */
-.entry .empty { padding: 40px 12px; text-align: center; color: #888; user-select: none; -webkit-user-select: none; cursor: default; }
+.entry .empty { padding: 40px 12px; text-align: center; color: #777; user-select: none; -webkit-user-select: none; cursor: default; }
 /* The welcome page rests directly on the window's grey: no pane edge,
    section rules or scrollbar. Small windows can still scroll by touch,
    wheel or keyboard. The daily word is deliberately large serif display
@@ -249,7 +244,7 @@ body.welcoming #pages { border-top-color: transparent; background: var(--g200); 
 #daily-shuffle .sparkles path { opacity: 0; }
 #welcome h1 { font-size: 11px; font-weight: normal; letter-spacing: 2px; text-transform: uppercase; margin: 0; }
 #welcome .daily-date { color: #777; font-size: 10px; margin-top: 5px; min-height: 15px; }
-#welcome h2 { font-size: 12px; font-weight: normal; color: #666; margin: 0 0 16px; }
+#welcome h2 { font-size: 12px; font-weight: normal; color: #777; margin: 0 0 16px; }
 #welcome .quiet { color: #777; }
 /* Keep room for the word and two lines of meaning before either arrives. */
 #daily { height: 184px; padding: 20px 0 12px; overflow: hidden; }
@@ -269,7 +264,7 @@ body.welcoming #pages { border-top-color: transparent; background: var(--g200); 
 #recent .number { flex: none; color: #999; font-size: 10px; font-variant-numeric: tabular-nums; }
 #recent .recent-word { min-width: 0; }
 #recent .link { max-width: 100%; overflow-wrap: anywhere; }
-#recent .pair { display: block; margin-top: 2px; color: #888; font-size: 10px; }
+#recent .pair { display: block; margin-top: 2px; color: #777; font-size: 10px; }
 @media (max-width: 399px) {
   #welcome .entry { padding: 20px 20px 24px; }
   #daily .daily-word button { font-size: min(var(--word-size, 46px), 38px); }
@@ -289,10 +284,10 @@ body.welcoming #pages { border-top-color: transparent; background: var(--g200); 
 .entry ol.log { list-style: none; margin: 12px 0 0; padding: 0; }
 .entry ol.log li { display: grid; grid-template-columns: 34px 12px 1fr; align-items: baseline; }
 .entry ol.log li + li { margin-top: 3px; }
-.entry ol.log .t { color: #888; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
+.entry ol.log .t { color: #777; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
 .entry ol.log .m { align-self: center; justify-self: center; width: 6px; height: 6px; }
-.entry ol.log .x.dim { color: #888; }
-.entry ol.log .d { color: #888; font-size: 11px; margin-left: 6px; white-space: nowrap; }
+.entry ol.log .x.dim { color: #777; }
+.entry ol.log .d { color: #777; font-size: 11px; margin-left: 6px; white-space: nowrap; }
 .entry ol.log li.now .m { border-radius: 50%; background: var(--green); }
 .entry .live, .entry ol.log li.now .m {
   animation: pulse 1.2s ease-in-out infinite; }
@@ -320,7 +315,7 @@ body.welcoming #pages { border-top-color: transparent; background: var(--g200); 
   height: calc(15px + var(--sab));
   box-shadow: inset 1px 1px 0 rgba(255,255,255,.6), inset -1px -1px 0 #aaa; overflow: clip; }
 #st { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -1px; }
-#st.err { color: var(--red); }
+#st.err { color: #7a1010; }
 body.welcoming #status { border-top-color: transparent; background: var(--g200); box-shadow: none; color: #777; }
 #grow { position: fixed; right: 0; bottom: 0; width: 15px; height: 15px;
   touch-action: none; z-index: 6; }

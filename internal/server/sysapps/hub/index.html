@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Hub</title>
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/menu.css">
 <link rel="stylesheet" href="/platinum/dialog.css">
 <style>
-/* Platinum values match the exe desktop (same block as the Notes app) */
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 :root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399; --red: #cc3333; --green: #1f9e33;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
+  /* the Hub app's ids and code are in Berkeley Mono where it is installed,
+     as they were before the shared --mono (Monaco first, the desktop's):
+     which of the two every app should have is Livid's to say */
   --mono: "Berkeley Mono", "Monaco", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 * { box-sizing: border-box; }
@@ -110,7 +110,7 @@ textarea:focus { outline: none; }
 #c-row { display: flex; gap: 6px; align-items: center; }
 #c-status { flex: 1; font-size: 11px; color: #777;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#c-status.err { color: var(--red); }
+#c-status.err { color: #7a1010; }
 /* Proofread: the pencil has read everything there is and nothing is left
    to decide. A green check — the Platinum check box's mark (Blue Pencil's
    options), in Blue Pencil's green — and the word in a green dark enough
@@ -380,10 +380,10 @@ body.mobile #rxp .ec { height: 36px; font-size: 22px; }
 /* who reacted: the contextual menu at the pointer — its head the emoji,
    its name and the count, bold and dimmed; a person a line with their
    14px picture; Remove My Reaction under a rule when this node gave it */
-.dd-head.rx-h { font-weight: bold; color: #808080; }
+.dd-head.rx-h { font-weight: bold; color: #777; }
 .dd-head.rx-p { white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .dd-head.rx-p .p-ava { display: inline-block; vertical-align: -3px; margin-right: 4px; }
-.dd-head.rx-dim { color: #808080; }
+.dd-head.rx-dim { color: #777; }
 /* a nested reply in a thread: stepped in under the reply it answers,
    a thin rule marking the fold — the public pages' numbers, scaled down */
 /* a reply steps in per level until the indent would eat two fifths of
@@ -447,13 +447,13 @@ body.mobile #summary { padding: 2px 8px; }
 .summary { padding: 7px 10px 8px; border-bottom: 1px solid #efefef; }
 .summary .s-gl { flex: none; align-self: center; margin-right: -1px; }
 .summary .s-meta { font-size: 10px; color: #999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.summary .cite { color: #666; text-decoration: none; font-size: 11px; }
+.summary .cite { color: #555; text-decoration: none; font-size: 11px; }
 
 /* onboarding / profile dialog: the shared veil and panel
    (/platinum/dialog.css and dialog.js, linked, never copied) */
 #dlg .row { margin: 0 0 8px; display: flex; flex-direction: column; gap: 3px; }
 #dlg label { font-size: 11px; }
-#dlg .err { color: var(--red); font-size: 11px; min-height: 14px; margin-top: 6px; }
+#dlg .err { color: #7a1010; font-size: 11px; min-height: 14px; margin-top: 6px; }
 /* Draw…: the panel on the veil. It opens on the two choices a drawing is
    made of, the pad and the palette (a white list, the chosen row
    inverted like a Finder row), then shows the pad: MacPaint's white
@@ -695,7 +695,7 @@ body.joining #wrap { visibility: hidden; }
 #at { z-index: 31; min-width: 0; max-width: calc(100vw - 8px); overflow: hidden; }
 .at-item { display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; line-height: 18px; white-space: nowrap; }
 .at-item .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.at-item .id { flex: none; font: 10px/18px var(--mono); color: var(--g800); }
+.at-item .id { flex: none; font: 10px/18px var(--mono); color: #777; }
 .at-item.on { background: var(--hl); color: #fff; }
 .at-item.on .id { color: #fff; }
 /* the menu under a marked word opens with the correction itself, in the

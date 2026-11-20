@@ -4,18 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extras</title>
+<link rel="stylesheet" href="/platinum/tokens.css">
 <link rel="stylesheet" href="/platinum/scrollbar.css">
 <link rel="stylesheet" href="/platinum/controls.css">
 <link rel="stylesheet" href="/platinum/checkbox.css">
 <style>
-/* Platinum values match the exe desktop (same block as Welcome and Notes) */
-:root {
-  --black: #262626;
-  --g200: #eee; --g300: #ddd; --g400: #ccc; --g500: #bbb; --g600: #999;
-  --hl: #333399; --red: #7a1010; --green: #1f9e33;
-  --font: "Charcoal", "Chicago", "Geneva", "Lucida Grande", "Lucida Sans", Geneva, Verdana, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
+/* the Platinum colours and faces are /platinum/tokens.css, linked above */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; }
@@ -78,13 +72,13 @@ input[type=text] { min-width: 0; }
 .w-stand { min-height: 32px; color: #555; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
 .w-stand.one { min-height: 16px; }
 .w-stand.ok { color: #0f6b20; }
-.w-stand.warn { color: var(--red); }
+.w-stand.warn { color: #7a1010; }
 .tick { display: block; width: 10px; height: 10px; }
 .w-stand .tick, .r-row .tick { display: inline-block; vertical-align: -1px; margin-right: 4px; fill: var(--green); }
 /* what the last step will do about this extra: two lines kept, so the
    page is as tall while the box is as it was */
 .w-note { min-height: 32px; margin: 6px 0 10px; font-size: 11px; color: #555; overflow-wrap: anywhere; }
-.w-note.err { color: var(--red); }
+.w-note.err { color: #7a1010; }
 /* an extra that is not on this machine: how to get it, the line an agent
    takes in a sunken box (selectable: it is to be copied), and a field for
    the folder of a copy that is here already */
@@ -108,7 +102,7 @@ input[type=text] { min-width: 0; }
 .r-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .r-what.same { color: #777; }
 .r-what.ok { color: #0f6b20; }
-.r-what.err { color: var(--red); }
+.r-what.err { color: #7a1010; }
 .w-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px;
   border-top: 1px solid var(--g600); box-shadow: inset 0 1px 0 #fff; }
 .w-foot .gap { flex: 1; min-width: 0; }
