@@ -12271,20 +12271,18 @@ function showAgentUsage(box, st) {
 // does everything under prefers-reduced-motion. New figures after a reply
 // keep the glide where it is: only another distance retimes it, never
 // restarts it. The track is the figures' own box, the clip its parent; a
-// ResizeObserver on both hears new figures, a longer status word, a
-// rotation, a hidden window.
+// ResizeObserver of the window's own on both hears new figures, a longer
+// status word, a rotation, a hidden window, and goes with the window
+// (nothing global holds a closed window's track).
 const MQ_SPEED = 20, MQ_HOLD = 3000; // px a second; ms held at each end
-const mqReduce = matchMedia("(prefers-reduced-motion: reduce)"), mqTracks = new Set();
-const mqRO = new ResizeObserver(es => { for (const e of es) mqFit(e.target._mqTrack || e.target); });
-mqReduce.addEventListener("change", () => mqTracks.forEach(mqFit));
+const mqReduce = matchMedia("(prefers-reduced-motion: reduce)");
+mqReduce.addEventListener("change", () => document.querySelectorAll(".term-usage").forEach(mqFit));
 function marquee(track) {
-  track.parentElement._mqTrack = track;
-  mqRO.observe(track);
-  mqRO.observe(track.parentElement);
-  mqTracks.add(track);
+  const ro = new ResizeObserver(() => mqFit(track));
+  ro.observe(track);
+  ro.observe(track.parentElement);
 }
 function mqFit(t) {
-  if (!t.isConnected) { mqTracks.delete(t); mqRO.unobserve(t); mqRO.unobserve(t.parentElement); }
   const dpr = devicePixelRatio || 1, room = t.parentElement.getBoundingClientRect().width;
   // the track's width is its figures' (a translate leaves it alone); the
   // distance is whole device pixels, so the end is held as crisp as the start
