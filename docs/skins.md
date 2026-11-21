@@ -44,9 +44,11 @@ What is already apart, and helps:
   a third set beside day and night. But its kinds are jobs (text, ground,
   line, bevel), and CDE's colour sets are places (active frame, text
   area, menus, Front Panel), so the mapping needs the selector too.
-- The controls are shared: 20 of the 26 apps link the `/platinum/` blocks
-  (tokens, controls, menu, popup, scrollbar, dialog, checkbox, combo).
-  City, Writer, Planet, Easel and Solana draw controls of their own.
+- The controls are shared: 26 of the 27 apps link one or more of the
+  `/platinum/` blocks (tokens, controls, menu, popup, scrollbar, dialog,
+  checkbox, combo), and 22 link `controls.css`, the button and the field.
+  Activity, City, Planet, Writer and Easel do not link `controls.css`;
+  City links no block at all.
 - No inline-script policy on the desk page (no Content-Security-Policy),
   and no selector or script depends on the order of a title bar's parts.
 
@@ -56,7 +58,7 @@ Where the risk is, by part:
 |---|---|---|
 | Colours | low | the night's engine carries a palette; jobs ≠ CDE's sets |
 | Window frame | low–medium | CSS can redraw it; the 40 written bars (step 1) |
-| Shared controls | medium–low | five apps bring their own |
+| Shared controls | medium–low | five apps do not link the shared button and field |
 | Bevels | **high** | Platinum is a 1px bevel inside a black line, Motif 2px shadows and no line; 84 `inset` bevels written in the desk's sheet, 136 in the apps'; colour cannot change a width, and without rewriting them CDE is "Platinum recoloured" |
 | Type face | medium | layouts are fitted to Charcoal 12px: 20px buttons, 58px OK and Cancel, fixed-size windows, Chinese and Japanese |
 | Canvas-drawn apps | medium | Solana, Tides, Activity, Welcome, Paint keep day and night sets; CDE needs its own |
@@ -73,10 +75,14 @@ stayed whole because `TestThemeNight` names a colour with no night; sizes
 have no such net, and one is needed before a skin ships.
 
 Measured that day: `ui/index.html` 16,148 lines (146 KB of sheet, about
-920 rules; 704 KB of script, 535 functions); 14 system apps; 26 apps on
-the desk from six folders (`/www/exe-apps`, `/www/exe-city`,
+920 rules; 704 KB of script, 535 functions). 27 apps: 14 system apps (Mac
+OS X Intel among them, which an ARM host does not show, so spark's desk
+lists 26) and 13 from six folders (`/www/exe-apps`, `/www/exe-city`,
 `/www/exe-planet/apps`, `/www/exe-easel/apps`, `/www/exe-projects/apps`,
-`/www/exe-vnc/apps`), about 40,000 lines and 1,950 colours written out.
+`/www/exe-vnc/apps`). Their HTML, CSS and JS hold about 36,400 lines and
+1,959 colours written out. (The first count, told to Livid, said 20 of 26
+apps, about 40,000 lines, and Solana among the five; a path with a space,
+World Clock, was missed and City's folder held more than the app.)
 
 ## Decisions (2026-11-21)
 
@@ -98,8 +104,9 @@ the desk from six folders (`/www/exe-apps`, `/www/exe-city`,
 
 ## Step 1: one function makes every title bar (done, 2026-11-21)
 
-Base: 53a0738. The commit: "Desktop: every window's title bar is made by
-one function" (`git log --oneline -S'titlebar-builder:begin'` finds it).
+Base: 53a0738. The commit: 0af9b15, "Desktop: every window's title bar
+is made by one function". Built and restarted on spark the same day; not
+pushed.
 
 Before, the title bar was written out 40 times in `ui/index.html`, all
 the same parts: 28 in the page's markup, 8 in `innerHTML` template strings
@@ -115,8 +122,17 @@ Now:
   `<script>` placed after the page's windows and before the main script,
   between `// titlebar-builder:begin` and `// titlebar-builder:end`. The
   same script fills every `.titlebar[data-tb]` in the page and removes the
-  attribute, so the DOM after it is what the page held before, and no
-  paint can show a window without its bar.
+  attribute, so the DOM after it is what the page held before. It runs
+  as soon as the page's windows are parsed, before the main script.
+  On a slow link a frame can come between the two. Measured with the
+  network at 750 kbit/s: one frame drew Virtual Machines' bar with its
+  title alone, at its full 17 px, then whole (the old build: none). It is
+  the only page window shown at load. Nothing moves. The same desk then
+  waits about 13 s for its main script, still in English and with its
+  windows where the markup puts them, so that frame was left as it is.
+  The builder's own comment in 0af9b15 says "the bars are whole before
+  any paint", which overstates it. Correct it the next time the builder
+  is changed, and list that commit in "Taking step 1 back" below.
 - spec: words, `close`, `zoom`, `shade`; `close:<id>` gives the close box
   an id; `""` a bar with stripes and title only; `alert` the alert's bar.
 - A bar in the markup keeps its `.title` (text and id), so `l10nDom` and
@@ -143,11 +159,17 @@ How it was proven: the build before (`exe-old`, 53a0738) and after
 
 - every `.titlebar` in the DOM, structure and text: the same;
 - the six kinds the script makes, old code against new: the same;
-- every window opened alone, 31 to 33 of them: window x, y and width, the
-  bar's box and each part's box, the bar's pixels: the same;
+- 31 to 33 windows opened alone, each: window x, y and width, the bar's
+  box and each part's box, the bar's pixels: the same. Opened were the
+  page's windows, the dialogs on their veils, an app (Activity Monitor), a
+  Workspace folder and the Icon Editor. The editor, page, picture, movie
+  and Terminal windows and the four Claude Code dialogs were compared as
+  markup only (old code against new, as built): their bars are the same
+  markup, `titleBar("close zoom shade")` and the rest;
 - at ratios 1, 1.5, 2 (desk) and 3 (phone), by day and by night: 786 to
   789 checks a run (the count moves with a window or two the desk opens
-  by itself), in English and with the desk in Chinese, 0 differences;
+  by itself), 0 differences. English on the final build; Chinese on the
+  build just before, which differed only in where a comment stood;
 - zoom, shade, unshade and close clicked on Configuration and an app
   window, every id on a bar part present: the same on both;
 - `go test ./...` passed.
@@ -156,10 +178,28 @@ The emulated Mac pointer test was not run: no box moved by a pixel.
 
 ### Taking step 1 back
 
-`git revert <step 1>` restores the 40 written bars and removes the
-builder, its test and the `docs/platinum.md` bullet. That revert is clean
-only while no later commit calls `titleBar()` or writes a `data-tb` bar.
-After one does, revert step 1 and then write each later bar out by hand.
+Take back the code and keep these notes. Do not run `git revert` in this
+shared tree: it goes through the shared index, and it would also delete
+this file, which later commits change. Reverse the step's code files in
+the working tree and commit them with `agent-commit`:
+
+```sh
+cd /www/exe && git status    # leave the other agent's files alone
+F="internal/server/ui/index.html internal/server/titlebar_test.go"
+git show 0af9b15 -- $F | git apply -R    # the 40 bars come back, the builder goes
+# by hand: delete the docs/platinum.md bullet "A desk window's title bar is made by one function"
+deploy/agent-commit -m "Desktop: title bars are written out again (reverts 0af9b15)" $F docs/platinum.md
+export PATH=$PATH:/usr/local/go/bin && make build
+XDG_RUNTIME_DIR=/run/user/1000 systemctl --user restart exe
+```
+
+Then say here why it was taken back. A desk page reloads itself when it
+hears the new build. `git apply -R` refuses, and changes nothing, when a
+later commit changed the lines a hunk touches or stands next to; then edit
+by hand with the table below. The reverse is
+clean only while no later commit calls `titleBar()` or writes a `data-tb`
+bar. After one does, take step 1 back and then write each later bar out by
+hand (the test goes with the step, so nothing stops that).
 The builder's output, exactly (a page bar keeps its own title element):
 
 | spec | markup |

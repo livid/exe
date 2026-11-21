@@ -850,8 +850,8 @@ reader's system.
   the close box an id, `""` is a bar with no boxes, `alert` the alert's
   red stripes. A script makes one with `titleBar("close zoom shade", text)`,
   an element (`.outerHTML` inside a template string). Both are `tbFill` in
-  the small script before the main one, which fills the page's bars before
-  the first paint. `TestTitleBarsAreBuilt` fails on a stripe or a title-bar
+  the small script before the main one, which fills the page's bars as
+  soon as they are parsed. `TestTitleBarsAreBuilt` fails on a stripe or a title-bar
   box written anywhere else. The Stickies' bar is a note's and is the one
   exception.
 - Stickies (a note stuck to the desk, `.sticky-window`), as Mac OS 9's
