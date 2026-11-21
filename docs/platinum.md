@@ -843,6 +843,17 @@ reader's system.
   raises over itself when the hub refuses a file or a post: change them in
   all three. An app's alert sits on its dialog veil, 380px at most and
   16px from a phone's edges, and holds the whole message, selectable.
+- A desk window's title bar is made by one function, never written out
+  (docs/skins.md). In the page's markup a bar says what it holds in
+  `data-tb` and keeps only its title: `<div class="titlebar" data-tb="close
+  zoom shade"><div class="title">Trash</div></div>`; `close:join-x` gives
+  the close box an id, `""` is a bar with no boxes, `alert` the alert's
+  red stripes. A script makes one with `titleBar("close zoom shade", text)`,
+  an element (`.outerHTML` inside a template string). Both are `tbFill` in
+  the small script before the main one, which fills the page's bars before
+  the first paint. `TestTitleBarsAreBuilt` fails on a stripe or a title-bar
+  box written anywhere else. The Stickies' bar is a note's and is the one
+  exception.
 - Stickies (a note stuck to the desk, `.sticky-window`), as Mac OS 9's
   Stickies draws a note — sampled in the QEMU guest on 2026-10-14, every
   colour through its Color menu. The window is the sheet in the note's

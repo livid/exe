@@ -2177,9 +2177,7 @@ body.mobile th.sorted {
 
   <!-- Virtual Machines -->
   <div class="window edge-grow" id="win-vms" style="left:36px; top:34px; width:680px;">
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Virtual Machines</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Virtual Machines</div></div>
     <div class="win-frame paper">
       <div class="win-body">
         <table>
@@ -2200,9 +2198,7 @@ body.mobile th.sorted {
 
   <!-- VM detail -->
   <div class="window edge-grow" id="win-detail" style="left:150px; top:64px; width:640px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title" id="d-title">VM</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title" id="d-title">VM</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="row" style="margin-bottom:10px">
@@ -2283,9 +2279,7 @@ body.mobile th.sorted {
 
   <!-- Configuration -->
   <div class="window edge-grow" id="win-config" style="left:80px; top:52px; width:660px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Configuration</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Configuration</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="muted" style="margin-bottom:10px">~/.exe/config.json — fields marked &#42; need a daemon restart, everything else hot-reloads on Save.</div>
@@ -2301,9 +2295,7 @@ body.mobile th.sorted {
 
   <!-- Get Info, OS 9 style (opened from the Finder contextual menu) -->
   <div class="window" id="win-getinfo" style="left:220px; top:110px; width:300px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Info</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close"><div class="title">Info</div></div>
     <div class="win-frame">
       <div class="win-body" style="padding:10px">
         <div id="gi-head"><span id="gi-icon"></span><b id="gi-name"></b></div>
@@ -2323,9 +2315,7 @@ body.mobile th.sorted {
 
   <!-- Log Viewer: the daemon log and the API access log, one tab each -->
   <div class="window grow" id="win-log" style="left:110px; top:90px; width:640px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Log Viewer</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Log Viewer</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="tabbar" id="log-tabs">
@@ -2367,9 +2357,7 @@ body.mobile th.sorted {
 
   <!-- Newsfeed -->
   <div class="window grow" id="win-news" style="left:170px; top:70px; width:430px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Newsfeed</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Newsfeed</div></div>
     <div class="win-frame paper">
       <div class="win-body" style="padding:0">
         <div id="news-list" class="vflush"></div>
@@ -2388,9 +2376,7 @@ body.mobile th.sorted {
 
   <!-- My Apps: a Finder window over the published app domains -->
   <div class="window grow" id="win-myapps" style="left:190px; top:86px; width:560px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">My Apps</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">My Apps</div></div>
     <div class="win-frame">
       <div class="finder-status"><span id="ma-items">…</span></div>
       <div class="finder-icons doc-scroll" id="ma-icons"></div>
@@ -2407,9 +2393,7 @@ body.mobile th.sorted {
 
   <!-- Chat -->
   <div class="window grow" id="win-chat" style="left:90px; top:44px; width:820px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Chat</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Chat</div></div>
     <div class="win-frame">
       <div class="win-body" style="padding:10px">
         <div class="chat-wrap">
@@ -2444,9 +2428,7 @@ body.mobile th.sorted {
 
   <!-- New VM dialog -->
   <div class="window" id="win-newvm" style="left:220px; top:120px; width:330px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">New VM</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close"><div class="title">New VM</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="field" style="margin-bottom:10px">
@@ -2485,9 +2467,7 @@ body.mobile th.sorted {
 
   <!-- Upload to Workspace dialog -->
   <div class="window" id="win-upload" style="left:240px; top:130px; width:330px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Upload to Workspace</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close"><div class="title">Upload to Workspace</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="muted" style="margin-bottom:8px">Lands in the Workspace folder shared with apps and VMs. <span style="white-space:nowrap">1 GB max.</span></div>
@@ -2509,9 +2489,7 @@ body.mobile th.sorted {
        white logo panel, the memory lines on the platinum field, and below
        the rule one memory bar per running VM (see renderAbout) -->
   <div class="window" id="win-about" style="left:300px; top:110px; width:480px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">About This Computer</div>
-      <div class="stripe"></div><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close shade"><div class="title">About This Computer</div></div>
     <div class="win-frame">
       <div class="win-body" style="padding:0">
         <div class="abt-logo"><div class="abt-logo-in">
@@ -2530,9 +2508,7 @@ body.mobile th.sorted {
 
   <!-- Agent Skill Guide (Help menu) -->
   <div class="window" id="win-skill" style="left:230px; top:80px; width:500px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Agent Skill Guide</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close"><div class="title">Agent Skill Guide</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div style="line-height:1.6">exe serves a skill file that teaches any coding agent
@@ -2556,9 +2532,7 @@ body.mobile th.sorted {
   <!-- Software Update (Apple menu): Mac OS 9's control panel of that name,
        for exe's own releases (see the #su- CSS and openUpdateWin) -->
   <div class="window" id="win-update" style="left:330px; top:76px; width:400px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Software Update</div>
-      <div class="stripe"></div><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close shade"><div class="title">Software Update</div></div>
     <div class="win-frame">
       <div class="win-body" id="su-body">
         <div id="su-about">Software Update looks for a newer release of exe and moves this machine to it. exe restarts to finish, which stops the running VMs and starts them again.</div>
@@ -2582,9 +2556,7 @@ body.mobile th.sorted {
   </div>
 
   <div class="window grow" id="win-docs" style="left:200px; top:56px; width:560px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">exe Documentation</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">exe Documentation</div></div>
     <div class="win-frame paper">
       <div id="docs-find">
         <input type="text" id="docs-q" placeholder="Search the manual" autocomplete="off" spellcheck="false" disabled>
@@ -2629,9 +2601,7 @@ body.mobile th.sorted {
        (trash.go); a phone's foot row holds Empty Trash…, as a Workspace
        window's holds New Folder… and Upload… -->
   <div class="window grow" id="win-trash" style="left:340px; top:180px; width:440px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Trash</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Trash</div></div>
     <div class="win-frame">
       <div class="finder-status ws-status"><span id="tr-items">…</span></div>
       <div class="finder-icons doc-scroll" id="tr-icons" style="height:200px"></div>
@@ -2653,9 +2623,7 @@ body.mobile th.sorted {
        info bar and nothing changes — and lands the new menu on every desk.
        The document's scrollbars meet at the shared OS 9 grow corner. -->
   <div class="window grow" id="win-menu" style="left:170px; top:70px; width:560px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Desktop Menu</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Desktop Menu</div></div>
     <div class="win-frame">
       <div class="ed-info" id="menu-info"></div>
       <div class="menu-actions">
@@ -2670,9 +2638,7 @@ body.mobile th.sorted {
   <!-- Icon Editor: a Finder-style gallery of the system's pixel icons;
        double-click one to repaint it in a fat-bits editor window -->
   <div class="window grow" id="win-icons" style="left:210px; top:96px; width:560px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Icon Editor</div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    <div class="titlebar" data-tb="close zoom shade"><div class="title">Icon Editor</div></div>
     <div class="win-frame">
       <div class="finder-status" style="display:flex; align-items:center; text-align:left">
         <span id="ic-items">…</span><span style="flex:1"></span>
@@ -2693,9 +2659,7 @@ body.mobile th.sorted {
   <!-- Global Search: the menubar magnifier. One box searches VMs, chat
        sessions, Notes and Todo; each row's 16×16 pixel icon names its type. -->
   <div class="window" id="win-search" style="left:250px; top:46px; width:440px;" hidden>
-    <div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title">Search</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close"><div class="title">Search</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div id="search-bar">
@@ -2717,9 +2681,7 @@ body.mobile th.sorted {
 <!-- Cloudflare status summary (modal) -->
 <div id="sum-overlay" class="overlay" hidden>
   <div class="window modal front">
-    <div class="titlebar"><button class="tbox close" id="sum-x"></button><div class="stripe"></div>
-      <div class="title">Cloudflare Status</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:sum-x"><div class="title">Cloudflare Status</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div id="sum-body"></div>
@@ -2756,9 +2718,7 @@ body.mobile th.sorted {
 <!-- Chat backend switcher (modal, opened from the Chat window's status line) -->
 <div id="cb-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:360px">
-    <div class="titlebar"><button class="tbox close" id="cb-x"></button><div class="stripe"></div>
-      <div class="title">Chat Backend</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:cb-x"><div class="title">Chat Backend</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="field" style="margin-bottom:10px">
@@ -2789,9 +2749,7 @@ body.mobile th.sorted {
      context menu on a Finder window's white area -->
 <div id="nf-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:340px">
-    <div class="titlebar"><button class="tbox close" id="nf-x"></button><div class="stripe"></div>
-      <div class="title" id="nf-title">New Folder</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:nf-x"><div class="title" id="nf-title">New Folder</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="field" style="margin-bottom:10px">
@@ -2813,9 +2771,7 @@ body.mobile th.sorted {
      on to the terminal as the menu's Paste would have. -->
 <div id="tp-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:340px">
-    <div class="titlebar"><button class="tbox close" id="tp-x"></button><div class="stripe"></div>
-      <div class="title">Paste</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:tp-x"><div class="title">Paste</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="field" style="margin-bottom:10px">
@@ -2834,9 +2790,7 @@ body.mobile th.sorted {
 <!-- New Icon (modal), from the Icon Editor gallery: name it, pick a grid -->
 <div id="ni-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:340px">
-    <div class="titlebar"><button class="tbox close" id="ni-x"></button><div class="stripe"></div>
-      <div class="title">New Icon</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:ni-x"><div class="title">New Icon</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="field" style="margin-bottom:10px">
@@ -2866,9 +2820,7 @@ body.mobile th.sorted {
      movable modal dialog: a title, no close box, Cancel beside OK. -->
 <div id="tok-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:380px">
-    <div class="titlebar"><div class="stripe"></div>
-      <div class="title">API Token</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb=""><div class="title">API Token</div></div>
     <div class="win-frame">
       <div class="win-body" style="padding:14px 14px 12px">
         <div id="tok-head" class="tok-head"></div>
@@ -2897,7 +2849,7 @@ body.mobile th.sorted {
      button. -->
 <div id="cfm-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:380px">
-    <div class="titlebar alert-bar"><div class="stripe"></div></div>
+    <div class="titlebar alert-bar" data-tb="alert"></div>
     <div class="win-frame">
       <div class="win-body" style="padding:14px 14px 12px">
         <div class="row" style="gap:20px; align-items:flex-start; margin-bottom:24px">
@@ -2926,9 +2878,7 @@ body.mobile th.sorted {
      project through a per-operation proxy, so the VM never sees creds -->
 <div id="pub-overlay" class="overlay" hidden>
   <div class="window modal front" style="max-width:420px">
-    <div class="titlebar"><button class="tbox close" id="pub-x"></button><div class="stripe"></div>
-      <div class="title" id="pub-title">Publish to GitHub</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:pub-x"><div class="title" id="pub-title">Publish to GitHub</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div id="pub-auth" style="margin-bottom:10px"></div>
@@ -2956,9 +2906,7 @@ body.mobile th.sorted {
 <!-- Node Sync (modal) -->
 <div id="join-overlay" class="overlay" hidden>
   <div class="window modal front">
-    <div class="titlebar"><button class="tbox close" id="join-x"></button><div class="stripe"></div>
-      <div class="title">Node Sync</div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:join-x"><div class="title">Node Sync</div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="join-group">
@@ -2990,9 +2938,7 @@ body.mobile th.sorted {
 <!-- Cloudflare wizard (modal) -->
 <div id="wiz-overlay" class="overlay" hidden>
   <div class="window modal front">
-    <div class="titlebar"><button class="tbox close" id="wiz-x"></button><div class="stripe"></div>
-      <div class="title" id="wiz-title"></div>
-      <div class="stripe"></div></div>
+    <div class="titlebar" data-tb="close:wiz-x"><div class="title" id="wiz-title"></div></div>
     <div class="win-frame">
       <div class="win-body">
         <div class="muted" id="wiz-ind" style="margin:0 0 10px"></div>
@@ -3008,6 +2954,50 @@ body.mobile th.sorted {
   </div>
 </div>
 
+<script>
+// ---- the title bar: made here and nowhere else (docs/skins.md) ----
+// One function makes every window's title bar: the 28 written in the
+// page above and the ones the script makes. Run before the main script,
+// so the bars are whole before any paint and before anything looks one
+// up. spec names what the bar holds, a word each: "close zoom shade";
+// "close:sum-x" gives the close box an id; "alert" is the movable alert
+// box's bar, stripes and no title. A bar written in the page says its
+// spec in data-tb and keeps its own .title (its text and id stay in the
+// markup, where l10nDom and the catalog test read them). The Stickies'
+// bar is a note's, with boxes of its own, and is not made here. (This
+// comment comes before "use strict" so that the l10n test, which reads
+// the main script from the first <script> + "use strict", still finds it.)
+"use strict";
+// titlebar-builder:begin
+function tbFill(bar, spec, title) {
+  const words = spec.split(/\s+/).filter(Boolean);
+  const word = k => words.find(w => w === k || w.startsWith(k + ":"));
+  const stripe = () => { const s = document.createElement("div"); s.className = "stripe"; return s; };
+  const box = k => {
+    const w = word(k);
+    if (!w) return null;
+    const b = document.createElement("button");
+    b.className = "tbox " + k;
+    if (w.includes(":")) b.id = w.slice(k.length + 1);
+    return b;
+  };
+  if (word("alert")) bar.replaceChildren(stripe());
+  else bar.replaceChildren(...[box("close"), stripe(), title || bar.querySelector(":scope > .title"), stripe(), box("zoom"), box("shade")].filter(Boolean));
+  return bar;
+}
+function titleBar(spec, text = "") {
+  const bar = document.createElement("div"), title = document.createElement("div");
+  bar.className = "titlebar";
+  title.className = "title";
+  if (text) title.textContent = text;
+  return tbFill(bar, spec, title);
+}
+for (const bar of document.querySelectorAll(".titlebar[data-tb]")) {
+  tbFill(bar, bar.dataset.tb);
+  bar.removeAttribute("data-tb");
+}
+// titlebar-builder:end
+</script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -6798,9 +6788,7 @@ function openAppWin(name, args) {
     const n = document.querySelectorAll("#desktop .app-window:not(.sticky-window)").length;
     w.style.left = (120 + n * 24) + "px";
     w.style.top = (70 + n * 20) + "px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame"><iframe class="app-frame" allow="fullscreen" allowfullscreen></iframe></div>`;
     w.querySelector(".title").textContent = app.title || name;
     if (app.window && app.window.grow) w.classList.add("grow");
@@ -7014,9 +7002,7 @@ function openFinderWin(path, fromWin) {
       w.style.top = (60 + n * 22) + "px";
     }
     w.style.width = "560px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame">
         <div class="finder-status ws-status"><span class="ws-items">…</span></div>
         <div class="up-stack doc-scroll" hidden></div>
@@ -7845,9 +7831,7 @@ function openIconEditor(key, layout = null) {
     w.style.top = (78 + n * 22) + "px";
     const zoom = d.size >= 32 ? 10 : 14;
     w.style.width = (d.size * zoom + 192) + "px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close shade").outerHTML}
       <div class="win-frame">
         <div class="icx-body">
           <div class="icx-canvas-box"><canvas></canvas></div>
@@ -8463,9 +8447,7 @@ function openEditorWin(path, fromWin) {
       w.style.top = (80 + n * 22) + "px";
     }
     w.style.width = "620px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame">
         <div class="ed-info">
           ${ED_PENCIL}<div class="ed-main">${ED_DOC}<span class="ed-path"></span></div>
@@ -8805,9 +8787,7 @@ function openPageWin(path, fromWin) {
       w.style.top = (80 + n * 22) + "px";
     }
     w.style.width = Math.min(860, Math.max(320, window.innerWidth - 120)) + "px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame">
         <div class="iv-info"><span class="iv-path"></span><span class="iv-dims">…</span></div>
         <div class="pv-box"><iframe class="pv-frame" sandbox="allow-scripts allow-popups allow-forms allow-modals"></iframe></div>
@@ -8913,9 +8893,7 @@ function openImageWin(path, fromWin, name, pictures) {
       w.style.top = (90 + n * 22) + "px";
     }
     w.style.width = "520px";
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame">
         <div class="iv-info"><span class="iv-path"></span><span class="iv-count"></span><span class="iv-dims">…</span></div>
         <div class="iv-box"></div>
@@ -9344,9 +9322,7 @@ function openMovieWin(path, fromWin, name) {
     }
     w.style.width = sound ? "300px" : "480px";
     if (sound) w._std = () => { w.style.width = "300px"; }; // one size: the zoom box keeps it
-    w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-      <div class="title"></div>
-      <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+    w.innerHTML = `${titleBar("close zoom shade").outerHTML}
       <div class="win-frame">
         <div class="iv-info"><span class="iv-path"></span><span class="iv-dims">…</span></div>
         ${sound ? `<video hidden playsinline></video>` : `<div class="mv-box"><video playsinline></video></div>`}
@@ -10584,9 +10560,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   // an agent window's toolbar (.uprow): under the terminal on a desk, in
   // the session's side when there is a column; under the key row on a phone
   const toolbar = agent && !vm ? `<div class="uprow"><button class="ghost up-pick">${L("Upload…")}</button><input type="file" multiple hidden></div>` : "";
-  w.innerHTML = `<div class="titlebar"><button class="tbox close"></button><div class="stripe"></div>
-    <div class="title"></div>
-    <div class="stripe"></div><button class="tbox zoom"></button><button class="tbox shade"></button></div>
+  w.innerHTML = `${titleBar("close zoom shade").outerHTML}
     <div class="win-frame">
       <div class="win-body" style="padding:0">${column
         ? `<div class="agent-wrap"><div class="sess-col"><div class="sess-list vflush"></div><div class="sess-btns"><button class="ghost sess-new">${L("New…")}</button>${app === "claude" ? `<button class="ghost sess-find" aria-label="Search" title="${L`Search every ${agent.title} conversation on this machine`}">${sessFindGlyph()}<span>Search</span></button>` : ""}</div><div class="sess-grip"></div></div><div class="agent-main">${app === "claude" ? `<div class="sess-last none"><span class="t">…</span><span class="n"></span></div>` : ""}<div class="hostterm-box"></div>${IS_MOBILE ? "" : toolbar}</div></div>`
@@ -11110,8 +11084,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   };
   const count = (n, one, many = one + "s") => (n || 0).toLocaleString() + " " + (n === 1 ? one : many);
   const buildInfo = () => {
-    const bar = el("div", { class: "titlebar" });
-    bar.append(el("div", { class: "stripe" }), el("div", { class: "title" }, L("Info")), el("div", { class: "stripe" }));
+    const bar = titleBar("", L("Info"));
     const grid = el("div", { class: "gi-grid si-grid" });
     for (const [key, label] of [["summary", L("Summary")], ["prompt", L("First prompt")], ["last", L("Last prompt")], ["turns", L("Turns")],
       ["tokens", L("Tokens")], ["models", L("Model")], ["created", L("Started")], ["activity", L("Last active")], ["cwd", L("Where")], ["session", L("Session")]]) {
@@ -11221,8 +11194,8 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // (2026-10-14), the stripe on its right running to the edge as on a
     // window with no zoom or shade box; it hides with the window's own
     // boxes when the window is not in front
-    const bar = el("div", { class: "titlebar" }), closeBox = el("button", { class: "tbox close", "aria-label": L("Close") });
-    bar.append(closeBox, el("div", { class: "stripe" }), el("div", { class: "title" }, L("Prompts")), el("div", { class: "stripe" }));
+    const bar = titleBar("close", L("Prompts")), closeBox = bar.querySelector(".tbox.close");
+    closeBox.setAttribute("aria-label", L("Close"));
     spList = el("div", { class: "sf-list sp-list vflush" });
     spText = el("div", { class: "sp-text" });
     spCount = el("span", { class: "sf-count" });
@@ -11396,8 +11369,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       count = el("span", { class: "sf-count" });
       cancelBtn = el("button", { class: "ghost" }, L("Cancel"));
       openBtn = el("button", { class: "ghost sf-open" }, L("Open"));
-      const bar = el("div", { class: "titlebar" });
-      bar.append(el("div", { class: "stripe" }), el("div", { class: "title" }, L("Search")), el("div", { class: "stripe" }));
+      const bar = titleBar("", L("Search"));
       veil = el("div", { class: "sess-veil", hidden: "" }, el("div", { class: "sf-dlg" }, bar,
         el("div", { class: "sf-frame" }, el("div", { class: "sf-bar" }, q), box,
           el("div", { class: "sf-btns" }, count, cancelBtn, openBtn))));
@@ -11527,8 +11499,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       tally = el("span", { class: "sf-count" });
       cancelBtn = el("button", { class: "ghost" }, L("Cancel"));
       startBtn = el("button", { class: "ghost sf-open" }, L("Start"));
-      const bar = el("div", { class: "titlebar" });
-      bar.append(el("div", { class: "stripe" }), el("div", { class: "title" }, L("New Session")), el("div", { class: "stripe" }));
+      const bar = titleBar("", L("New Session"));
       veil = el("div", { class: "sess-veil sn-veil", hidden: "" }, el("div", { class: "sf-dlg sn-dlg" }, bar,
         el("div", { class: "sf-frame" }, el("div", { class: "sf-bar sn-bar" }, el("span", { class: "sn-label" }, L("Folder:")), q), box,
           el("div", { class: "sf-btns" }, tally, cancelBtn, startBtn))));
