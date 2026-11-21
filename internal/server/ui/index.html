@@ -969,9 +969,23 @@ td.actions button + button { margin-left: 8px; }
 #chat-status { cursor: pointer; }
 #chat-status:hover { text-decoration: underline; }
 /* usage figures sit at the status line's far right: ChatGPT's in Chat,
-   the agent session's in a Claude Code window */
-#chat-usage, .term-usage { margin-left: auto; white-space: nowrap; }
+   the agent session's in a Claude Code or Codex window. There they are a
+   track in a clip that takes the room the connection's word leaves, and
+   glide when they are wider than it (marquee) */
+#chat-usage { margin-left: auto; white-space: nowrap; }
+.term-status { flex: none; }
+.term-usage-clip { margin-left: auto; min-width: 0; display: flex; overflow-x: clip; }
+.term-usage { flex: none; white-space: nowrap; }
 #chat-usage .hot, .term-usage .hot { color: #a33; }
+/* a phone: a terminal window's "connected" is a green dot breathing
+   slowly, which leaves its word's room to the figures. The word stays in
+   the element at no size, for a screen reader. The session column's dot
+   is the same green but pulses fast: there it means still working. */
+body.mobile .term-status.live { display: flex; font-size: 0; }
+body.mobile .term-status.live::before { content: ""; box-sizing: border-box; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--green); animation: term-breathe 3s ease-in-out infinite; }
+@keyframes term-breathe { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { body.mobile .term-status.live::before { animation: none; } }
 
 /* modal dialogs */
 .overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.15);
@@ -10580,7 +10594,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       <div class="keyrow">${keyRowButtons()}</div>
       ${IS_MOBILE ? toolbar : ""}
       <div class="held" hidden><span class="held-text"></span><button class="ghost held-copy">Copy</button><button class="ghost held-drop">Dismiss</button><button class="ghost held-insert">Insert</button></div>
-      <div class="statusbar"><span class="term-status">…</span><span class="term-usage" hidden></span></div>
+      <div class="statusbar"><span class="term-status">…</span><span class="term-usage-clip"><span class="term-usage" hidden></span></span></div>
       ${GROW_TILE}
     </div>`;
   l10nDom(w);
@@ -10589,6 +10603,10 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   w.querySelector(".title").textContent = winName;
   const box = w.querySelector(".hostterm-box"), status = w.querySelector(".term-status"),
     usage = w.querySelector(".term-usage");
+  marquee(usage);
+  // the status line's left says what the link is doing; live marks the
+  // connected word, which a phone draws as a breathing dot
+  const setStatus = (text, live) => { status.textContent = text; status.classList.toggle("live", !!live); };
   // saved height goes on before fit() so the terminal opens at the right rows
   // (desktop only — mobile keeps its fullscreen 100% height)
   if (geom && geom.h && !IS_MOBILE)
@@ -10900,7 +10918,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // never listed it, so its leaving them says nothing (see the ack below)
     pendingListed = threads.some(x => x.thread === t.thread);
     pendingFrom = current;
-    status.textContent = L("opening session…");
+    setStatus(L("opening session…"));
     renderSessions();
     ws.send(JSON.stringify({ resume: t.thread }));
   }
@@ -11129,17 +11147,18 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   };
   async function sessInfo(s, t) {
     if (!infoVeil) buildInfo();
-    const mine = ++infoAsked, was = status.textContent, note = L("reading the conversation…");
-    status.textContent = note;
+    const mine = ++infoAsked, was = status.textContent, wasLive = status.classList.contains("live"),
+      note = L("reading the conversation…");
+    setStatus(note);
     let r;
     try {
       r = await j("/v1/agents/" + app + (s ? "/sessions/" + encodeURIComponent(s.name) + "/info" : "/threads/" + t.thread));
     } catch (e) {
-      if (mine === infoAsked) status.textContent = L`no info: ${e.message || e}`;
+      if (mine === infoAsked) setStatus(L`no info: ${e.message || e}`);
       return;
     }
     if (mine !== infoAsked) return; // closed, or asked again, meanwhile
-    if (status.textContent === note) status.textContent = was;
+    if (status.textContent === note) setStatus(was, wasLive);
     const dash = v => v || "—", when = unix => unix ? new Date(unix * 1000).toLocaleString(UI_LOCALE) : "—";
     const tk = r.tokens || {}, n = v => (v || 0).toLocaleString();
     infoEls.name.textContent = s ? sessTitle(s) : threadTitle(t);
@@ -11241,17 +11260,18 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
   };
   async function sessPrompts() {
     if (!spVeil) buildPrompts();
-    const name = current, mine = ++spAsked, was = status.textContent, note = L("reading the conversation…");
-    status.textContent = note;
+    const name = current, mine = ++spAsked, was = status.textContent, wasLive = status.classList.contains("live"),
+      note = L("reading the conversation…");
+    setStatus(note);
     let r;
     try {
       r = await j("/v1/agents/" + app + "/sessions/" + encodeURIComponent(name) + "/prompts");
     } catch (e) {
-      if (mine === spAsked) status.textContent = L`no prompts: ${e.message || e}`;
+      if (mine === spAsked) setStatus(L`no prompts: ${e.message || e}`);
       return;
     }
     if (mine !== spAsked) return; // closed, or asked again, meanwhile
-    if (status.textContent === note) status.textContent = was;
+    if (status.textContent === note) setStatus(was, wasLive);
     spRows = r.prompts || [];
     spList.style.setProperty("--kw", (String(spRows.length).length * 6 + 2) + "px");
     spList.replaceChildren(...(spRows.length ? spRows.map((p, i) => {
@@ -11772,7 +11792,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     return true;
   }
   function connect(initial) {
-    status.textContent = initial ? L("connecting…") : L`reconnecting… (${retry})`;
+    setStatus(initial ? L("connecting…") : L`reconnecting… (${retry})`);
     ws = new WebSocket(url());
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
@@ -11780,7 +11800,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       pinged = 0;
       clearInterval(hb);
       hb = setInterval(beat, 25000);
-      status.textContent = vm ? L`connected to ${vm}` : L("connected");
+      setStatus(vm ? L`connected to ${vm}` : L("connected"), true);
       if (heldPaths.length) syncHeld(); // Insert wakes with the link
       ws.send(JSON.stringify({ resize: [term.cols, term.rows] }));
       if (openTasks.length) flushNewIn(); // the tasks an app asked for before the link was up
@@ -11818,7 +11838,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
           // session that carries it.
           if (pending && !threads.some(t => t.thread === pending) && (pendingListed || current !== pendingFrom)) {
             pending = "";
-            status.textContent = L("connected");
+            setStatus(L("connected"), true);
           }
         }
         renderSessions();
@@ -11827,7 +11847,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       if (msg.error) {
         if (pending) {
           pending = "";
-          status.textContent = L("could not open session");
+          setStatus(L("could not open session"));
           renderSessions();
         }
         toast(msg.error);
@@ -11866,7 +11886,7 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // and the window comes back to its session
     if (code === 1008) {
       term.write(L("\r\n\x1b[90m[signed out]\x1b[0m\r\n"));
-      status.textContent = L("signed out");
+      setStatus(L("signed out"));
       return;
     }
     if (vm && code === 1000 && reason === "session ended") { closeWin(w); return; }
@@ -11876,15 +11896,15 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       clearTimeout(retryTimer);
       retryTimer = setTimeout(() => { retryTimer = 0; connect(false); }, Math.min(1000 * 2 ** retry, 5000));
       retry++;
-      status.textContent = L`reconnecting… (${retry})`;
+      setStatus(L`reconnecting… (${retry})`);
       return;
     }
     term.write(L("\r\n\x1b[90m[disconnected]\x1b[0m\r\n"));
     w._dead = true; // a tool window: the next pick of its menu item replaces it
-    status.textContent = vm ? L`${tool}: ${reason || L("connection lost")} — close and reopen to retry`
+    setStatus(vm ? L`${tool}: ${reason || L("connection lost")} — close and reopen to retry`
       : agent ? L("session ended — close and reopen to start again")
       : tool ? L`${tool} exited — close and reopen to run it again`
-      : L("disconnected — close and reopen for a new shell");
+      : L("disconnected — close and reopen for a new shell"));
   }
   connect(true);
   // the wheel in a tmux window: tmux draws in its alternate screen, so
@@ -12243,6 +12263,46 @@ function showAgentUsage(box, st) {
   box.replaceChildren(...parts);
   box.title = tips.join("\n");
   box.hidden = false;
+}
+// A terminal window's figures wider than the room their clip has — on a
+// phone, or a narrow window on the desk — glide slowly to their end, hold
+// there, and glide back, so all of them can be read where no tooltip
+// shows. Figures that fit stand still with no transform at all, and so
+// does everything under prefers-reduced-motion. New figures after a reply
+// keep the glide where it is: only another distance retimes it, never
+// restarts it. The track is the figures' own box, the clip its parent; a
+// ResizeObserver on both hears new figures, a longer status word, a
+// rotation, a hidden window.
+const MQ_SPEED = 20, MQ_HOLD = 3000; // px a second; ms held at each end
+const mqReduce = matchMedia("(prefers-reduced-motion: reduce)"), mqTracks = new Set();
+const mqRO = new ResizeObserver(es => { for (const e of es) mqFit(e.target._mqTrack || e.target); });
+mqReduce.addEventListener("change", () => mqTracks.forEach(mqFit));
+function marquee(track) {
+  track.parentElement._mqTrack = track;
+  mqRO.observe(track);
+  mqRO.observe(track.parentElement);
+  mqTracks.add(track);
+}
+function mqFit(t) {
+  if (!t.isConnected) { mqTracks.delete(t); mqRO.unobserve(t); mqRO.unobserve(t.parentElement); }
+  const dpr = devicePixelRatio || 1, room = t.parentElement.getBoundingClientRect().width;
+  // the track's width is its figures' (a translate leaves it alone); the
+  // distance is whole device pixels, so the end is held as crisp as the start
+  const over = t.hidden || !t.isConnected ? 0 : t.getBoundingClientRect().width - room;
+  const d = over > 0.5 && room >= 40 && !mqReduce.matches ? Math.ceil(over * dpr) / dpr : 0;
+  if (d === (t._mqD || 0)) return;
+  t._mqD = d;
+  if (!d) { if (t._mqA) t._mqA.cancel(); t._mqA = null; return; }
+  const g = d / MQ_SPEED * 1000, T = 2 * (MQ_HOLD + g), at = x => `translateX(${-x}px)`;
+  const kf = [
+    { offset: 0, transform: at(0) },
+    { offset: MQ_HOLD / T, transform: at(0), easing: "ease-in-out" },
+    { offset: (MQ_HOLD + g) / T, transform: at(d) },
+    { offset: (2 * MQ_HOLD + g) / T, transform: at(d), easing: "ease-in-out" },
+    { offset: 1, transform: at(0) },
+  ];
+  if (t._mqA) { t._mqA.effect.setKeyframes(kf); t._mqA.effect.updateTiming({ duration: T }); }
+  else t._mqA = t.animate(kf, { duration: T, iterations: Infinity });
 }
 // the hook gives a window's reset as a unix time; a date string if that changes
 function agentResetAt(v) {

@@ -605,6 +605,16 @@ reader's system.
   a pixel, out of line with the desktop's own status bars. Text only.
   Buttons never sit on a status line; they get a row of their own in the
   content area, laid out as above.
+- Status line figures wider than their room (a terminal window's usage
+  on a phone, or in a narrow window) sit in a clip and glide: held 3s at
+  their start, 20px a second to their end, held 3s there, and back, the
+  end a whole device pixel so it holds as crisp as the start. Figures
+  that fit get no transform at all, and under reduced motion nothing
+  moves. New figures retime the glide, never restart it, or it would
+  never reach the end. The status word at the left keeps its whole room;
+  the figures yield. On a phone a terminal window's "connected" is a 6px
+  `--green` dot breathing over 3s, centred in the bar; the session
+  column's dot pulses at 1.2s, because there it means still working.
 - Grow box: the 15px SVG sampled from OS 9, at the window's bottom right;
   its black top row lands on the status bar's line. An app streams
   `{exe:"grow", dx, dy}` through the bridge and the desktop resizes. The

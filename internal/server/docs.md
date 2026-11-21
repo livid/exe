@@ -970,7 +970,10 @@ tabs keep their normal screen-sleep behaviour.
 | Codex | The ChatGPT subscription's 5-hour and weekly usage windows. | Re-read once a minute while the window is open. |
 
 Hover the figures for the long form, which adds when each usage window
-resets. A figure at 90% or more turns red.
+resets. A figure at 90% or more turns red. Figures wider than the status
+line, on a phone or in a narrow window, glide slowly to their end and back.
+On a phone a green dot that breathes slowly stands for *connected*, which
+leaves the figures more room.
 
 - **Claude Code.** The figures follow the session on screen. The plan's
   usage windows show on a subscription, after the session's first reply. A
