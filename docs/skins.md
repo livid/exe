@@ -214,14 +214,85 @@ The builder's output, exactly (a page bar keeps its own title element):
 For a script-made bar the Prompts dialog's close box also gets
 `aria-label` (`L("Close")`), set after `titleBar()`.
 
+## The CDE spike (2026-11-21, on a trial daemon, not on main)
+
+Livid said go. The spike is commit 31445dd in a scratch worktree over
+0edde60, kept as `~/tools/exe-skins/cde-spike.patch`; nothing of it is on
+`main`. It runs on a trial daemon of its own for Livid to try: user unit
+`exe-cde-trial`, folder `~/.local/share/exe-cde-trial` (its own home, an
+API token, copies of seven apps, no VMs), on the Tailscale address, port
+7809. Stop it with `XDG_RUNTIME_DIR=/run/user/1000 systemctl --user stop
+exe-cde-trial`; deleting the folder removes the rest.
+
+What the spike adds:
+
+- `internal/server/platinum/cde.css`, served at `/platinum/cde.css` as it
+  is written (no night). Every rule holds under `:root[data-skin="cde"]`.
+- `internal/theme/page.go`: `SkinScript` in a `<script>` of its own after
+  the engine's style, and the sheet's `<link>` just before `</head>`, in
+  every page the engine dresses: the desk and each app.
+- The desk: Special → CDE Look (or Platinum Look), with its Chinese and
+  Japanese lines. `?skin=cde` or `?skin=platinum` on the address does the
+  same. The choice is per browser (`localStorage` `exe-skin`), and the
+  desk and its apps hear it at once.
+
+How it works, and what was learned:
+
+- **The night engine is the colour seam.** The served desk no longer says
+  `var(--g400)`: the engine has turned each of its 688 colour uses into a
+  job variable (`--b-ddd` a ground of #ddd, `--l-262626` a black line,
+  `--s-fff` a white bevel). The skin redefines those variables. Apps get
+  the same names from the same engine, so one map serves all.
+- **The map must be said on each region.** A custom property that says
+  `var(--bg)` is worked out where it is declared and inherited as a
+  colour, so the map is declared on the root and again on each region
+  (window, client area, menu bar, menus, dialogs, fields, lists); each
+  region says only its colour set (`--bg`, `--ts`, `--bs`, `--sel`,
+  `--fg`). Regions: window frame set 2, the front window set 1, client
+  area set 5, menus and dialogs set 6, fields and lists set 4, the desk's
+  backdrop and the Control Strip set 8 (Crimson, from the CDE sources).
+- **The tests pin the engine's head byte for byte** (`TestPage`,
+  `TestThemedPages`). With the skin script inside the engine's `<script>`
+  both failed; in a tag of its own they pass. `go test ./internal/theme
+  ./internal/server` passes on the spike.
+- **With the skin off, Platinum is unchanged.** Old (main) and new (the
+  spike) on scratch daemons from empty homes: the title-bar kit, 786
+  checks, 0 differences; the whole desk and the Todo window, at 1, 1.5
+  and 2, day and night, identical but for a blinking caret.
+- The first try drew the desk's stipple behind the app pages too; the
+  backdrop is now the desk's alone (`:has(#menubar)`).
+
+What is CDE in shape, what is only recoloured, what is untouched:
+
+- CDE in shape: the window frame (raised edge, 4px frame, notches, sunken
+  line), the title bar (window-menu button, title, minimize, maximize),
+  the menu bar and menus (raised item, etched separators), push buttons
+  and the default button's recessed frame, fields, lists, table headers,
+  tabs, group boxes, scroll bars (sunken trough, raised slider), the
+  desktop icons' labels. Type: Lucida Sans first, DejaVu Sans on Linux.
+- Only recoloured: the Control Strip; the emulated Mac windows, any
+  `.fits-display` window and the Stickies (their frames stay Platinum in
+  shape, for the pointer and the note); the phone; whatever an app draws
+  in its own CSS shapes. In apps the scroll arrows stay stacked at the
+  end: the app's scroll bar sheet wins there.
+- Untouched: a page that has its own night (`theme.Own`) gets no skin.
+- Behaviour is unchanged: the left box closes on one click (CDE's opens
+  the window menu), minimize collapses the window to its title bar (CDE
+  puts an icon on the backdrop), maximize is zoom. No Front Panel, no
+  workspaces.
+- Appearance: under CDE the page keeps its day colours (`data-scheme`
+  held at light, `exeDark()` says false): the palette is the appearance.
+- Not run: the emulated Mac pointer test (the trial has no guest). It
+  gates any change to those windows' frames; the spike does not change
+  them.
+
+What waits on Livid: whether CDE is wanted, and how far (the skin as it
+is; the Front Panel; palettes to choose from, as the mockup had). Before
+any of it comes to `main`: the size variables, a test that names a
+Platinum colour the map does not answer, and the same kit checks.
+
 ## Next
 
-- **The CDE spike** (not started): `data-skin="cde"` on the root, the
-  Crimson palette, one desk window (Virtual Machines) and one simple app
-  (Todo or Ping), on a scratch daemon in a detached worktree. What it is
-  for: to see how far CSS goes, and how bad the bevel and type-face rows
-  above really are. Platinum checked unchanged with the kit; the Mac
-  pointer test run on the CDE frame.
 - **More of the same kind of cleanup**, each worth having without CDE:
   the grow box (written 9 times), the status bar, the window frame
   (`.win-frame`) around the bar.
