@@ -419,6 +419,13 @@
 :root[data-skin="cde"] #cde-fp .wsb button { height: 28px; padding: 0 4px; background: var(--bg); white-space: nowrap; overflow: hidden;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
 :root[data-skin="cde"] #cde-fp .wsb button[aria-pressed="true"] { background: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+/* each workspace's button in its own colour set, the set of its backdrop
+   (One 8, Two 5, Three 6, Four 7), as the mockup has them */
+:root[data-skin="cde"] #cde-fp .wsb button:nth-child(1) { --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f); }
+:root[data-skin="cde"] #cde-fp .wsb button:nth-child(2) { --bg: var(--c5); --ts: var(--c5t); --bs: var(--c5b); --sel: var(--c5s); --fg: var(--c5f); }
+:root[data-skin="cde"] #cde-fp .wsb button:nth-child(3) { --bg: var(--c6); --ts: var(--c6t); --bs: var(--c6b); --sel: var(--c6s); --fg: var(--c6f); }
+:root[data-skin="cde"] #cde-fp .wsb button:nth-child(4) { --bg: var(--c7); --ts: var(--c7t); --bs: var(--c7b); --sel: var(--c7s); --fg: var(--c7f); }
+:root[data-skin="cde"] #cde-fp .wsb button { color: var(--fg); }
 /* a Control Strip module on the Front Panel: its icon over its figure;
    Activity's chart over its figure */
 :root[data-skin="cde"] #cde-fp .cde-strip .ctl { flex-direction: column; gap: 3px; }

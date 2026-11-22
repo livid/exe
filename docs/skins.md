@@ -530,6 +530,13 @@ are plain in the frame's colour with the resize pointer; dragging each
 resizes its window (640x501 to 700x541, 340x473 to 400x513); Platinum
 draws the tile as before; no page errors.
 
+## Step 6: the workspace buttons in their colours (2026-11-22)
+
+Livid noticed that the mockup's workspace buttons have colours and the
+desk's did not. Each button now wears its workspace's colour set, the set
+of its backdrop: One set 8, Two set 5, Three set 6, Four set 7; pressed,
+its set's select tone. Looked at in Crimson and Charcoal, pressed and not.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
