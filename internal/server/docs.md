@@ -394,6 +394,8 @@ On a computer, the CDE look is a CDE desk too.
 - **The window menu** is the box at the left of a title bar. It holds
   **Restore**, **Minimize**, **Maximize**, **Lower**, the workspace the
   window lives in, and **Close**. Double-click the box to close the window.
+- **Resize** a window by its edges, or by its bottom right corner, which is
+  plain under CDE: the pointer turns to a corner arrow there.
 - **Minimize**, the small box at the right, puts the window away as an icon
   at the bottom left of the backdrop. Double-click the icon to bring the
   window back. A window you open again from a menu comes back too.

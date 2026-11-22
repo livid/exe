@@ -502,6 +502,27 @@ above its control and closed by a second click, the chart drawn, the strip
 back in its place under Platinum); the panel and two menus at 1440, 1280
 and 1024 wide.
 
+## Step 5: the grow tile (2026-11-22)
+
+The grow tile, the 15px corner that resizes a window, kept Platinum's
+hatched drawing under CDE, recoloured. Livid picked A of four mockups (hub
+reply 2f715943): the corner plain, as a Motif scrolled window draws it.
+The others were B, a small frame corner with notches; C, three diagonal
+ridges; D, a raised button with a small raised square.
+
+One rule in the sheet does it for every window: the desk's tiles are
+`svg.grow-box`, every app draws its own `svg#grow` in its frame. Under CDE
+the tile is painted in its region's ground (`var(--bg)`, the client area's
+set 5), its drawing hidden, and the pointer turns to `se-resize` on it, as
+dtwm's frame corners did, since nothing else marks it now. The drag
+handler is on the `<svg>` itself, so it still resizes. The Stickies keep
+their own size box.
+
+Checked (`~/tools/exe-skins/grow-check.js`): Log Viewer's and Todo's tiles
+are plain in the frame's colour with the resize pointer; dragging each
+resizes its window (640x501 to 700x541, 340x473 to 400x513); Platinum
+draws the tile as before; no page errors.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
