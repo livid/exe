@@ -2,10 +2,14 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/ecdsa"
+	"crypto/sha256"
 	"database/sql"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -1321,6 +1325,20 @@ var checkboxCSS string
 //go:embed platinum/cde.css
 var cdeCSS string
 
+// cdeCSSTag and cdeCSSGz: every themed page links cde.css, in either look
+// (theme/page.go), and asks for it again at each load (no-cache). The
+// sheet changes only with the binary, so its hash is its tag and a page
+// whose copy is current is answered 304; a full copy goes out gzipped to
+// a browser that takes it, about a fifth of its size.
+var cdeCSSTag = func() string { s := sha256.Sum256([]byte(cdeCSS)); return hex.EncodeToString(s[:8]) }()
+var cdeCSSGz = func() []byte {
+	var z bytes.Buffer
+	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+	w.Write([]byte(cdeCSS))
+	w.Close()
+	return z.Bytes()
+}()
+
 // cdeFonts are the CDE look's faces, Go and Go Mono by Bigelow & Holmes
 // (platinum/fonts/LICENSE), served at /platinum/<name>. Only cde.css names
 // them, under :root[data-skin="cde"], so a Platinum page never fetches one.
@@ -1385,7 +1403,14 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	case "cde.css":
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		w.Write([]byte(cdeCSS))
+		w.Header().Add("Vary", "Accept-Encoding")
+		body, tag := []byte(cdeCSS), `"`+cdeCSSTag+`"`
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			body, tag = cdeCSSGz, `"`+cdeCSSTag+`-gz"`
+			w.Header().Set("Content-Encoding", "gzip")
+		}
+		w.Header().Set("ETag", tag)
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
 		return
 	case "go-regular.woff2", "go-bold.woff2", "go-mono.woff2", "go-mono-bold.woff2":
 		font := map[string][]byte{"go-regular.woff2": cdeFontRegular, "go-bold.woff2": cdeFontBold, "go-mono.woff2": cdeFontMono, "go-mono-bold.woff2": cdeFontMonoBold}[r.PathValue("file")]

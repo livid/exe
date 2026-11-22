@@ -795,6 +795,12 @@ pattern. The fixes, in the order of their cost:
   listings, not 6, and a switch to CDE none, not 3; the folders are in
   each look's art after every repaint and switch. The desk's own icons
   are still drawn twice in a repaint (6–15 ms with the fixes above).
+- **cde.css came whole at every load.** Every themed page links it, in
+  either look (`theme/page.go`), and it went out `no-cache` with no tag
+  and unzipped: 44 KB at each load of the desk and of each app, under
+  Platinum too. It now has a tag from its hash, so a current copy is
+  answered 304, and a full copy goes out gzipped, 10 KB
+  (`TestCDESheetServed`).
 
 ## Next
 

@@ -2,10 +2,12 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"io"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"regexp"
@@ -14,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"exe/internal/config"
 	"exe/internal/theme"
 )
 
@@ -297,4 +300,49 @@ func cdePaint(t *testing.T, name, svg string, size int) (map[[2]int]string, int)
 		}
 	}
 	return grid, n
+}
+
+// TestCDESheetServed: cde.css, which every themed page links, goes out
+// gzipped to a browser that takes it and plain to one that does not, each
+// with a tag of its own, and a page whose copy is current is answered 304.
+func TestCDESheetServed(t *testing.T) {
+	s := New(&config.Config{}, nil, nil, "", t.TempDir())
+	get := func(enc, match string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/platinum/cde.css", nil)
+		if enc != "" {
+			r.Header.Set("Accept-Encoding", enc)
+		}
+		if match != "" {
+			r.Header.Set("If-None-Match", match)
+		}
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, r)
+		return rec
+	}
+	z := get("gzip, deflate, br", "")
+	if z.Code != 200 || z.Header().Get("Content-Encoding") != "gzip" || z.Header().Get("ETag") == "" {
+		t.Fatalf("gzip: %d %q %q", z.Code, z.Header().Get("Content-Encoding"), z.Header().Get("ETag"))
+	}
+	zr, err := gzip.NewReader(z.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := io.ReadAll(zr); string(b) != cdeCSS {
+		t.Errorf("the gzipped sheet is not cde.css (%d bytes against %d)", len(b), len(cdeCSS))
+	}
+	plain := get("", "")
+	if plain.Code != 200 || plain.Header().Get("Content-Encoding") != "" || plain.Body.String() != cdeCSS {
+		t.Errorf("plain: %d %q, %d bytes", plain.Code, plain.Header().Get("Content-Encoding"), plain.Body.Len())
+	}
+	if plain.Header().Get("ETag") == z.Header().Get("ETag") {
+		t.Errorf("the plain and the gzipped sheet share the tag %s", z.Header().Get("ETag"))
+	}
+	if !strings.Contains(z.Header().Get("Vary"), "Accept-Encoding") || z.Header().Get("Cache-Control") != "no-cache" {
+		t.Errorf("Vary %q, Cache-Control %q", z.Header().Get("Vary"), z.Header().Get("Cache-Control"))
+	}
+	for _, c := range []struct{ enc, tag string }{{"gzip", z.Header().Get("ETag")}, {"", plain.Header().Get("ETag")}} {
+		if again := get(c.enc, c.tag); again.Code != 304 || again.Body.Len() != 0 {
+			t.Errorf("%q with its tag: %d, %d bytes", c.enc, again.Code, again.Body.Len())
+		}
+	}
 }
