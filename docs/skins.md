@@ -624,6 +624,17 @@ a round trip to Platinum and back, Platinum fetches no Go face) and
 then measures again in Go Mono). The mockup tools are in
 `~/tools/exe-skins/termfont/`.
 
+Livid then saw the Claude Code and Codex windows keep their face across a
+switch of look while Terminal windows changed. A window the page
+restores as it loads (an agent's, from this browser's note) makes its
+terminal while the page's script runs, before cde.js has wrapped
+`newTerm`, so cde.js never knew it. Now the page keeps every terminal in
+`liveTerms` (newTerm adds each), cde.js reads that, and under CDE it
+gives Go Mono at once to any terminal made before it ran. Checked with
+`~/tools/exe-skins/agent-font.js`: a Claude Code window restored by a
+reload is Go Mono (7x14) under CDE, MesloLGS in Platinum, and Go Mono
+again.
+
 ## Step 12: CDE's own icon set (2026-11-22)
 
 Livid: "do not reuse Platinum's pixel art icons"; seven designers (Opus,

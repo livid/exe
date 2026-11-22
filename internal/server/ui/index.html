@@ -10277,6 +10277,10 @@ const TERM_SYMBOLS = ', "exe Terminal Symbols"';
 let termSymbols = false;
 const termSymbolsReady = (document.fonts ? document.fonts.load('12px "exe Terminal Symbols"', "\u23f5") : Promise.resolve([]))
   .then(faces => { termSymbols = faces.length > 0; }, () => {});
+// every terminal the page has made: the CDE look gives them its face
+// (ui/cde.js), and a window the page restores as it loads makes its
+// terminal before that script has run
+const liveTerms = new Set();
 // ---- every terminal (VM console, Terminal and agent windows) comes
 // from here so they look and behave alike. Links: an http(s) URL in the
 // text — across wrapped lines too — underlines under the pointer and a
@@ -10296,6 +10300,7 @@ function newTerm() {
     macOptionClickForcesSelection: true,
     linkHandler: { activate: (e, uri) => openTermLink(uri) },
   });
+  liveTerms.add(term);
   if (!termSymbols) termSymbolsReady.then(() => {
     if (termSymbols) try { term.options.fontFamily = TERM_FONT + TERM_SYMBOLS; } catch (e) {} // a terminal already closed
   });

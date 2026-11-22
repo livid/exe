@@ -772,7 +772,9 @@
   // has loaded, so that xterm measures its cells in it, and the window
   // refits (its pty hears the new size).
   const GO_MONO = '"Go Mono", ';
-  const terms = new Set();
+  // the page's own list (newTerm), which holds the terminals a restored
+  // window made before this script ran
+  const terms = liveTerms;
   let monoReady = null;
   const loadMono = () => monoReady || (monoReady = document.fonts.load('12px "Go Mono"').then(f => f.length > 0, () => false));
   const bare = fam => fam.startsWith(GO_MONO) ? fam.slice(GO_MONO.length) : fam;
@@ -813,7 +815,6 @@
   const platinumNewTerm = window.newTerm;
   window.newTerm = function () {
     const t = platinumNewTerm.apply(this, arguments);
-    terms.add(t);
     // Go Mono goes in now if it is here, else once it is (refaceAll); and
     // again after newTerm says its stack anew as the symbols face arrives
     const monoHere = () => document.fonts.check('12px "Go Mono"');
@@ -822,8 +823,9 @@
     return t;
   };
   R.addEventListener("exe-skin", refaceAll);
-  // fetched now, so the terminals a desk restores open in it
-  if (lookIsCDE()) loadMono();
+  // fetched now, so the terminals a desk restores open in it; and any it
+  // restored before this script ran take it as soon as it is here
+  if (lookIsCDE()) refaceAll();
 
   // the look is chosen before this runs (the skin script, in the head); the
   // choice can change at any time, here or in another tab
