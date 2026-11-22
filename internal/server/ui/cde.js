@@ -370,7 +370,7 @@
   };
   window.applyIconOverrides = function () {
     const r = platinumArt.apply.apply(this, arguments);
-    if (dressing()) dress();
+    if (dressing()) dress(true);
     return r;
   };
   window.macIcon = function (state, size) { return (dressing() && cdeIcon("vm", size, vmLamp(state))) || platinumArt.macIcon.apply(this, arguments); };
@@ -388,7 +388,7 @@
   };
   // the Front Panel's Trash follows the Trash's state
   window.trashPaint = function () { const r = platinumArt.trashPaint.apply(this, arguments); if (on) panelIcons(); return r; };
-  function dress() {
+  function dress(afterPlatinum) {
     isDressed = true;
     for (const d of ICON_DEFS) {
       const svg = CDE_FOR_KEY[d.key] && (d.set || d.dom) && cdeIcon(CDE_FOR_KEY[d.key], d.size || 32);
@@ -406,8 +406,14 @@
     docsIcon();
     const about = $("#about-icon");
     if (about) about.innerHTML = cdeIcon("workstation", 48);
-    document.querySelectorAll(".finder-window").forEach(w => { if (!w.hidden) loadFinder(w); });
-    if (!$("#win-myapps").hidden) loadMyApps().catch(() => {});
+    // the open folders and My Apps: Platinum's run that came just before
+    // has asked for them again, and draws them as they come, by then in
+    // CDE's art; at a change of look a folder is drawn again from the
+    // listing it holds
+    if (!afterPlatinum) {
+      document.querySelectorAll(".finder-window").forEach(w => { if (!w.hidden) renderFinder(w); });
+      if (!$("#win-myapps").hidden) loadMyApps().catch(() => {});
+    }
     if (!$("#win-search").hidden) renderSearch();
     if (on) { panelIcons(); minimizedIcons(); mirrorSoon(); }
   }

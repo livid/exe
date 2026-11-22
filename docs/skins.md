@@ -784,6 +784,17 @@ pattern. The fixes, in the order of their cost:
   to 133, 57–117 ms to 54–56 ms of main thread (before the first fix it
   was about 1.1 s). `late-font.js`, `termfont-check.js` and
   `agent-font.js` pass as they did.
+- **An icon repaint asked for every open folder twice.** Under CDE,
+  Platinum's `applyIconOverrides` runs (it keeps `iconOv`, `iconCustom`
+  and the art CDE does not draw) and `dress()` follows it. Both asked
+  each open folder and My Apps for their listings again. Platinum's
+  requests are still on their way when `dress()` has set CDE's art, so
+  they draw in it: `dress()` after Platinum's run no longer asks, and at
+  a change of look it draws each folder again from the listing it holds
+  (`renderFinder`). With three folders open, a repaint fetches 3
+  listings, not 6, and a switch to CDE none, not 3; the folders are in
+  each look's art after every repaint and switch. The desk's own icons
+  are still drawn twice in a repaint (6–15 ms with the fixes above).
 
 ## Next
 
