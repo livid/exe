@@ -577,7 +577,9 @@
     mirrorRaf = 0;
     for (const [id, col] of stripCols) {
       const tile = document.getElementById(id);
-      const off = !tile || tile.hidden || getComputedStyle(tile).display === "none";
+      // a module is shown or not by its hidden attribute alone (no sheet
+      // hides one), read without asking the page for its style
+      const off = !tile || tile.hidden;
       col.hidden = off;
       if (off) continue;
       const ico = tile.querySelector(".cs-ico"), txt = tile.querySelector(".cs-txt");
@@ -591,15 +593,20 @@
       const tip = tile.title || tile.getAttribute("aria-label") || "";
       if (col.querySelector(".ctl").title !== tip) col.querySelector(".ctl").title = tip;
     }
-    // the activity chart is drawn on a canvas: copied, pixel for pixel
+    // the activity chart is drawn on a canvas: copied, pixel for pixel,
+    // when the strip has drawn it anew (monStripPaint) or the copy is new
     const src = document.querySelector("#cs-mon .cs-chart canvas"), dst = fp && fp.querySelector('.cde-strip[data-tile="cs-mon"] canvas');
-    if (src && dst && src.width && src.height) {
+    if (src && dst && src.width && src.height && (chartDrawn || dst !== chartCopy)) {
+      chartDrawn = false; chartCopy = dst;
       const g = dst.getContext("2d");
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, dst.width, dst.height);
       g.drawImage(src, 0, 0, dst.width, dst.height);
     }
   }
+  let chartDrawn = true, chartCopy = null;
+  const platinumMonPaint = window.monStripPaint;
+  window.monStripPaint = function () { chartDrawn = true; return platinumMonPaint.apply(this, arguments); };
   const mirrorSoon = () => { if (!mirrorRaf) mirrorRaf = requestAnimationFrame(mirror); };
   // a module's menu, opened from its control, stands above that control
   function placeMenu(tile) {

@@ -819,6 +819,22 @@ pattern. The fixes, in the order of their cost:
   up, minimized, on workspace Two, closed, and reloaded minimized; 60
   again when seen.
 
+- **The Front Panel's strip controls asked for the page's style every
+  second.** `mirror()` (a 1 s interval, and each change in the strip)
+  read each module's computed display, which forced a restyle (the
+  whole desk's, before the first fix), and copied the activity chart's
+  canvas every time, a frame a second with nothing to show. A module is
+  hidden by its `hidden` attribute alone, so that is what it reads; the
+  chart is copied when the strip has drawn it (`monStripPaint`,
+  wrapped) or the copy is new. Idle without Activity Monitor, 20 s:
+  commits 73 to 58 (Platinum's 59), frames 106 to 71.
+
+The checks, in `~/tools/exe-skins/`: `cde-compare.js` (the CDE desk and
+six windows, base against fix, pixel for pixel), `icon-sheet.js` (every
+icon at nine sizes), `dress-check.js` (the folders' art after repaints
+and switches, and the listings fetched), `sight-check.js`,
+`mirror-check.js` (the panel's chart is the strip's, and keeps up).
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
