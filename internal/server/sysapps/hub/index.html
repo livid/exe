@@ -608,6 +608,8 @@ body.joining #wrap { visibility: hidden; }
 #join { position: absolute; left: 0; right: 0; top: 0; bottom: 15px; display: flex; flex-direction: column;
   background: var(--g200); line-height: 16px; }
 #join[hidden] { display: none; }
+/* the CDE look's status line is 22px (/platinum/cde.css) */
+:root[data-skin="cde"] body:not(.mobile) #join { bottom: 22px; }
 /* separators are a 1px #999 line over a 1px white one */
 .j-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
   border-bottom: 1px solid var(--g600); }

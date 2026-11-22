@@ -241,6 +241,17 @@
 :root[data-skin="cde"] :is(svg.grow-box, svg#grow) > * { visibility: hidden; }
 /* and a status line's words stop short of that corner */
 :root[data-skin="cde"] .window:has(svg.grow-box) .statusbar { padding-right: 23px; }
+/* Platinum's grow tile runs two 2px strips past the client area, over the
+   frame's inner line; the plain corner has none */
+:root[data-skin="cde"] .window.grow .win-frame::before, :root[data-skin="cde"] .window.grow .win-frame::after { content: none; }
+/* A status line as tall as the corner pieces of the frame (22px, the
+   mockup's message line): its etched top edge carries on the lower side
+   notches as the title bar's bottom edge carries on the upper ones. The
+   desk's windows draw it as .statusbar, every app as its own #status;
+   both stand on the client area's bottom edge. Not on a phone, where a
+   window has no frame. */
+:root[data-skin="cde"] body:not(.mobile) #desktop .window .statusbar { box-sizing: border-box; height: 22px; padding-top: 0; padding-bottom: 0; }
+:root[data-skin="cde"] body:not(.mobile):not(:has(#menubar)) #status { box-sizing: border-box; height: 22px; }
 
 /* ---------- the menu bar and its menus ---------- */
 :root[data-skin="cde"] #menubar { background: var(--bg); color: var(--fg); border-bottom: 0;

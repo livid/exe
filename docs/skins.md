@@ -560,6 +560,23 @@ be resized (`winResizable`; dtwm gives a fixed window no corner pieces),
 each a dark border beside a light one, 3px across the frame up to its
 inner line, placed by cde.css. Looked at zoomed at 1, 1.5 and 2.
 
+## Step 9: the status line meets the lower notches (2026-11-22)
+
+Livid: the status line at the bottom must line up too. A notch carries on
+the title bar's bottom edge at the top; at the bottom the status line's
+etched top edge stood 21px up and the notches 26–28px. The mockup's
+notches are 25px from every corner and its message line about as tall as
+the title bar, so under CDE (not on a phone) the status line is 22px: the
+desk's windows' `.statusbar` and every app's `#status`, both from cde.css.
+Its dark and light lines are then the notch's own rows (checked at 1 and 2;
+at 1.5 both blur alike where a window's bottom falls on half a device pixel).
+Two apps placed things by the old 15px and say 22px for CDE in their own
+sheet: the Hub's Join panel and Notes' board (exe-apps CLAUDE.md has the
+rule). Platinum's grow tile ran two 2px strips past the client area over
+the frame's inner line; under CDE they are gone. Checked with
+`~/tools/exe-skins/status-all.js` (17 windows and apps: height, top edge 28px
+above the frame's bottom, nothing reaching under) and `status-shot.js`.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
