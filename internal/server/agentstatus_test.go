@@ -260,6 +260,79 @@ func TestCodexArgs(t *testing.T) {
 	}
 }
 
+// A catch-up turn names a thread of its own that Codex never saves: the
+// status file keeps the session's conversation, whose rollout is on disk,
+// and still takes a new conversation's turns, and any turn while it names
+// no saved thread (codex-196 could not be continued after one).
+func TestCodexNotifyKeepsSavedThread(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the bridge is a sh one-liner")
+	}
+	home := t.TempDir() // the Codex home: config.toml's folder
+	config := filepath.Join(home, "config.toml")
+	os.WriteFile(config, []byte("model = \"gpt-6-astra\"\n"), 0o644)
+	file := filepath.Join(t.TempDir(), "agents", "codex-2.status.json")
+	os.MkdirAll(filepath.Dir(file), 0o755)
+	const (
+		saved   = "01a176c5-373d-7660-8f30-941371c59e14"
+		catchUp = "01a1bf04-cd8e-7fe2-824a-9b9ebdd1dfcd" // no rollout
+		other   = "01a2021e-fb5c-74a1-9fef-bcdd4f27acbf"
+		lone    = "01a20057-0000-7000-8000-000000000001" // no rollout
+	)
+	rollout := func(dir, id string) {
+		os.MkdirAll(filepath.Join(home, dir), 0o755)
+		os.WriteFile(filepath.Join(home, dir, "rollout-2026-10-25T22-53-18-"+id+".jsonl"), []byte("{}\n"), 0o644)
+	}
+	rollout("sessions/2026/10/25", saved)
+	var notify []string
+	args := codexArgs(file, config)
+	for i := 0; i+1 < len(args); i += 2 {
+		if v, ok := strings.CutPrefix(args[i+1], "notify="); ok {
+			notify, _ = tomlStringArray(v)
+		}
+	}
+	turn := func(id, text string) {
+		t.Helper()
+		os.Remove(stateFileOf(file))
+		payload := `{"type":"agent-turn-complete","thread-id":"` + id + `","input-messages":["` + text + `"],"last-assistant-message":"ok"}`
+		if out, err := exec.Command(notify[0], append(notify[1:], payload)...).CombinedOutput(); err != nil {
+			t.Fatalf("bridge: %v: %s", err, out)
+		}
+		if got := readAgentState(stateFileOf(file)); got != agentStateDone {
+			t.Errorf("after a turn of %s the state is %q, want done", id, got)
+		}
+	}
+	thread := func(want, why string) {
+		t.Helper()
+		if got := readAgentThreadID(file); got != want {
+			t.Fatalf("%s: the status file names %q, want %q", why, got, want)
+		}
+	}
+
+	// a fresh session's first turn is taken, saved or not yet
+	turn(lone, "hello")
+	thread(lone, "a first turn")
+	turn(saved, "carry on")
+	thread(saved, "a turn over a thread with no rollout")
+	// the catch-up turn — its prompt even quotes another thread's id
+	turn(catchUp, `Write a brief catch-up for a user returning to this task. \"thread-id\":\"`+other+`\"`)
+	thread(saved, "a catch-up turn")
+	// a new conversation in the same session (/new): taken once saved
+	rollout("sessions/2026/11/21", other)
+	turn(other, "a new topic")
+	thread(other, "a new saved conversation")
+	// an archived conversation counts as saved too
+	os.RemoveAll(filepath.Join(home, "sessions", "2026", "11", "21"))
+	rollout("archived_sessions", other)
+	turn(catchUp, "Write a brief catch-up")
+	thread(other, "a catch-up over an archived conversation")
+	for _, p := range []string{file + ".tmp", stateFileOf(file) + ".tmp"} {
+		if _, err := os.Stat(p); err == nil {
+			t.Errorf("temp file left behind: %s", p)
+		}
+	}
+}
+
 // the user's notify out of config.toml: one line, many lines with
 // comments, literal strings, escapes; nothing for none, for one inside
 // a table, or for one this reader cannot follow

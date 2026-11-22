@@ -189,10 +189,22 @@ func agentStateHooks(state string) map[string]any {
 // end of a turn and when an approval waits, whether or not Codex thinks
 // the terminal is focused (inside tmux it cannot tell), so tmux's bell
 // flag marks a session that wants someone while no window shows it.
+//
+// Not every turn is the session's own: when someone comes back to a
+// session, Codex writes its catch-up summary in a thread of its own that
+// is never saved, and notify names that thread. Taken as it came, it
+// stood in the status file for the session's conversation, and the
+// session could not be continued (codex-196, 2026-11-08). So the status
+// file keeps a thread whose rollout is on disk against a different one
+// that has none (codexKeepThread); the state file and the user's notify
+// still see the turn.
 func codexArgs(file, config string) []string {
 	tmp, state := file+".tmp", stateFileOf(file)
-	script := "printf %s \"$1\" > " + shQuote(tmp) + " && mv -f " + shQuote(tmp) + " " + shQuote(file) +
-		" && printf done > " + shQuote(state+".tmp") + " && mv -f " + shQuote(state+".tmp") + " " + shQuote(state)
+	write := "printf %s \"$1\" > " + shQuote(tmp) + " && mv -f " + shQuote(tmp) + " " + shQuote(file)
+	if config != "" {
+		write = codexKeepThread(filepath.Dir(config), file) + "; then :; else " + write + "; fi"
+	}
+	script := "{ " + write + "; } && printf done > " + shQuote(state+".tmp") + " && mv -f " + shQuote(state+".tmp") + " " + shQuote(state)
 	if user := codexNotify(config); len(user) > 0 {
 		script += " && exec"
 		for _, w := range user {
@@ -207,6 +219,21 @@ func codexArgs(file, config string) []string {
 		"-c", `tui.notification_condition="always"`,
 		"-c", `tui.terminal_title=["activity","thread-title"]`,
 	}
+}
+
+// codexKeepThread is the head of the notify script's choice (codexArgs):
+// an `if` whose test holds when the status file names a thread with a
+// rollout under home and the turn — the script's $1 — names another
+// thread, one with none, so the file is kept. A new conversation's own
+// first turn has its rollout by then; a file with no thread yet, or one
+// whose thread has no rollout either, takes the turn as before.
+func codexKeepThread(home, file string) string {
+	h := shQuote(home)
+	return `exe_tid() { printf %s "$1" | grep -o '"thread-id":"[0-9a-f-]*"' | head -n 1 | cut -d'"' -f4; }; ` +
+		`exe_kept() { [ -n "$1" ] || return 1; for f in ` + h + `/sessions/*/*/*/rollout-*-"$1".jsonl ` +
+		h + `/archived_sessions/rollout-*-"$1".jsonl; do [ -e "$f" ] && return 0; done; return 1; }; ` +
+		`exe_new=$(exe_tid "$1"); exe_old=$(exe_tid "$(cat ` + shQuote(file) + ` 2>/dev/null)"); ` +
+		`if [ -n "$exe_old" ] && [ "$exe_old" != "$exe_new" ] && exe_kept "$exe_old" && ! exe_kept "$exe_new"`
 }
 
 // codexNotify reads the notify command a user set up for Codex
