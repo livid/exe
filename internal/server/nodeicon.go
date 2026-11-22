@@ -335,11 +335,80 @@ func nodeManifest(ic *nodeIcon) []byte {
 	return b
 }
 
+// cdeRectRE is one rect of a CDE drawing as the files write it: whole
+// pixels, a symbolic class or a colour (TestCDEIcons holds them to it).
+var cdeRectRE = regexp.MustCompile(`^<rect((?:\s+[a-z-]+="[^"]*")*)\s*/>$`)
+var cdeAttrRE = regexp.MustCompile(`([a-z-]+)="([^"]*)"`)
+
+// cdeMerged is a drawing as the bundle carries it. A file draws a pixel
+// run as a rect of its own, about a hundred to a drawing, and every icon
+// on the desk holds all of its drawings: 6,000 elements on a plain desk,
+// each one styled and laid out at every restyle (docs/skins.md step 15).
+// Here each run of rects in the same paint, in the file's order, becomes
+// one path, a rect a subpath: the same pixels in the same order of paint,
+// a path to a colour or so.
+func cdeMerged(src string) (string, error) {
+	src = strings.TrimSpace(src)
+	open := strings.Index(src, ">")
+	if !strings.HasPrefix(src, "<svg") || open < 0 || !strings.HasSuffix(src, "</svg>") {
+		return "", fmt.Errorf("not one <svg>")
+	}
+	var out strings.Builder
+	out.WriteString(src[:open+1])
+	paint, d := "", ""
+	flush := func() {
+		if d != "" {
+			fmt.Fprintf(&out, "<path%s d=\"%s\"/>", paint, d)
+		}
+	}
+	for _, line := range strings.Split(strings.TrimSuffix(src[open+1:], "</svg>"), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		m := cdeRectRE.FindStringSubmatch(line)
+		if m == nil {
+			return "", fmt.Errorf("not a rect: %.60s", line)
+		}
+		var x, y, w, h, keys string
+		for _, a := range cdeAttrRE.FindAllStringSubmatch(m[1], -1) {
+			switch a[1] {
+			case "x":
+				x = a[2]
+			case "y":
+				y = a[2]
+			case "width":
+				w = a[2]
+			case "height":
+				h = a[2]
+			case "class", "fill":
+				keys += " " + a[1] + `="` + a[2] + `"`
+			default:
+				return "", fmt.Errorf("%s on a rect", a[1])
+			}
+		}
+		if x == "" {
+			x = "0"
+		}
+		if y == "" {
+			y = "0"
+		}
+		if keys != paint {
+			flush()
+			paint, d = keys, ""
+		}
+		d += "M" + x + " " + y + "h" + w + "v" + h + "h-" + w + "z"
+	}
+	flush()
+	out.WriteString("</svg>")
+	return out.String(), nil
+}
+
 // cdeIconsJSON is the CDE look's icon set (ui/cde-icons, docs/skins.md
 // step 12) in one answer, which only the CDE look fetches:
 // {"folder": {"48": "<svg…>", "32": …, "16": …}, …}. The drawings are
 // files <name>.<size>.svg, drawn for CDE (never Platinum's art), checked
-// by TestCDEIcons.
+// by TestCDEIcons, and carried merged (cdeMerged).
 var cdeIconsJSON = func() []byte {
 	set := map[string]map[string]string{}
 	ents, err := uiFS.ReadDir("ui/cde-icons")
@@ -358,7 +427,9 @@ var cdeIconsJSON = func() []byte {
 		if set[name] == nil {
 			set[name] = map[string]string{}
 		}
-		set[name][size] = strings.TrimSpace(string(b))
+		if set[name][size], err = cdeMerged(string(b)); err != nil {
+			panic("ui/cde-icons/" + e.Name() + ": " + err.Error())
+		}
 	}
 	b, err := json.Marshal(set)
 	if err != nil {
@@ -367,8 +438,8 @@ var cdeIconsJSON = func() []byte {
 	return b
 }()
 
-// cdeIconsGz is the bundle gzipped once: rows of one-pixel rects shrink
-// to a tenth, and every browser takes it so
+// cdeIconsGz is the bundle gzipped once: runs of like subpaths shrink to
+// a fraction, and every browser takes it so
 var cdeIconsGz = func() []byte {
 	var z bytes.Buffer
 	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)

@@ -658,7 +658,8 @@ source of truth; the kit that renders and checks them is
 `~/tools/exe-skins/icons/` (render.js, grid.js).
 
 - The daemon serves them as one bundle, `/ui/cde-icons.json`, gzipped
-  (34 KB), and only the CDE look fetches it. `TestCDEIcons` holds each
+  (30 KB), and only the CDE look fetches it; each drawing's rects go in
+  merged into a path to a run of one paint (step 15). `TestCDEIcons` holds each
   file to what it is drawn with (`<svg>` and whole-pixel `<rect>`, the
   classes and named colours), since it goes in through innerHTML, and
   checks every catalog icon has each of its sizes.
@@ -763,6 +764,17 @@ pattern. The fixes, in the order of their cost:
   3.8 s, Platinum's level. Platinum's desk (18 shots) and CDE's desk
   and six windows at 1, 1.5 and 2, in Default and Charcoal: identical.
   Select the desk by `[data-desk]`; never by what a page holds.
+- **The icons tripled the page.** Each icon holds all of its drawings
+  (16, 32, 48), and the files draw a pixel run as a rect of its own: the
+  desk held 17,700 elements under CDE against 5,800 under Platinum. The
+  files stay as they are, the source; the bundle now carries each run of
+  rects in one paint, in the file's order, as one path, a rect a subpath
+  (`cdeMerged`): 9,336 rects became 902 paths, the bundle 751 KB to 186
+  KB (42 to 30 KB gzipped). `TestCDEIcons` paints both on the grid and
+  holds them equal pixel for pixel. Every icon at nine sizes from 12 to
+  96 px at 1, 1.5 and 2, and the desk and six windows: identical. The
+  desk went from 17,712 elements to 6,356, a workspace switch from 35 to
+  13 ms of style work, the Windows subpanel from 27 to 13 ms.
 
 ## Next
 

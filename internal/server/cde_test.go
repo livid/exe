@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"regexp"
 	"sort"
 	"strconv"
@@ -147,7 +148,7 @@ func TestCDEIcons(t *testing.T) {
 	if err := json.Unmarshal(cdeIconsJSON, &bundle); err != nil {
 		t.Fatal(err)
 	}
-	files := 0
+	files, elems := 0, [2]int{}
 	for _, c := range cat {
 		for _, size := range c.Sizes {
 			name := fmt.Sprintf("%s.%d.svg", c.Name, size)
@@ -157,9 +158,18 @@ func TestCDEIcons(t *testing.T) {
 				continue
 			}
 			files++
-			if bundle[c.Name][strconv.Itoa(size)] != strings.TrimSpace(string(src)) {
-				t.Errorf("%s: not in the bundle as written", name)
+			// the bundle carries it merged (cdeMerged): the same paint on
+			// every pixel, in fewer elements
+			got, n := cdePaint(t, name+" in the bundle", bundle[c.Name][strconv.Itoa(size)], size)
+			want, m := cdePaint(t, name, string(src), size)
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%s: the bundle paints it otherwise", name)
 			}
+			if n > m || n == 0 {
+				t.Errorf("%s: %d elements in the bundle, %d in the file", name, n, m)
+			}
+			elems[0] += m
+			elems[1] += n
 			d := xml.NewDecoder(bytes.NewReader(src))
 			depth := 0
 			for {
@@ -226,4 +236,65 @@ func TestCDEIcons(t *testing.T) {
 	if len(ents) != files || files == 0 {
 		t.Errorf("ui/cde-icons holds %d files, the catalog names %d", len(ents), files)
 	}
+	t.Logf("%d drawings: %d rects in the files, %d paths in the bundle", files, elems[0], elems[1])
+}
+
+// cdePaint is what a drawing paints on its grid, pixel by pixel: the
+// class and fill of the last rect, or path subpath, to cover it. A path
+// is read as cdeMerged writes one; anything else fails.
+func cdePaint(t *testing.T, name, svg string, size int) (map[[2]int]string, int) {
+	t.Helper()
+	sub := regexp.MustCompile(`^M(\d+) (\d+)h(\d+)v(\d+)h-(\d+)z`)
+	grid, n := map[[2]int]string{}, 0
+	fill := func(x, y, w, h int, paint string) {
+		for j := y; j < y+h; j++ {
+			for i := x; i < x+w; i++ {
+				if i < 0 || j < 0 || i >= size || j >= size {
+					t.Errorf("%s: paints outside its %d box", name, size)
+					return
+				}
+				grid[[2]int{i, j}] = paint
+			}
+		}
+	}
+	d := xml.NewDecoder(strings.NewReader(svg))
+	for {
+		tok, err := d.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			break
+		}
+		e, ok := tok.(xml.StartElement)
+		if !ok || e.Name.Local == "svg" {
+			continue
+		}
+		n++
+		a := map[string]string{}
+		for _, at := range e.Attr {
+			a[at.Name.Local] = at.Value
+		}
+		paint := a["class"] + "|" + a["fill"]
+		num := func(s string) int { v, _ := strconv.Atoi(s); return v }
+		switch e.Name.Local {
+		case "rect":
+			fill(num(a["x"]), num(a["y"]), num(a["width"]), num(a["height"]), paint)
+		case "path":
+			p := a["d"]
+			for p != "" {
+				m := sub.FindStringSubmatch(p)
+				if m == nil || m[3] != m[5] {
+					t.Errorf("%s: a path it cannot read: %.40s", name, p)
+					break
+				}
+				fill(num(m[1]), num(m[2]), num(m[3]), num(m[4]), paint)
+				p = p[len(m[0]):]
+			}
+		default:
+			t.Errorf("%s: <%s>", name, e.Name.Local)
+		}
+	}
+	return grid, n
 }
