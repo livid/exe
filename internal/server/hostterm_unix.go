@@ -477,12 +477,15 @@ func loginShell() string {
 
 // newTermSession starts a Terminal session for a new window, detached,
 // under the lowest number free: a login shell in the home folder, as a
-// one-off Terminal runs (startHostShell), with TMUX unset in it and
-// tmux's own status line and prefix key off (termsessions.go). The
-// window attaches with startTermClient and sizes the session to itself.
-// Keep TMUX_PANE: programs such as Codex use it to forward copies through
-// tmux to the browser even when the host's native clipboard works. TMUX
-// stays unset so running tmux still attaches without a nesting warning.
+// one-off Terminal runs (startHostShell), with tmux's own status line
+// and prefix key off (termsessions.go). The window attaches with
+// startTermClient and sizes the session to itself. The shell keeps TMUX
+// and TMUX_PANE, as in any tmux pane, so a tmux command run in it reaches
+// the server the Terminal is on — exe's own, not the default one tmux
+// would ask without TMUX. Codex forwards a copy to the browser that way
+// (display-message -t $TMUX_PANE, load-buffer -w) even when the host's
+// native clipboard works. A tmux run inside to attach is nested, and
+// refused as such; `tmux -L default attach` reaches the user's own.
 func (s *Server) newTermSession() (termSession, error) {
 	s.termMu.Lock()
 	defer s.termMu.Unlock()
@@ -500,7 +503,7 @@ func (s *Server) newTermSession() (termSession, error) {
 	if err == nil {
 		args = append(args, "-c", home)
 	}
-	args = append(args, "exec env -u TMUX "+shQuote(loginShell())+" -l",
+	args = append(args, "exec "+shQuote(loginShell())+" -l",
 		";", "set-option", "-t", name, "status", "off",
 		";", "set-option", "-t", name, "prefix", "None",
 		";", "set-option", "-t", name, "prefix2", "None")

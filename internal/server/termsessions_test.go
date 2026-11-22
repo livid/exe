@@ -173,21 +173,25 @@ func TestTermSessionsLive(t *testing.T) {
 		}
 	}
 
-	// TMUX stays unset so another tmux can attach, but the real pane
-	// identity remains available for clipboard forwarding to the browser.
+	// The shell keeps TMUX and TMUX_PANE, so a tmux command run in it —
+	// Codex's clipboard forwarding — reaches the Terminal's own server,
+	// not the default one.
 	one := link(1)
 	waitFor("the window to attach", func() bool { return attached(1) })
-	if err := one.c.Write(ctx, websocket.MessageBinary, []byte("echo \"mark-$((6*7)) tmux=[$TMUX] pane=[$TMUX_PANE]\"\n")); err != nil {
+	sock, err := tmuxCmd("display-message", "-p", "#{socket_path}").Output()
+	if err != nil {
 		t.Fatal(err)
 	}
-	waitFor("the shell to answer", func() bool { return strings.Contains(pane(1), "mark-42 tmux=[]") })
 	paneID, err := tmuxCmd("list-panes", "-t", "=exe-term-1", "-F", "#{pane_id}").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitFor("the shell's pane identity "+strconv.Quote(strings.TrimSpace(string(paneID))), func() bool {
-		return strings.Contains(pane(1), "mark-42 tmux=[] pane=["+strings.TrimSpace(string(paneID))+"]")
-	})
+	if err := one.c.Write(ctx, websocket.MessageBinary, []byte("echo \"mark-$((6*7)) tmux=[${TMUX%%,*}] pane=[$TMUX_PANE]\"; echo \"asked-$((6*7)) [$(tmux display-message -p -t \"$TMUX_PANE\" '#{session_name}')]\"\n")); err != nil {
+		t.Fatal(err)
+	}
+	want := "mark-42 tmux=[" + strings.TrimSpace(string(sock)) + "] pane=[" + strings.TrimSpace(string(paneID)) + "]"
+	waitFor("the shell's server and pane "+strconv.Quote(want), func() bool { return strings.Contains(pane(1), want) })
+	waitFor("tmux run in the shell to find its own session", func() bool { return strings.Contains(pane(1), "asked-42 [exe-term-1]") })
 
 	// the link goes (a reload, a closed browser): the shell stays, and so
 	// does its screen, for the next link

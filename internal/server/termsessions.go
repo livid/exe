@@ -21,10 +21,10 @@ import (
 // still alive. The close box ends the session and the shell with it, as
 // a terminal emulator's does; so does the shell's own exit. tmux stays
 // out of sight in these sessions: no status line (the window has its
-// own), no prefix key (every key reaches the shell, C-b included), and
-// TMUX unset in the shell, so tmux run inside it attaches as it would in
-// any terminal. TMUX_PANE stays available for clipboard forwarding to
-// the browser. The one thing tmux passes on is the pane's title, which
+// own) and no prefix key (every key reaches the shell, C-b included).
+// The shell keeps TMUX and TMUX_PANE, so tmux run inside reaches the
+// Terminal's own server — Codex forwards copies to the browser through
+// it (newTermSession). The one thing tmux passes on is the pane's title, which
 // the window wears after its own name (startTermClient). Without tmux a
 // Terminal is a one-off shell, as it always was (startHostShell).
 //

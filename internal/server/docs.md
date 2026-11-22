@@ -1542,8 +1542,11 @@ window keeps its sessions. Each Terminal is a tmux session of its own, named
 - **The close box ends the shell**, as in any terminal app, and so does
   `exit`: the window closes with it.
 - **tmux stays out of the way.** These sessions have no tmux status line and
-  no prefix key, so Ctrl+B reaches the shell, and `tmux` run inside works as
-  it would anywhere.
+  no prefix key, so Ctrl+B reaches the shell. `tmux` run inside works as it
+  does in any tmux session: it talks to exe's server, the one the Terminal is
+  on, and a program that copies through tmux, such as Codex, reaches the
+  browser's clipboard. To attach to your own sessions from a Terminal, use
+  `tmux -L default attach`.
 - **The wheel scrolls back** through the session's history, in tmux's copy
   mode, with its `[123/980]` position at the top right. Typing returns to
   the live screen.
