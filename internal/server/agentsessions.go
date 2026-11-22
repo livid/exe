@@ -62,11 +62,15 @@ type agentSession struct {
 	// the conversation exists for the CLI's own resume picker
 	// (readAgentResumable): the column offers Archive only then
 	Resumable bool `json:"resumable"`
-	// a restart of the host ended the session: no tmux session holds it,
-	// and a switch to it continues its conversation (agentrestart.go)
+	// a restart of the host ended the session, or the end of its tmux
+	// server: no tmux session holds it, and a switch to it continues its
+	// conversation (agentrestart.go)
 	Stopped bool `json:"stopped,omitempty"`
 	// with Stopped: Put Away ended it, not a restart (putAwayAgentSession)
 	PutAway bool `json:"put_away,omitempty"`
+	// with Stopped: why, when not a restart of the host — "tmux" when its
+	// tmux server quit (stoppedTmux)
+	Why string `json:"why,omitempty"`
 	// the pane title carried a spinner: a turn is in flight, whatever an
 	// older word in the state file says (markAgentStates)
 	spinner bool

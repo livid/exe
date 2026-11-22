@@ -1161,7 +1161,7 @@ that session stands:
 | --- | --- |
 | A pulsing green dot | Is still working. |
 | A black dot | Waits for you: its turn has finished, or a permission or a question is pending. |
-| A hollow dot | Is not running: you put it away, or a restart of the host stopped it. Click the row to continue it. |
+| A hollow dot | Is not running: you put it away, the host restarted, or its tmux server quit. Click the row to continue it. |
 
 Rest the pointer on a row for which of these it is: a box beside the
 window says, and when the session started. The box stands on the desk to
@@ -1279,6 +1279,10 @@ with the hollow dot of a conversation that is not here.
 - The desktop tells a restart from the host's boot (Linux and macOS). It
   notes the running sessions every few seconds, so one started in the last
   few seconds before the host went down can be missing.
+- The sessions run in tmux. If its server quits while the host stays up,
+  for example because a command stopped it, the desktop brings the
+  sessions back in the same way. Their rows say **Stopped when its tmux
+  server quit**.
 
 ### Get Info on a conversation
 

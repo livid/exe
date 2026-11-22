@@ -167,8 +167,8 @@ func TestHostRestartLive(t *testing.T) {
 	// the next boot: session 2 is stopped; 3 had no conversation, 4 ended before
 	s.noteHostRestart(agents, "boot-2")
 	st := s.stoppedSessions(a)
-	if len(st) != 1 || st[0].Name != "exe-fake-2" || st[0].Number != 2 || st[0].Thread != id2 || st[0].Created == 0 {
-		t.Fatalf("stopped %+v, want session 2 alone", st)
+	if len(st) != 1 || st[0].Name != "exe-fake-2" || st[0].Number != 2 || st[0].Thread != id2 || st[0].Created == 0 || st[0].Why != "" {
+		t.Fatalf("stopped %+v, want session 2 alone, stopped by the restart", st)
 	}
 	if n := readNote(); n.Boot != "boot-2" || len(n.Sessions["fake"]) != 0 {
 		t.Fatalf("the note after the restart = %+v, want boot-2 and nothing live", n)
@@ -180,8 +180,8 @@ func TestHostRestartLive(t *testing.T) {
 	// a fresh daemon reads the file
 	s = &Server{StateDir: s.StateDir}
 	rows := s.withStopped(a, s.agentSessions(a))
-	if len(rows) != 1 || !rows[0].Stopped || !rows[0].Resumable || rows[0].Name != "exe-fake-2" {
-		t.Fatalf("rows %+v, want session 2 stopped", rows)
+	if len(rows) != 1 || !rows[0].Stopped || !rows[0].Resumable || rows[0].Name != "exe-fake-2" || rows[0].Why != "" {
+		t.Fatalf("rows %+v, want session 2 stopped by the restart", rows)
 	}
 	if got := s.nextAgentSession(a); got != "exe-fake-3" {
 		t.Fatalf("next session %q: a stopped session's number is taken", got)
@@ -333,6 +333,11 @@ func TestTmuxServerLostLive(t *testing.T) {
 	last = s.noteAgentSessions(agents, boot, last)
 	if got := stopped(); got != "exe-fake-2,exe-fake-3" {
 		t.Fatalf("stopped %q after another server came, want 2 and 3", got)
+	}
+	for _, r := range s.withStopped(a, s.agentSessions(a)) {
+		if r.Stopped && r.Why != stoppedTmux {
+			t.Fatalf("row %s says why %q, want its tmux server quit", r.Name, r.Why)
+		}
 	}
 	var note agentLiveNote
 	if json.Unmarshal(last, &note) != nil || note.Server == "" || note.Server == first.Server ||

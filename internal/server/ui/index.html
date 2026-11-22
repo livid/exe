@@ -10798,14 +10798,14 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // Codex rings for a finished turn and an approval
     const off = s.name !== current;
     const wants = off && (s.wants || s.bell), working = off && s.working && !wants;
-    // a session a restart of the host stopped, or one put away, wears the
-    // hollow dot of a conversation that is not here: a click continues it
-    // (agentrestart.go)
+    // a session a restart of the host stopped, or the end of its tmux
+    // server (why "tmux"), or one put away, wears the hollow dot of a
+    // conversation that is not here: a click continues it (agentrestart.go)
     const stopped = off && s.stopped;
     const row = el("div", { class: "sess-row" + (inDay ? " in" : "") + (s.name === current ? " sel" : "") + (s.title ? "" : " untitled") });
     // the box beside the window (sessTipper): its title, its name, how it
     // stands, with the row's own mark, and when it started
-    const state = stopped ? (s.put_away ? L("Put away") : L("Stopped when this host restarted"))
+    const state = stopped ? (s.put_away ? L("Put away") : s.why === "tmux" ? L("Stopped when its tmux server quit") : L("Stopped when this host restarted"))
       : wants ? (s.state === "waiting" ? L("Waiting for you: a permission, or a question")
         : s.state === "done" ? L("Finished its turn — waiting for you")
         : L("Rang the bell while no window was showing it"))
@@ -11018,10 +11018,15 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     return sessions.some(restartStopped) ? ["-", { label: L("Continue All Stopped Sessions…"), act: wakeAll }] : [];
   }
   async function wakeAll() {
-    const n = sessions.filter(restartStopped).length;
+    const list = sessions.filter(restartStopped), n = list.length;
+    // why they stopped: a restart of the host, their tmux server quitting
+    // (why "tmux"), or some of each
+    const quit = list.filter(x => x.why === "tmux").length;
     const ok = await confirmDialog({
       message: L`Continue ${n.toLocaleString(UI_LOCALE)} stopped session${n === 1 ? "" : "s"}?`,
-      detail: L`They stopped when this host restarted. Each starts ${agent.title} again on its conversation and holds memory while it runs; a click on a row continues that one alone.`,
+      detail: quit === n ? L`They stopped when their tmux server quit. Each starts ${agent.title} again on its conversation and holds memory while it runs; a click on a row continues that one alone.`
+        : quit ? L`They stopped when this host restarted or their tmux server quit. Each starts ${agent.title} again on its conversation and holds memory while it runs; a click on a row continues that one alone.`
+        : L`They stopped when this host restarted. Each starts ${agent.title} again on its conversation and holds memory while it runs; a click on a row continues that one alone.`,
       action: L("Continue All"),
     });
     if (ok && ws && ws.readyState === 1) ws.send(JSON.stringify({ wake_all: true }));
@@ -11037,7 +11042,9 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       detail: s.stopped
         ? (s.put_away
           ? L`It was put away, so nothing runs in it. Its row goes, and the conversation stays on this machine: ${back}`
-          : L`It stopped when this host restarted, so nothing runs in it. Its row goes, and the conversation stays on this machine: ${back}`)
+          : s.why === "tmux"
+            ? L`It stopped when its tmux server quit, so nothing runs in it. Its row goes, and the conversation stays on this machine: ${back}`
+            : L`It stopped when this host restarted, so nothing runs in it. Its row goes, and the conversation stays on this machine: ${back}`)
         : L`The session ends, and ${agent.title} with it. The conversation stays on this machine: ${findBtn ? L("Search finds it again, and so does /resume in any ") : L("/resume in any ")}${agent.title}${findBtn ? L(" session.") : L(" session brings it back.")}${s.working ? L(" It is still working — the turn in flight is lost.") : ""}${s.name === current ? L(" The window moves to another session, or ends with the last one.") : ""}`,
       action: L("Archive"),
     });

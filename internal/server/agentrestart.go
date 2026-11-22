@@ -111,15 +111,21 @@ func tmuxNoServer(msg string) bool {
 			(strings.Contains(msg, "No such file or directory") || strings.Contains(msg, "Connection refused"))
 }
 
-// stoppedSession is one session a host restart ended, or Put Away did:
-// its note, the conversation it carried — a Claude Code session id, a
-// Codex thread id — and when the daemon found it gone, or ended it.
+// stoppedSession is one session a host restart ended, or the end of its
+// tmux server, or Put Away did: its note, the conversation it carried — a
+// Claude Code session id, a Codex thread id — when the daemon found it
+// gone, or ended it, and why, so its row can say which.
 type stoppedSession struct {
 	agentNote
 	Thread  string `json:"thread"`
 	Stopped int64  `json:"stopped"`
 	PutAway bool   `json:"put_away,omitempty"` // by hand, not by a restart
+	Why     string `json:"why,omitempty"`      // stoppedTmux, or "" for a restart of the host
 }
+
+// stoppedTmux is a stopped session's Why when its tmux server quit while
+// the host stayed up.
+const stoppedTmux = "tmux"
 
 // agentNotesEvery is how often RunAgentNotes looks at the sessions; one
 // started within it before the host went down is not in the note.
@@ -282,12 +288,12 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 	if !known {
 		return // tmux could not say what runs: the next call asks again
 	}
-	why := "host restarted"
+	why, cause := "host restarted", ""
 	if note.Boot == boot {
 		if note.Server == "" || server == note.Server || server == "" && !absent {
 			return
 		}
-		why = "tmux server ended"
+		why, cause = "tmux server ended", stoppedTmux
 	}
 	now, listed := s.agentNoteNow(agents, boot) // after a restart there is normally no server at all
 	if server != "" && !listed {
@@ -312,7 +318,7 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 				continue // no conversation yet: nothing to continue
 			}
 			list := slices.DeleteFunc(s.agentStopped[a.app], func(st stoppedSession) bool { return st.Name == n.Name })
-			s.agentStopped[a.app] = append(list, stoppedSession{agentNote: n, Thread: id, Stopped: at})
+			s.agentStopped[a.app] = append(list, stoppedSession{agentNote: n, Thread: id, Stopped: at, Why: cause})
 			added++
 		}
 	}
@@ -426,7 +432,7 @@ func (s *Server) withStopped(a hostAgent, live []agentSession) []agentSession {
 	for _, st := range stopped {
 		if !taken[st.Name] {
 			list = append(list, agentSession{Name: st.Name, Number: st.Number, Title: st.Title, Created: st.Created,
-				Stopped: true, PutAway: st.PutAway, Resumable: true, lastAttached: st.LastAttached})
+				Stopped: true, PutAway: st.PutAway, Why: st.Why, Resumable: true, lastAttached: st.LastAttached})
 		}
 	}
 	sortAgentSessions(list)
