@@ -32,10 +32,11 @@
 (() => {
   const R = document.documentElement;
   const KEY = "exe-cde-desk";
-  // The emulated Macs keep Platinum's frame (cde.css), and so its close box.
-  // The Solaris window is a CDE window like the rest, as its machine is a CDE
-  // workstation: its viewer measures the screen it shows, whatever the frame.
-  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel";
+  // Every window of the desk is a CDE window, with the frame and the window
+  // menu: the emulated machines (their viewers measure the screen they show,
+  // whatever the frame), a display, a Sticky. A dialog on its overlay is not
+  // one of the desk's windows; it has a dialog's window menu (dialogMenu).
+  const NOT_FRAMED = ".modal";
   const WS = () => [L("One"), L("Two"), L("Three"), L("Four")];
   // the four backdrops, 8 by 8, in colour sets 8, 5, 6 and 7 (the mockup's)
   const TILES = [
@@ -75,8 +76,8 @@
   };
   const deskWins = () => [...document.querySelectorAll("#desktop .window")].filter(w => w.id);
   const framed = w => w.matches("#desktop .window") && !w.matches(NOT_FRAMED);
-  // a window without the CDE frame (a Sticky, an emulated Mac, a display)
-  // has no window menu to move it: it lives in every workspace
+  // a window without the CDE frame has no window menu to move it: it lives
+  // in every workspace
   const wsOf = w => (!framed(w) ? 0 : st.at[w.id] === undefined ? st.ws : st.at[w.id]);
   // the Icon Editor paints Platinum's pixel icons: not on the CDE desk
   // (Livid); one another desk opens is kept out of sight here, not closed
@@ -99,6 +100,8 @@
     if (!on) return;
     for (const w of deskWins()) {
       notch(w);
+      // a Sticky's bar has no title of its own: cde.css shows its note's
+      if (w.classList.contains("sticky-window")) w.querySelector(":scope > .titlebar").dataset.cdeTitle = winLabel(w);
       if (!w.hidden && st.at[w.id] === undefined && framed(w)) st.at[w.id] = st.ws;
       const away = !w.hidden && isAway(w), iconic = !w.hidden && isIconic(w);
       w.classList.toggle("cde-away", away);
@@ -240,7 +243,27 @@
     WS().forEach((name, i) => m.append(item(name, () => occupy(w, i + 1), { check: wsOf(w) === i + 1 })));
     m.append(item(L("All Workspaces"), () => occupy(w, wsOf(w) === 0 ? st.ws : 0), { check: wsOf(w) === 0 }),
       el("div", { class: "dd-sep" }),
-      item(L("Close"), () => closeWin(w)));
+      item(L("Close"), () => closeBy(w)));
+    m._win = w;
+    document.body.append(m);
+    const r = box.getBoundingClientRect();
+    m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 4) + "px";
+    m.style.top = Math.min(r.bottom, innerHeight - m.offsetHeight - 4) + "px";
+    menu = m;
+  }
+  // Close does what the window's own close box does: a Sticky goes off the
+  // desk, a dialog says it is done, any window runs what it set on its box
+  function closeBy(w) {
+    const cb = boxOf(w, "close");
+    if (cb) nativeClick(cb); else closeWin(w);
+  }
+  // a dialog's window menu, as Motif's for a dialog: it cannot be minimized,
+  // moved or lowered here, so only Close is live
+  function dialogMenu(w, box) {
+    closeMenus();
+    const m = el("div", { class: "dropdown cde-winmenu", role: "menu" });
+    for (const k of ["Restore", "Move", "Size", "Minimize", "Maximize", "Lower"]) m.append(item(L(k), () => {}, { dis: true }));
+    m.append(el("div", { class: "dd-sep" }), item(L("Close"), () => closeBy(w)));
     m._win = w;
     document.body.append(m);
     const r = box.getBoundingClientRect();
@@ -630,11 +653,18 @@
     const box = t.closest && t.closest(".titlebar > .tbox");
     if (!box) return;
     const w = box.closest(".window");
-    if (!w || !framed(w)) return;
+    if (!w) return;
+    // Motif: a double click on the window menu button closes the window
+    if (w.closest(".overlay") && box.classList.contains("close")) {
+      e.stopPropagation(); e.preventDefault();
+      if (e.detail >= 2) { closeMenus(); closeBy(w); return; }
+      if (hadMenuFor !== w) dialogMenu(w, box);
+      return;
+    }
+    if (!framed(w)) return;
     if (box.classList.contains("close")) {
       e.stopPropagation(); e.preventDefault();
-      // Motif: a double click on the window menu button closes the window
-      if (e.detail >= 2) { closeMenus(); closeWin(w); return; }
+      if (e.detail >= 2) { closeMenus(); closeBy(w); return; }
       if (hadMenuFor !== w) windowMenu(w, box);
     } else if (box.classList.contains("shade")) {
       e.stopPropagation(); e.preventDefault();
@@ -731,6 +761,8 @@
       reconcile();
       // last: the menu bar goes only once the Front Panel stands
       document.body.classList.add("cde-desk");
+      // and a window fitted to its screen stops above the Front Panel
+      if (window.refitDisplays) refitDisplays();
     } catch (err) {
       console.error("CDE desk:", err);
       deactivate();
@@ -763,7 +795,9 @@
     if (iconBox) { iconBox.remove(); iconBox = null; }
     document.querySelectorAll("#desktop .window.cde-away, #desktop .window.cde-iconic").forEach(w => w.classList.remove("cde-away", "cde-iconic"));
     document.querySelectorAll("#desktop .window > .cde-notch").forEach(n => n.remove());
+    document.querySelectorAll("#desktop .window > .titlebar[data-cde-title]").forEach(t => t.removeAttribute("data-cde-title"));
     document.body.style.removeProperty("--cde-fph");
+    if (window.refitDisplays) setTimeout(refitDisplays, 0);
     document.body.style.removeProperty("--cde-backdrop");
     on = false;
     // the front window may have been one CDE kept out of sight: Platinum shows them all

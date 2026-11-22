@@ -272,7 +272,8 @@ What is CDE in shape, what is only recoloured, what is untouched:
   desktop icons' labels. Type: Lucida Sans first, DejaVu Sans on Linux.
 - Only recoloured: the Control Strip; the emulated Mac windows, any
   `.fits-display` window and the Stickies (their frames stay Platinum in
-  shape, for the pointer and the note); the phone; whatever an app draws
+  shape, for the pointer and the note; since 2026-11-22 they are CDE
+  windows too, see the desk below); the phone; whatever an app draws
   in its own CSS shapes. In apps the scroll arrows stay stacked at the
   end: the app's scroll bar sheet wins there.
 - Untouched: a page that has its own night (`theme.Own`) gets no skin.
@@ -382,11 +383,18 @@ computer (`data-skin="cde"`, not `IS_MOBILE`). The design rules it keeps:
   is untouched, so a Platinum desk elsewhere sees the windows open. One
   exception: a title bar the reader drags under the Front Panel is moved
   up above it, and that position is shared as any drag is.
-- A window without the CDE frame (a Sticky, an emulated Mac, a
-  `.fits-display` window) has no window menu, so it lives in every
-  workspace. The Solaris app's window has the frame, and so the window
-  menu: its viewer measures the screen it shows, whatever the frame
-  around it, and in `cde.css` it was never among the Platinum-framed.
+- Every window is a CDE window (Livid, 2026-11-22: under CDE, no
+  exceptions). The emulated Macs, Solaris, a `.fits-display` window and
+  the Stickies take the frame and the window menu like the rest; a
+  Sticky's bar shows its note's first line as the title. A dialog on its
+  overlay has a dialog's window menu, Close alone live. The menu's Close
+  and the double click run the window's own close box, so a Sticky still
+  goes off the desk as its box takes it, and a dialog says it is done. A
+  window fitted to its screen stops above the Front Panel (`deskCovered`
+  in index.html; before, a Mac's screen reached 21px under it at a
+  900px-high desk). The Mac pointer test passes under CDE as on Platinum,
+  but for the one target over the magnifying Dock, which Tiger's own
+  reading shows exact; the settle test passes under both looks.
 
 What it has: the Front Panel (clock, date, This Computer, Windows,
 Workspace, Terminal, My Apps, the workspace switch with its light and

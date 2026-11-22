@@ -6851,14 +6851,21 @@ function openHubJoin() {
 }
 // An emulated Mac chooses a guest resolution; fit its window to whole device
 // pixels, including fractional OS scaling, without a separate resize control.
+// how much of the desk's bottom a panel standing over it covers: the CDE
+// desk's Front Panel (cde.js). A window fitted to the desk stops above it.
+function deskCovered() {
+  const fp = document.getElementById("cde-fp");
+  if (!fp || !document.body.classList.contains("cde-desk")) return 0;
+  return Math.max(0, Math.round($("#desktop").getBoundingClientRect().bottom - fp.getBoundingClientRect().top));
+}
 function fitMacOS9Window(w) {
   const size = w._macDisplay, fr = w.querySelector(".app-frame");
   if (!size || !fr || IS_MOBILE || w.hidden || w.classList.contains("shaded") || w.classList.contains("display-fullscreen") ||
       fr.contentDocument?.fullscreenElement || fr.contentDocument?.webkitFullscreenElement) return;
-  const desktop = $("#desktop");
+  const desktop = $("#desktop"), deskH = desktop.clientHeight - deskCovered();
   const borderW = w.offsetWidth - fr.offsetWidth, borderH = w.offsetHeight - fr.offsetHeight;
   const availableW = Math.max(1, desktop.clientWidth - 8 - borderW);
-  const availableH = Math.max(1, desktop.clientHeight - 8 - borderH - size.chromeHeight);
+  const availableH = Math.max(1, deskH - 8 - borderH - size.chromeHeight);
   const density = window.devicePixelRatio || 1;
   const fit = Math.min(availableW / size.width, availableH / size.height);
   const pixels = Math.floor(fit * density + 1e-6);
@@ -6870,12 +6877,13 @@ function fitMacOS9Window(w) {
   w.style.width = Math.max(Math.ceil(size.width * scale), Math.min(size.minWidth, availableW)) + borderW + "px";
   fr.style.height = Math.ceil(size.height * scale) + size.chromeHeight + "px";
   w.style.left = Math.max(4, Math.min(w.offsetLeft, desktop.clientWidth - w.offsetWidth - 4)) + "px";
-  w.style.top = Math.max(4, Math.min(w.offsetTop, desktop.clientHeight - w.offsetHeight - 4)) + "px";
+  w.style.top = Math.max(4, Math.min(w.offsetTop, deskH - w.offsetHeight - 4)) + "px";
   w._zoom = null;
 }
-window.addEventListener("resize", () => {
+function refitDisplays() {
   for (const w of document.querySelectorAll("#desktop .app-window")) if (w._macDisplay) fitMacOS9Window(w);
-});
+}
+window.addEventListener("resize", refitDisplays);
 // app windows: an OS 9 grow box inside the app's iframe streams pointer
 // deltas up via postMessage (the app can't reach its own window chrome);
 // the desktop resizes the Platinum window and iframe around it

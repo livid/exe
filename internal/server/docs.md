@@ -386,8 +386,10 @@ look you are in. The desk and every app window change at once.
 - Under CDE the palette is the appearance: **Light**, **Dark** and **Auto**
   wait until you switch back to Platinum.
 - A phone keeps Platinum's layout and takes the palette's colours.
-- The emulated Macs keep their Platinum frames. The Solaris window, a
-  CDE workstation itself, is a CDE window like the rest.
+- Every window is a CDE window: the emulated Macs, Solaris and the
+  Stickies too. A dialog's left box opens a short window menu, with
+  **Close**. A Mac's or Solaris's screen shrinks rather than reach under
+  the Front Panel.
 
 ### The CDE desk
 

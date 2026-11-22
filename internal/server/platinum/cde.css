@@ -19,10 +19,11 @@
       buttons, fields, scroll bars, tabs, lists: drawn as Motif draws
       them, 1px top and bottom shadows and no black lines.
 
-   Left as Platinum in shape (the colour still changes): the emulated Mac
-   windows and any .fits-display window (the pointer must stay exact; the
-   gate is exe-macosx-pointer-test.js), the Stickies, a phone (body.mobile),
-   the Control Strip. */
+   Every window takes the shape, the emulated Macs, a .fits-display window
+   and the Stickies too (Livid: a window under CDE is a CDE window; the Macs'
+   pointer is measured from the screen they show, and its gate,
+   exe-macosx-pointer-test.js, passes under CDE). Left as Platinum in shape
+   (the colour still changes): a phone (body.mobile), the Control Strip. */
 
 /* ---------- the Crimson palette (cdesktopenv/cde palettes/Crimson.dp) ---------- */
 /* CDE's two faces: a system font for labels, menus and titles, and a user
@@ -69,10 +70,10 @@
 }
 
 /* ---------- colour sets by region ---------- */
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) {
+:root[data-skin="cde"] body:not(.mobile) .window {
   --bg: var(--c2); --ts: var(--c2t); --bs: var(--c2b); --sel: var(--c2s); --fg: var(--c2f);
 }
-:root[data-skin="cde"] body:not(.mobile) .window.front:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel),
+:root[data-skin="cde"] body:not(.mobile) .window.front,
 :root[data-skin="cde"] .overlay .window {
   --bg: var(--c1); --ts: var(--c1t); --bs: var(--c1b); --sel: var(--c1s); --fg: var(--c1f);
 }
@@ -164,15 +165,15 @@
 /* ---------- the window frame (dtwm) ----------
    A 1px raised edge, a 4px frame with notches where the corners are
    grabbed, a 1px sunken line round the title bar and the client area. */
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) {
+:root[data-skin="cde"] body:not(.mobile) .window {
   background-color: var(--bg); color: var(--fg);
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
   box-shadow: none; padding: 5px;
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel)::before {
+:root[data-skin="cde"] body:not(.mobile) .window::before {
   inset: 3px; box-shadow: none; border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs);
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel).shaded { padding-bottom: 5px; }
+:root[data-skin="cde"] body:not(.mobile) .window.shaded { padding-bottom: 5px; }
 /* the eight notches of a window that can be resized (cde.js puts them in):
    where dtwm's corner pieces end. A corner piece is as long as the frame
    and the title bar together, so each notch carries an edge on across the
@@ -198,21 +199,22 @@
 :root[data-skin="cde"] body.cde-desk .window.shaded > .cde-notch:is(.n-lb, .n-rb) { display: none; }
 
 /* the title bar: window menu button, title, minimize, maximize, each a
-   raised box. The boxes keep their jobs: the left one closes, minimize
-   is collapse, maximize is zoom. */
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar {
+   raised box. The CDE desk (cde.js) gives them dtwm's jobs, on every
+   window: the left one opens the window menu (a double click closes),
+   minimize puts the window away as an icon, maximize is zoom. */
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar {
   padding: 0; gap: 0; height: 21px; background: none;
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .stripe { display: none; }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > :is(.tbox, .title) {
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .stripe { display: none; }
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > :is(.tbox, .title) {
   height: 21px; border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
   background: var(--bg); color: var(--fg); box-shadow: none; visibility: visible;
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .title {
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .title {
   order: 1; flex: 1; max-width: none; min-width: 0; padding: 0 6px; text-align: center;
   font-weight: normal; font-size: 12px; line-height: 19px;
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox {
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox {
   width: 21px; flex: none; padding: 0;
 }
 :root[data-skin="cde"] .window > .titlebar > .tbox.close { order: 0; }
@@ -220,25 +222,41 @@
 :root[data-skin="cde"] .window > .titlebar > .tbox.zoom { order: 3; }
 /* the glyphs: a bar for the window menu, a small square for minimize, a
    big one for maximize, each raised */
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox::before {
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox::before {
   content: ""; position: absolute; box-sizing: border-box; box-shadow: none;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.close::before { left: 3px; top: 7px; width: 13px; height: 5px; }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.shade::before { left: 7px; top: 7px; width: 5px; height: 5px; }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.zoom::before { left: 3px; top: 3px; width: 13px; height: 13px; }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox:active {
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox.close::before { left: 3px; top: 7px; width: 13px; height: 5px; }
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox.shade::before { left: 7px; top: 7px; width: 5px; height: 5px; }
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox.zoom::before { left: 3px; top: 3px; width: 13px; height: 13px; }
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox:active {
   border-color: var(--bs) var(--ts) var(--ts) var(--bs); background: var(--sel);
 }
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox:active::after { display: none; }
+:root[data-skin="cde"] body:not(.mobile) .window > .titlebar > .tbox:active::after { display: none; }
 /* the movable alert's red stripes: a plain bar, the frame says enough */
 :root[data-skin="cde"] .titlebar.alert-bar { height: 21px; background: none; }
 :root[data-skin="cde"] .titlebar.alert-bar > .stripe { display: block; height: 21px; background: var(--bg);
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
 :root[data-skin="cde"] .titlebar.alert-bar > .stripe::before, :root[data-skin="cde"] .titlebar.alert-bar > .stripe::after { display: none; }
 
+/* A Sticky is a CDE window as well. Its Platinum bar is a 9px strip with
+   two 7px boxes set on it absolutely and drawn by SVGs: here they go back
+   into the bar's row and wear dtwm's glyphs, the frame gets its inner line,
+   and the title box shows the note's first line (cde.js data-cde-title).
+   The note keeps its colour; the frame is the palette's. */
+:root[data-skin="cde"] body:not(.mobile) .sticky-window::before { display: block; }
+:root[data-skin="cde"] body:not(.mobile) .sticky-window > .titlebar { display: flex; background: none; }
+:root[data-skin="cde"] body:not(.mobile) .sticky-window > .titlebar > .tbox { position: relative; top: auto; left: auto; right: auto; display: block; }
+:root[data-skin="cde"] body:not(.mobile) .sticky-window > .titlebar > .tbox > svg { display: none; }
+:root[data-skin="cde"] body:not(.mobile) .sticky-window > .titlebar > .tbox::before { display: block; }
+:root[data-skin="cde"] body:not(.mobile) .sticky-window > .titlebar::after {
+  content: attr(data-cde-title); order: 1; flex: 1; min-width: 0; height: 21px; box-sizing: border-box; padding: 0 6px;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); background: var(--bg); color: var(--fg);
+  font-size: 12px; line-height: 19px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
 /* the client area */
-:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .win-frame {
+:root[data-skin="cde"] body:not(.mobile) .window > .win-frame {
   margin: 0; border: 0; box-shadow: none;
 }
 :root[data-skin="cde"] .win-frame { background: var(--bg); color: var(--fg); }
