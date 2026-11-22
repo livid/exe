@@ -338,7 +338,7 @@
     analytics: "analytics", bluepencil: "bluepencil", city: "city", darkroom: "darkroom",
     dict: "dict", easel: "easel", light: "light", hub: "hub", macos9: "macos9", macosx: "macosx",
     macosxintel: "macosx", notes: "notes", paint: "paint", ping: "ping", planet: "planet", projects: "projects",
-    solana: "solana", tides: "tides", todo: "todo", vnc: "vnc", weather: "weather", worldclock: "worldclock",
+    solana: "solana", solaris: "solaris", tides: "tides", todo: "todo", vnc: "vnc", weather: "weather", worldclock: "worldclock",
     writer: "writer",
   };
   const lookIsCDE = () => R.dataset.skin === "cde"; // the look, on a phone too (on is the desk)

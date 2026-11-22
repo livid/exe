@@ -500,6 +500,16 @@
   ]
  },
  {
+  "name": "solaris",
+  "label": "Solaris",
+  "subject": "Solaris: a SPARCstation 5, a wide monitor on the flat pizza-box case, its screen showing CDE (a purple backdrop, a window, the Front Panel), never the workstation's screen in the desk's ground",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
   "name": "notes",
   "label": "Notes",
   "subject": "Notes: a small stack of sticky notes with a pin",

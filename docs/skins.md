@@ -726,7 +726,10 @@ now shows the coin of the token it prices at 32, as the other controls
 show theirs, where it showed Platinum's 16px coin; its menu's rows are
 the CDE coins at 16. No icon on the CDE desk is Platinum art now: what
 is not CDE art is a glyph (the menus' arrows and check marks, the clock,
-the Search button). 74 icons in 158 drawings.
+the Search button). 74 icons in 158 drawings; 75 in 160 once Solaris had
+its own (2026-11-22): a SPARCstation 5 whose screen shows CDE, a purple
+backdrop with a window and the Front Panel, where This Computer's shows
+the desk's ground.
 
 ## Step 14: the Front Panel's Trash, after Solaris's (2026-11-22)
 
