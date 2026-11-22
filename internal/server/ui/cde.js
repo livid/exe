@@ -63,7 +63,9 @@
   };
   const deskWins = () => [...document.querySelectorAll("#desktop .window")].filter(w => w.id);
   const framed = w => w.matches("#desktop .window") && !w.matches(NOT_FRAMED);
-  const wsOf = w => (st.at[w.id] === undefined ? st.ws : st.at[w.id]);
+  // a window without the CDE frame (a Sticky, an emulated Mac, a display)
+  // has no window menu to move it: it lives in every workspace
+  const wsOf = w => (!framed(w) ? 0 : st.at[w.id] === undefined ? st.ws : st.at[w.id]);
   const isAway = w => { const n = wsOf(w); return n !== 0 && n !== st.ws; };
   const isIconic = w => st.iconic.includes(w.id);
   const outOfSight = w => isAway(w) || isIconic(w);
@@ -73,7 +75,7 @@
   function reconcile() {
     if (!on) return;
     for (const w of deskWins()) {
-      if (!w.hidden && st.at[w.id] === undefined) st.at[w.id] = st.ws;
+      if (!w.hidden && st.at[w.id] === undefined && framed(w)) st.at[w.id] = st.ws;
       const away = !w.hidden && isAway(w), iconic = !w.hidden && isIconic(w);
       w.classList.toggle("cde-away", away);
       w.classList.toggle("cde-iconic", iconic);
@@ -133,7 +135,9 @@
     else if (shown) { st.iconic = st.iconic.filter(id => !shown.includes(id)); shown = null; reconcile(); focusTop(); }
   }
   function showAll() { const ar = fp && fp.querySelector('.ar[aria-label="' + L("Windows") + '"]'); if (ar) ar.click(); }
-  // a title bar dragged under the Front Panel comes back above it
+  // a title bar the reader drags under the Front Panel comes back above it
+  // (that is the reader's move, shared as any drag is; a window that only
+  // stands there is left alone)
   function keepAbove(w) {
     if (!w || w.hidden || outOfSight(w) || !fp) return;
     const r = w.getBoundingClientRect(), d = $("#desktop").getBoundingClientRect();
@@ -470,7 +474,6 @@
       document.body.style.setProperty("--cde-fph", panel.offsetHeight + "px");
       paintBackdrop();
       reconcile();
-      deskWins().forEach(keepAbove);
       // last: the menu bar goes only once the Front Panel stands
       document.body.classList.add("cde-desk");
     } catch (err) {

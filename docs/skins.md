@@ -341,7 +341,11 @@ git show 6453ec9 -- $F | git apply -R
 
 ## Step 3: the CDE desk (2026-11-22)
 
-Base: 6453ec9. The commit: "Desktop: the CDE desk, Front Panel, window menu, icons and workspaces".
+Base: 6453ec9. The commit: fa8e16b, "Desktop: the CDE desk, Front Panel, window menu, icons and
+workspaces". Built and restarted on spark the same day; the live desk was
+then loaded read-only (writes, the Terminal list and WebSockets stubbed)
+in Platinum and with `?skin=cde`: both came up with the real windows and
+VMs and no page error.
 
 `internal/server/ui/cde.js`, a script of its own after the desk's, loaded
 on every desk and doing nothing until the reader chooses CDE on a
@@ -375,7 +379,12 @@ computer (`data-skin="cde"`, not `IS_MOBILE`). The design rules it keeps:
   the desk (a Terminal is, as it closes).
 - **Per browser.** Workspaces and minimized windows are
   `localStorage` `exe-cde-desk`, like the look; the layout the desk shares
-  is untouched, so a Platinum desk elsewhere sees the windows open.
+  is untouched, so a Platinum desk elsewhere sees the windows open. One
+  exception: a title bar the reader drags under the Front Panel is moved
+  up above it, and that position is shared as any drag is.
+- A window without the CDE frame (a Sticky, an emulated Mac, a
+  `.fits-display` window) has no window menu, so it lives in every
+  workspace.
 
 What it has: the Front Panel (clock, date, This Computer, Windows,
 Workspace, Terminal, My Apps, the workspace switch with its light and
@@ -403,7 +412,8 @@ now carries the page's `data-skin` and palette when a skin is on.
 How it was proven:
 
 - `~/tools/exe-skins/cde-desk-test.js` on a scratch daemon from an empty
-  home, 52 checks:
+  home, 53 checks (the last run from the kit, on the build of the
+  follow-up commit):
   the window menu (one click opens, a second closes, a double click
   closes the window), Minimize (out of sight, still open, its icon, the
   front moves), the icon's double click, the minimize box, the replaced
@@ -418,27 +428,35 @@ How it was proven:
   Panel, no writes while a window only changes inside, a reload (with a
   window from the page, an app window in Two and a Terminal minimized,
   both rebuilt from the saved layout), a Terminal put in Two and closed
-  being forgotten, a second tab, and another browser in Platinum closing
-  and opening windows.
+  being forgotten, a second tab, another browser in Platinum closing and
+  opening windows, and the Mac OS 9 window (no CDE frame) staying in
+  sight in every workspace.
 - Every window kind under CDE on one sheet (Workspace with files, My
   Apps, Newsfeed, Trash, About, Icon Editor, Terminal, Configuration, New
   VM, Notes, Weather, the manual, the desk menu), and a load with the
   service worker in charge.
 - Pictures at 1440 and 1024 wide, ratios 1, 1.5 and 2.
-- With the skin off, against main: the desk compare, the title-bar kit and
-  the click test, each from empty homes.
+- With the skin off, against main, on step 3's build: the whole desk and
+  the Todo window identical at 1, 1.5 and 2, day and night; the title-bar
+  kit, 783 checks, 0 differences; the click test the same. Each from
+  empty homes.
 - Not run: the emulated Mac pointer test, which needs an installed guest
   on a scratch daemon. The CDE desk does not change those windows'
   frames; with the menu bar gone they stand 20px higher, and the viewer
   measures where its frame is.
 
 Taking step 3 back: reverse its code files and delete the manual's "The
-CDE desk", its `docs/platinum.md` bullet and the `NOTES.md` wording:
+CDE desk", its `docs/platinum.md` bullet and the `NOTES.md` wording. To
+take back both steps, reverse step 3 first, then step 2: they change the
+same files. Proven on 2026-11-22 on a scratch worktree at fa8e16b: step 3
+then step 2 reversed gave back 52d06af's code byte for byte, the new files
+gone, and it built with `go test ./internal/server ./internal/theme`
+passing.
 
 ```sh
 cd /www/exe && git status
 F="internal/server/ui/cde.js internal/server/platinum/cde.css internal/server/ui/index.html internal/server/l10n_test.go internal/server/ui/i18n/zh-Hans.json internal/server/ui/i18n/ja.json"
-git show <step 3> -- $F | git apply -R
+git show fa8e16b -- $F | git apply -R
 ```
 
 Still open from the plan Livid approved (its third part, the gaps):
