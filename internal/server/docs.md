@@ -3835,7 +3835,7 @@ For you:
   middle of its toolbar. The note's paper fills the screen, and the
   writing is a column in its middle. The toolbar goes away while you type
   and comes back when you move the pointer. Press the button again, or
-  Esc, to put the window back. Phones do not have the button.
+  Escape, to put the window back. Phones do not have the button.
 - **Data that stays yours.** Each app keeps its data in private storage
   on this machine, and joined desks sync it.
 - **Windows that keep up.** When an app's files change, its open windows
