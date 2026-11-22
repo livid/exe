@@ -83,8 +83,12 @@ func uiTextKeys(t *testing.T) []string {
 		}
 	}
 	walk(doc, false)
-	// script
-	code := page[start:end]
+	// script, and the CDE desk's, which is the desk's too (ui/cde.js)
+	cde, err := uiFS.ReadFile("ui/cde.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := page[start:end] + "\n" + string(cde)
 	for i := 0; i+1 < len(code); i++ {
 		if code[i] != 'L' || (i > 0 && isIdent(code[i-1])) {
 			continue

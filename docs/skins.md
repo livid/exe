@@ -221,8 +221,8 @@ Livid said go. The spike is commit 31445dd in a scratch worktree over
 `main`. It runs on a trial daemon of its own for Livid to try: user unit
 `exe-cde-trial`, folder `~/.local/share/exe-cde-trial` (its own home, an
 API token, copies of seven apps, no VMs), on the Tailscale address, port
-7809. Stop it with `XDG_RUNTIME_DIR=/run/user/1000 systemctl --user stop
-exe-cde-trial`; deleting the folder removes the rest.
+7809. It was stopped and its folder removed on 2026-11-22, once the CDE
+desk was on `main`.
 
 What the spike adds:
 
@@ -299,7 +299,8 @@ rules need no variables, and Platinum's numbers stay where
 
 ## Step 2: the CDE look on main (2026-11-22)
 
-Base: 52d06af. The commit: "Desktop: a CDE look beside Platinum, in Special".
+Base: 52d06af. The commit: 6453ec9, "Desktop: a CDE look beside Platinum, in Special".
+Built and restarted on spark the same day.
 
 What it is (the spike, finished):
 
@@ -335,8 +336,120 @@ Taking step 2 back: reverse its code files (as for step 1) and delete the
 ```sh
 cd /www/exe && git status
 F="internal/server/platinum/cde.css internal/server/cde_test.go internal/server/server.go internal/server/webui.go internal/theme/page.go internal/server/ui/index.html internal/server/ui/i18n/zh-Hans.json internal/server/ui/i18n/ja.json"
-git show <step 2> -- $F | git apply -R
+git show 6453ec9 -- $F | git apply -R
 ```
+
+## Step 3: the CDE desk (2026-11-22)
+
+Base: 6453ec9. The commit: "Desktop: the CDE desk, Front Panel, window menu, icons and workspaces".
+
+`internal/server/ui/cde.js`, a script of its own after the desk's, loaded
+on every desk and doing nothing until the reader chooses CDE on a
+computer (`data-skin="cde"`, not `IS_MOBILE`). The design rules it keeps:
+
+- **Inert under Platinum.** It adds no element, listener or replaced
+  function until CDE is on, and takes them all away on the way back
+  (`exe-skin` on the root, from the skin script).
+- **A way back that cannot break.** The Front Panel is built first; only
+  then does `body.cde-desk` hide the menu bar. A fault while it is built
+  is caught and leaves the menu bar, Special → Platinum Look with it.
+  Tested by breaking an icon on purpose.
+- **Out of sight, still open.** A minimized window, or one in another
+  workspace, is hidden by `visibility` (`.cde-iconic`, `.cde-away`),
+  never by `hidden` (the shared layout would close it on every desk) nor
+  by `display` (a Terminal or an emulated Mac would lose its size). Focus
+  in it is let go.
+- **One reconcile pass.** Windows open, close and move through many paths
+  (the layout put back at load, another browser's layout, a menu): after
+  any of them `reconcile()` sets each window's classes and icon, gives a
+  new window the current workspace, and keeps the front on a window the
+  reader can see. `openWin` and `focusWin` are replaced while CDE is on
+  (a window the reader opens leaves its icon, or switches to its
+  workspace; the front never lands on a window out of sight); the test
+  proves a call from inside the desk's own code reaches the replacement.
+  A window the desk puts back is not the reader opening it: while the
+  layout is applied (`winApplying`), and for the first seconds of a desk
+  (`settling`, until the saved layout and the Terminals are back), the
+  replaced `openWin` leaves icons and workspaces as they were. A window
+  is forgotten (its icon, its workspace) when it is hidden or taken out of
+  the desk (a Terminal is, as it closes).
+- **Per browser.** Workspaces and minimized windows are
+  `localStorage` `exe-cde-desk`, like the look; the layout the desk shares
+  is untouched, so a Platinum desk elsewhere sees the windows open.
+
+What it has: the Front Panel (clock, date, This Computer, Windows,
+Workspace, Terminal, My Apps, the workspace switch with its light and
+Search, Special, Style Manager, Help, Trash), whose subpanels are made
+from the menu bar's menus as they stand, so all 25 items are there and a
+new one comes by itself; the window menu (Restore, Move and Size shown
+disabled, Minimize, Maximize, Lower, the workspaces, All Workspaces,
+Close; a double click closes); minimized windows as icons at the bottom
+left; workspaces One to Four with the mockup's backdrops; the Style
+Manager (the twelve palettes, OK and Cancel, Platinum Look). The Control
+Strip stands on the Front Panel with all its modules. Show Desktop (the
+desk menu's) minimizes the windows of this workspace and, again, brings
+them back; Show All Windows opens the Windows subpanel. Close Window,
+Show Desktop and Show All Windows are functions held by the menu bar's
+action table and the desk menu's, not names: CDE swaps them there while
+it is on, and puts them back after.
+
+Also in this step: under CDE the Chinese and Japanese desks keep their
+own faces after Lucida (the sheet's `--font` had overridden the desk's
+`:lang()` stacks). And Save a Screenshot draws a window in the look it has.
+The copy is drawn inside an `<svg>`, which is `:root` there, so the
+skin's rules missed it and the picture came out Platinum; the `<svg>`
+now carries the page's `data-skin` and palette when a skin is on.
+
+How it was proven:
+
+- `~/tools/exe-skins/cde-desk-test.js` on a scratch daemon from an empty
+  home, 52 checks:
+  the window menu (one click opens, a second closes, a double click
+  closes the window), Minimize (out of sight, still open, its icon, the
+  front moves), the icon's double click, the minimize box, the replaced
+  `openWin` reached from the desk's own code, the four workspaces and All
+  Workspaces, every menu bar item in a subpanel, the Style Manager (a
+  palette applies at once, Cancel puts it back), Save a Screenshot in
+  CDE, Platinum Look (menu bar back, nothing left out of sight, the skin
+  off), a fault in the Front Panel keeping the menu bar, a phone (CDE
+  colours, no CDE desk), no page errors; and Close Window (the front
+  window, never one put away), Show Desktop and Show All, Restore on a
+  window collapsed under Platinum, a title bar dragged under the Front
+  Panel, no writes while a window only changes inside, a reload (with a
+  window from the page, an app window in Two and a Terminal minimized,
+  both rebuilt from the saved layout), a Terminal put in Two and closed
+  being forgotten, a second tab, and another browser in Platinum closing
+  and opening windows.
+- Every window kind under CDE on one sheet (Workspace with files, My
+  Apps, Newsfeed, Trash, About, Icon Editor, Terminal, Configuration, New
+  VM, Notes, Weather, the manual, the desk menu), and a load with the
+  service worker in charge.
+- Pictures at 1440 and 1024 wide, ratios 1, 1.5 and 2.
+- With the skin off, against main: the desk compare, the title-bar kit and
+  the click test, each from empty homes.
+- Not run: the emulated Mac pointer test, which needs an installed guest
+  on a scratch daemon. The CDE desk does not change those windows'
+  frames; with the menu bar gone they stand 20px higher, and the viewer
+  measures where its frame is.
+
+Taking step 3 back: reverse its code files and delete the manual's "The
+CDE desk", its `docs/platinum.md` bullet and the `NOTES.md` wording:
+
+```sh
+cd /www/exe && git status
+F="internal/server/ui/cde.js internal/server/platinum/cde.css internal/server/ui/index.html internal/server/l10n_test.go internal/server/ui/i18n/zh-Hans.json internal/server/ui/i18n/ja.json"
+git show <step 3> -- $F | git apply -R
+```
+
+Still open from the plan Livid approved (its third part, the gaps):
+
+- Scroll arrows: Motif puts one at each end; under CDE both still sit at
+  the end of the bar, in the desk and in the apps. The sheet's rules for
+  the start buttons do not take in Chromium; not found why yet.
+- Five apps draw their own buttons (Activity, City, Planet, Writer, Easel)
+  and are only recoloured.
+- The Control Strip is recoloured, not CDE in shape.
+- The emulated Mac pointer test has not been run with CDE on.
 
 ## Next
 

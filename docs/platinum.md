@@ -360,6 +360,11 @@ What that asks of every change:
   rule in `cde.css` beside it; look at it with `?skin=cde`.
 - The title bar is made by `titleBar()` (above), so its CDE shape is one
   set of rules for every window.
+- The CDE desk (`ui/cde.js`) builds its Front Panel's subpanels from the
+  menu bar's menus as they stand: a new menu item shows there by itself.
+  Something new on the menu bar outside the menus (a button like Show
+  Desktop) needs a place on the Front Panel, or a line in `docs/skins.md`
+  saying why it has none.
 
 ## Controls, with the HIG's numbers
 

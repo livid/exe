@@ -378,8 +378,40 @@ To switch, choose **Special → CDE Look**. To switch back, choose
 - Under CDE the palette is the appearance: **Light**, **Dark** and **Auto**
   wait until you switch back to Platinum.
 - A phone keeps Platinum's layout and takes the palette's colours.
-- The emulated Macs keep their Platinum frames, so the pointer stays where
-  the Mac draws its arrow.
+- The emulated Macs keep their Platinum frames.
+
+### The CDE desk
+
+On a computer, the CDE look is a CDE desk too.
+
+- **The Front Panel** runs along the bottom in place of the menu bar. From
+  the left: the clock and the date, **This Computer** (About This Computer
+  and the File menu), **Windows** (the Windows menu and every open
+  window), the **Workspace**, a new **Terminal**, **My Apps**, the
+  workspace switch, **Special**, the **Style Manager**, **Help** and the
+  **Trash**. Click a control to open it. Click the small arrow above it for
+  its subpanel, a list of what the menu bar's menu held.
+- **The window menu** is the box at the left of a title bar. It holds
+  **Restore**, **Minimize**, **Maximize**, **Lower**, the workspace the
+  window lives in, and **Close**. Double-click the box to close the window.
+- **Minimize**, the small box at the right, puts the window away as an icon
+  at the bottom left of the backdrop. Double-click the icon to bring the
+  window back. A window you open again from a menu comes back too.
+- **Workspaces One to Four** each hold their own windows, with their own
+  backdrop. A window opens in the workspace you are in. Move it with its
+  window menu, or choose **All Workspaces** to keep it in every one.
+- **The Style Manager** chooses the palette: twelve, from Crimson to
+  GrayScale. Choose one to see it, then click **OK**. **Platinum Look**
+  there switches back.
+- **The Control Strip** stands on the Front Panel at the left, with all its
+  modules.
+- **Show Desktop** (in the desktop menu) minimizes the windows of this
+  workspace; choose it again to bring them back. **Show All Windows** opens
+  the **Windows** subpanel, every open window.
+
+Where windows are minimized and which workspace each lives in belongs to
+this browser. The other desks keep the windows as they are, open or
+closed.
 
 ### Control Strip: Cloudflare
 

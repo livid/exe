@@ -1,0 +1,512 @@
+// The CDE desk (docs/skins.md, step 3). Under the CDE look, on a desk that
+// is not a phone, the desk works as CDE's did:
+//
+// - the Front Panel along the bottom takes the menu bar's place: every
+//   item of its menus is in a subpanel (made from the menus themselves, so
+//   none is lost), and it has CDE's clock, date and workspace switch;
+// - the left box of a title bar opens the window menu (Restore, Minimize,
+//   Maximize, Lower, the workspaces, Close); a double click closes;
+// - minimize puts the window away as an icon on the backdrop, and a
+//   double click on the icon brings it back;
+// - four workspaces, One to Four, each with its own backdrop; a window
+//   lives in one, or in all of them.
+//
+// None of it touches Platinum. At load the script only listens for the
+// look being chosen (exe-skin on the root, and the storage event of
+// another tab) and names exeCdeDesk(); it builds nothing, replaces nothing
+// and listens to nothing else until the reader chooses CDE (the root's
+// data-skin), and on the way back it takes away all it added. The Front Panel
+// is built before the menu bar is hidden, so a fault leaves the menu bar
+// (and Special → Platinum Look) where it was. Where a window is, minimized
+// or in another workspace, is this browser's own (localStorage
+// exe-cde-desk), like the look; the layout the desk shares with other
+// browsers does not change. A window is put out of sight with visibility,
+// never `hidden` (that would close it on every other desk) nor display
+// (a Terminal or an emulated Mac would lose its size).
+"use strict";
+(() => {
+  const R = document.documentElement;
+  const KEY = "exe-cde-desk";
+  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel";
+  const WS = () => [L("One"), L("Two"), L("Three"), L("Four")];
+  // the four backdrops, 8 by 8, in colour sets 8, 5, 6 and 7 (the mockup's)
+  const TILES = [
+    ["X...X...", ".X.X....", "..X.....", ".X.X....", "X...X...", ".....X.X", "......X.", ".....X.X"],
+    [".X......", "XXX.....", ".X......", "........", ".....X..", "....XXX.", ".....X..", "........"],
+    ["X.......", ".X......", "..X.....", "...X....", "....X...", ".....X..", "......X.", ".......X"],
+    ["XXXXXXXX", "X.......", "X.......", "X.......", "XXXXXXXX", "....X...", "....X...", "....X..."],
+  ];
+  const TILE_SET = [8, 5, 6, 7];
+
+  let on = false;
+  // the first seconds of a desk: the saved layout and the Terminals come
+  // back through openWin, and that is not the reader opening them
+  let settling = true;
+  winRestored.then(() => setTimeout(() => { settling = false; }, 4000));
+  let st = { ws: 1, at: {}, iconic: [] };
+  let fp = null, iconBox = null, menu = null, sub = null, obs = null, clockT = 0, orig = null, styleBox = null;
+
+  const want = () => R.dataset.skin === "cde" && !IS_MOBILE;
+  const load = () => {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+      st = { ws: [1, 2, 3, 4].includes(s.ws) ? s.ws : 1, at: s.at && typeof s.at === "object" ? s.at : {}, iconic: Array.isArray(s.iconic) ? s.iconic : [] };
+    } catch (e) { st = { ws: 1, at: {}, iconic: [] }; }
+    saved = JSON.stringify(st);
+  };
+  let saved = "";
+  const save = () => {
+    const j = JSON.stringify(st);
+    if (j === saved) return;
+    saved = j;
+    try { localStorage.setItem(KEY, j); } catch (e) {}
+  };
+  const deskWins = () => [...document.querySelectorAll("#desktop .window")].filter(w => w.id);
+  const framed = w => w.matches("#desktop .window") && !w.matches(NOT_FRAMED);
+  const wsOf = w => (st.at[w.id] === undefined ? st.ws : st.at[w.id]);
+  const isAway = w => { const n = wsOf(w); return n !== 0 && n !== st.ws; };
+  const isIconic = w => st.iconic.includes(w.id);
+  const outOfSight = w => isAway(w) || isIconic(w);
+  const css = n => getComputedStyle(R).getPropertyValue(n).trim();
+
+  // ---- keeping the windows, their icons and the front in step ----
+  function reconcile() {
+    if (!on) return;
+    for (const w of deskWins()) {
+      if (!w.hidden && st.at[w.id] === undefined) st.at[w.id] = st.ws;
+      const away = !w.hidden && isAway(w), iconic = !w.hidden && isIconic(w);
+      w.classList.toggle("cde-away", away);
+      w.classList.toggle("cde-iconic", iconic);
+      let ic = iconBox.querySelector(`[data-win="${CSS.escape(w.id)}"]`);
+      if (iconic && !ic) ic = iconBox.appendChild(makeIcon(w));
+      if (!iconic && ic) { ic.remove(); ic = null; }
+      if (ic) { ic.hidden = away; ic.querySelector(".lb").textContent = winLabel(w); }
+    }
+    for (const ic of [...iconBox.children]) if (!document.getElementById(ic.dataset.win)) ic.remove();
+    const a = document.activeElement;
+    if (a && a !== document.body) { const w = a.closest && a.closest("#desktop .window"); if (w && outOfSight(w)) a.blur(); }
+    const front = document.querySelector("#desktop .window.front");
+    if (front && (front.hidden || outOfSight(front))) focusTop();
+    save();
+  }
+  // the front goes to the highest window the reader can see
+  function focusTop() {
+    const seen = deskWins().filter(w => !w.hidden && !outOfSight(w))
+      .sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0));
+    if (seen[0]) orig.focusWin(seen[0]);
+    else document.querySelectorAll("#desktop .window.front").forEach(w => w.classList.remove("front"));
+  }
+  // a box clicked as the desk would take it (collapse, zoom), past the
+  // CDE handler that takes the clicks in the capture phase
+  let passing = false;
+  function nativeClick(box) { passing = true; try { box.click(); } finally { passing = false; } }
+  const boxOf = (w, k) => w.querySelector(`:scope > .titlebar > .tbox.${k}`);
+  // back to its size: out of a zoom, and open from a collapse (a window
+  // collapsed under Platinum, whose box minimizes here)
+  function unfold(w) {
+    if (w._zoom && boxOf(w, "zoom")) nativeClick(boxOf(w, "zoom"));
+    if (w.classList.contains("shaded") && boxOf(w, "shade")) nativeClick(boxOf(w, "shade"));
+  }
+  function minimize(w) {
+    if (!st.iconic.includes(w.id)) st.iconic.push(w.id);
+    reconcile();
+  }
+  function restore(w) {
+    st.iconic = st.iconic.filter(id => id !== w.id);
+    if (isAway(w)) st.at[w.id] = st.ws;
+    reconcile();
+    if (w.classList.contains("shaded") && boxOf(w, "shade")) nativeClick(boxOf(w, "shade"));
+    orig.focusWin(w);
+  }
+  // Close Window: the front window the reader can see, never one put away
+  function closeFront() {
+    const f = document.querySelector("#desktop .window.front");
+    if (f && !f.hidden && !outOfSight(f)) closeWin(f);
+  }
+  // Show Desktop and Show All Windows, from the desk menu or a key: Show
+  // Desktop minimizes this workspace's windows and, again, brings them
+  // back; Show All Windows is the Windows subpanel, every open window
+  let shown = null;
+  function showDesk() {
+    const seen = deskWins().filter(w => !w.hidden && !outOfSight(w));
+    if (seen.length) { shown = seen.map(w => w.id); seen.forEach(w => { if (!st.iconic.includes(w.id)) st.iconic.push(w.id); }); reconcile(); }
+    else if (shown) { st.iconic = st.iconic.filter(id => !shown.includes(id)); shown = null; reconcile(); focusTop(); }
+  }
+  function showAll() { const ar = fp && fp.querySelector('.ar[aria-label="' + L("Windows") + '"]'); if (ar) ar.click(); }
+  // a title bar dragged under the Front Panel comes back above it
+  function keepAbove(w) {
+    if (!w || w.hidden || outOfSight(w) || !fp) return;
+    const r = w.getBoundingClientRect(), d = $("#desktop").getBoundingClientRect();
+    const most = fp.getBoundingClientRect().top - 26;
+    if (r.top > most) { w.style.top = Math.max(0, most - d.top) + "px"; winSave(); }
+  }
+  function lower(w) {
+    w.style.zIndex = 1;
+    zCompact();
+    focusTop();
+  }
+  function occupy(w, n) {
+    st.at[w.id] = n;
+    reconcile();
+  }
+  function switchTo(n) {
+    st.ws = n;
+    reconcile();
+    focusTop();
+    paintBackdrop();
+    setSwitch();
+  }
+  function paintBackdrop() {
+    const rows = TILES[st.ws - 1], set = TILE_SET[st.ws - 1];
+    let d = "";
+    rows.forEach((r, y) => { for (let x = 0; x < 8; x++) if (r[x] === "X") d += "M" + x + " " + y + "h1v1h-1z"; });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 8 8" shape-rendering="crispEdges">' +
+      '<rect width="8" height="8" fill="' + css("--c" + set) + '"/><path fill="' + css("--c" + set + "s") + '" d="' + d + '"/></svg>';
+    document.body.style.setProperty("--cde-backdrop", 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  }
+
+  // ---- the icon of a minimized window ----
+  function makeIcon(w) {
+    const b = el("button", { class: "cde-icon", "data-win": w.id, title: winLabel(w) });
+    const im = el("span", { class: "im" });
+    im.innerHTML = sizeSvg(winIcon(w), 32);
+    b.append(im, el("span", { class: "lb" }, winLabel(w)));
+    let last = 0;
+    b.addEventListener("click", e => {
+      iconBox.querySelectorAll(".cde-icon.sel").forEach(x => x.classList.toggle("sel", x === b));
+      b.classList.add("sel");
+      // a touch screen has no double click to spare: one tap restores
+      if (e.pointerType === "touch" || Date.now() - last < 400) restore(w);
+      last = Date.now();
+    });
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); restore(w); } });
+    return b;
+  }
+
+  // ---- menus: the window menu and the Front Panel's subpanels ----
+  function closeMenus() {
+    if (menu) { menu.remove(); menu = null; }
+    if (sub) { sub.el.remove(); sub.arrow.classList.remove("open"); sub = null; }
+  }
+  function item(label, act, opts = {}) {
+    const d = el("div", { class: "dd-item" + (opts.dis ? " dis" : "") + (opts.check ? " chk" : "") });
+    if (opts.check) { const c = el("span", { class: "dd-chk" }); c.innerHTML = CHECK_MARK; d.append(c); }
+    d.append(label);
+    if (!opts.dis) d.addEventListener("click", e => { e.stopPropagation(); closeMenus(); act(); });
+    return d;
+  }
+  function windowMenu(w, box) {
+    closeMenus();
+    const zb = boxOf(w, "zoom");
+    const zoomed = !!w._zoom, folded = zoomed || w.classList.contains("shaded");
+    const m = el("div", { class: "dropdown cde-winmenu", role: "menu" });
+    m.append(
+      item(L("Restore"), () => unfold(w), { dis: !folded }),
+      item(L("Move"), () => {}, { dis: true }),
+      item(L("Size"), () => {}, { dis: true }),
+      item(L("Minimize"), () => minimize(w)),
+      item(L("Maximize"), () => nativeClick(zb), { dis: !zb || zoomed }),
+      item(L("Lower"), () => lower(w)),
+      el("div", { class: "dd-sep" }),
+      item(L("Occupy Workspace"), () => {}, { dis: true }));
+    WS().forEach((name, i) => m.append(item(name, () => occupy(w, i + 1), { check: wsOf(w) === i + 1 })));
+    m.append(item(L("All Workspaces"), () => occupy(w, wsOf(w) === 0 ? st.ws : 0), { check: wsOf(w) === 0 }),
+      el("div", { class: "dd-sep" }),
+      item(L("Close"), () => closeWin(w)));
+    m._win = w;
+    document.body.append(m);
+    const r = box.getBoundingClientRect();
+    m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 4) + "px";
+    m.style.top = Math.min(r.bottom, innerHeight - m.offsetHeight - 4) + "px";
+    menu = m;
+  }
+  // a subpanel rises from its arrow; rows() gives [{icon, label, act, dis, check}] or "-" for a line
+  function openSub(arrow, title, rows) {
+    const was = sub && sub.arrow === arrow;
+    closeMenus();
+    if (was) return;
+    const p = el("div", { class: "cde-subp", role: "menu" });
+    p.append(el("div", { class: "cde-subp-title" }, title));
+    for (const r of rows()) {
+      if (r === "-") { p.append(el("div", { class: "dd-sep" })); continue; }
+      const b = el("button", { class: "sr" + (r.check ? " chk" : ""), disabled: r.dis ? "" : null });
+      if (r.dis) b.disabled = true; else b.removeAttribute("disabled");
+      const i = el("span", { class: "ico" });
+      if (r.icon) i.innerHTML = r.icon;
+      b.append(i, el("span", {}, r.label));
+      b.addEventListener("click", e => { e.stopPropagation(); closeMenus(); r.act(); });
+      p.append(b);
+    }
+    document.body.append(p);
+    const a = arrow.getBoundingClientRect(), f = fp.getBoundingClientRect();
+    p.style.left = Math.max(4, Math.min(a.left + a.width / 2 - p.offsetWidth / 2, innerWidth - p.offsetWidth - 4)) + "px";
+    p.style.bottom = (innerHeight - f.top) + "px";
+    arrow.classList.add("open");
+    sub = { el: p, arrow };
+  }
+  // the rows of one of the menu bar's menus: its items, as they stand now
+  // (hidden, disabled), each doing what its menu item does
+  function menuRows(id) {
+    return [...document.querySelectorAll(`#${id} > .dd-item, #${id} > .dd-sep`)]
+      .filter(n => !n.hidden && !n.classList.contains("dd-win"))
+      .map(n => n.classList.contains("dd-sep") ? "-" : { label: n.textContent.trim(), dis: n.classList.contains("dis"), act: () => n.click() })
+      .filter((r, i, a) => r !== "-" || (i > 0 && a[i - 1] !== "-"));
+  }
+  function windowRows() {
+    return openWindows().filter(w => w.id !== "win-about").sort((a, b) => winLabel(a).localeCompare(winLabel(b)))
+      .map(w => ({ icon: winIcon(w), label: winLabel(w), check: w.classList.contains("front") && !outOfSight(w), act: () => openWin(w) }));
+  }
+
+  // ---- the Front Panel ----
+  const PALETTE_ICON = () => '<svg width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">' +
+    [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="${3 + ((i - 1) % 4) * 7}" y="${8 + Math.floor((i - 1) / 4) * 9}" width="6" height="8" fill="var(--c${i})" stroke="#000" stroke-width="1"/>`).join("") + "</svg>";
+  function control({ icon, label, act, rows, cls = "" }) {
+    const col = el("div", { class: "fpc " + cls });
+    const ar = el("button", { class: "ar", "aria-label": label, title: label });
+    ar.innerHTML = '<svg width="9" height="5" viewBox="0 0 9 5" shape-rendering="crispEdges"><path d="M4 0h1v1H4zM3 1h3v1H3zM2 2h5v1H2zM1 3h7v1H1zM0 4h9v1H0z" fill="currentColor"/></svg>';
+    if (rows) ar.addEventListener("click", e => { e.stopPropagation(); openSub(ar, label, rows); });
+    else ar.disabled = true;
+    const c = el("button", { class: "ctl", "aria-label": label, title: label });
+    c.innerHTML = icon;
+    c.addEventListener("click", e => { e.stopPropagation(); closeMenus(); act ? act() : ar.click(); });
+    col.append(ar, c);
+    return col;
+  }
+  function clockFace() {
+    const d = new Date(), h = d.getHours() % 12 + d.getMinutes() / 60, m = d.getMinutes();
+    const hand = (a, len, wdt) => { const r = (a - 90) * Math.PI / 180; return `<line x1="20" y1="20" x2="${(20 + Math.cos(r) * len).toFixed(1)}" y2="${(20 + Math.sin(r) * len).toFixed(1)}" stroke="#000" stroke-width="${wdt}" stroke-linecap="round"/>`; };
+    let ticks = "";
+    for (let i = 0; i < 12; i++) { const r = i * 30 * Math.PI / 180; ticks += `<circle cx="${(20 + Math.cos(r) * 15).toFixed(1)}" cy="${(20 + Math.sin(r) * 15).toFixed(1)}" r="${i % 3 ? .8 : 1.4}" fill="#000"/>`; }
+    return `<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="var(--c4)" stroke="var(--c8b)" stroke-width="1.5"/>${ticks}${hand(h * 30, 9, 2.4)}${hand(m * 6, 13, 1.6)}</svg>`;
+  }
+  function dateFace() {
+    const d = new Date(), lang = document.documentElement.lang || "en";
+    return `<span class="cal"><b>${d.toLocaleDateString(lang, { month: "short" })}</b><i>${d.getDate()}</i></span>`;
+  }
+  function tick() {
+    if (!fp) return;
+    fp.querySelector(".clock .ctl").innerHTML = clockFace();
+    fp.querySelector(".date .ctl").innerHTML = dateFace();
+    fp.querySelector(".clock .ctl").title = new Date().toLocaleTimeString(document.documentElement.lang || "en", { hour: "numeric", minute: "2-digit" });
+  }
+  function buildPanel() {
+    const nodeIcon = $("#menubar .menu.appl > .node-icon") || $("#menubar .menu.appl > svg");
+    const p = el("div", { id: "cde-fp", class: "cde-fp" });
+    const handle = () => { const h = el("div", { class: "fph" }); h.append(el("i"), el("i"), el("i")); return h; };
+    const sw = el("div", { class: "sw" });
+    const light = el("span", { class: "light", title: L("Busy") });
+    const left = el("div", { class: "side" }), right = el("div", { class: "side" });
+    left.append(light);
+    const find = el("button", { class: "find", "aria-label": L("Search"), title: L("Search") });
+    find.innerHTML = '<svg width="15" height="15" viewBox="0 0 15 15" shape-rendering="crispEdges" fill="currentColor"><path d="M4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM3 7h1v1H3zM8 7h1v1H8zM4 8h4v1H4zM9 9h2v1H9zM10 10h2v1h-2zM11 11h2v1h-2zM12 12h2v1h-2z"/></svg>';
+    find.addEventListener("click", e => { e.stopPropagation(); closeMenus(); openSearchWin(); });
+    right.append(find);
+    const grid = el("div", { class: "wsb" });
+    WS().forEach((name, i) => {
+      const b = el("button", { "aria-pressed": String(i + 1 === st.ws) }, name);
+      b.addEventListener("click", e => { e.stopPropagation(); closeMenus(); switchTo(i + 1); });
+      grid.append(b);
+    });
+    sw.append(left, grid, right);
+    p.append(handle(),
+      control({ cls: "clock", icon: "", label: L("Clock"), act: () => {} }),
+      control({ cls: "date", icon: "", label: L("Date"), act: () => {} }),
+      control({ icon: nodeIcon ? sizeSvg(nodeIcon.outerHTML, 32) : sizeSvg(WINDOW_ICON, 32), label: L("This Computer"), act: () => ACTIONS.about(),
+        // the Apple menu is filled as it opens (Reload for Update, the update mark)
+        rows: () => { appleMenuFill(); return [...menuRows("dd-apple"), "-", ...menuRows("dd-file")]; } }),
+      control({ icon: sizeSvg(WINDOW_ICON, 32), label: L("Windows"), rows: () => {
+        const w = windowRows();
+        return [...menuRows("dd-windows"), ...(w.length ? ["-", ...w] : [])];
+      } }),
+      control({ icon: sizeSvg(FOLDER_ICON, 32), label: L("Workspace"), act: () => openFinderWin(""),
+        rows: () => [{ icon: sizeSvg(FOLDER_ICON, 16), label: L("Workspace"), act: () => openFinderWin("") },
+          { icon: sizeSvg(TRASH_ICON, 16), label: L("Trash"), act: () => openTrashWin() }] }),
+      control({ icon: sizeSvg(TERMINAL_ICON, 32), label: L("Terminal"), act: () => openHostTermWin() }),
+      control({ icon: sizeSvg(APP_FALLBACK_ICON, 32), label: L("My Apps"), act: () => ACTIONS.winmyapps(),
+        rows: () => appsList.filter(a => !a.hidden).map(a => ({ icon: appIcon(a, 16), label: a.title || a.name, act: () => openAppWin(a.name) })) }),
+      sw,
+      control({ icon: sizeSvg(CONFIG_ICON, 32), label: L("Special"), rows: () => menuRows("dd-special") }),
+      control({ icon: PALETTE_ICON(), label: L("Style Manager"), act: openStyle }),
+      control({ icon: sizeSvg(DOC_ICON, 32), label: L("Help"), act: () => ACTIONS.docs(), rows: () => menuRows("dd-help") }),
+      control({ icon: $("#trash-icon svg") ? sizeSvg($("#trash-icon svg").outerHTML, 32) : sizeSvg(TRASH_ICON, 32), label: L("Trash"), act: () => openTrashWin() }),
+      handle());
+    return p;
+  }
+
+  // ---- the Style Manager: the palette ----
+  function openStyle() {
+    closeStyle();
+    const was = exeCdePalette();
+    const ov = el("div", { class: "overlay", id: "cde-style" });
+    const w = el("div", { class: "window modal front cde-style" });
+    const bar = titleBar("close", L("Style Manager"));
+    const body = el("div", { class: "win-body" });
+    body.append(el("div", { class: "cde-style-head" }, L("Palette")));
+    const pals = el("div", { class: "cde-pals" });
+    for (const p of exeCdePalettes()) {
+      const b = el("button", { class: "ghost cde-pal", "aria-pressed": String(p.name === was) });
+      const strip = el("span", { class: "strip" });
+      p.colours.forEach(c => { const i = el("i"); i.style.background = c; strip.append(i); });
+      b.append(el("span", {}, p.name), strip);
+      b.addEventListener("click", () => {
+        exeCdePalette(p.name);
+        pals.querySelectorAll(".cde-pal").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        paintBackdrop();
+      });
+      pals.append(b);
+    }
+    const look = el("button", { class: "ghost" }, L("Platinum Look"));
+    look.addEventListener("click", () => { closeStyle(); exeSkin("platinum"); });
+    const cancel = el("button", { class: "ghost" }, L("Cancel"));
+    const ok = el("button", { class: "ghost default" }, L("OK"));
+    cancel.addEventListener("click", () => { exeCdePalette(was); paintBackdrop(); closeStyle(); });
+    ok.addEventListener("click", closeStyle);
+    bar.querySelector(".tbox.close").addEventListener("click", () => cancel.click());
+    const row = el("div", { class: "row cde-style-btns" }, look, el("span", { class: "grow" }), cancel, ok);
+    body.append(pals, row);
+    const frame = el("div", { class: "win-frame" }, body);
+    w.append(bar, frame);
+    ov.append(w);
+    ov.addEventListener("keydown", e => { if (e.key === "Escape") cancel.click(); });
+    document.body.append(ov);
+    styleBox = ov;
+    ok.focus();
+  }
+  function closeStyle() { if (styleBox) { styleBox.remove(); styleBox = null; } }
+
+  // ---- the title bar's boxes, taken in the capture phase, before the desk's own ----
+  function onClick(e) {
+    if (!on || passing) return;
+    const t = e.target, hadMenuFor = menu ? menu._win : null;
+    // a click outside an open menu or subpanel closes it
+    if (menu && !menu.contains(t)) closeMenus();
+    if (sub && !sub.el.contains(t) && !fp.contains(t)) closeMenus();
+    const box = t.closest && t.closest(".titlebar > .tbox");
+    if (!box) return;
+    const w = box.closest(".window");
+    if (!w || !framed(w)) return;
+    if (box.classList.contains("close")) {
+      e.stopPropagation(); e.preventDefault();
+      // Motif: a double click on the window menu button closes the window
+      if (e.detail >= 2) { closeMenus(); closeWin(w); return; }
+      if (hadMenuFor !== w) windowMenu(w, box);
+    } else if (box.classList.contains("shade")) {
+      e.stopPropagation(); e.preventDefault();
+      closeMenus();
+      minimize(w);
+    }
+  }
+  function onKey(e) { if (on && e.key === "Escape" && (menu || sub)) closeMenus(); }
+  function onUp(e) { if (on && e.target.closest && e.target.closest("#desktop .window")) setTimeout(() => keepAbove(document.querySelector("#desktop .window.front")), 0); }
+  function setSwitch() { if (fp) fp.querySelectorAll(".wsb button").forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === st.ws))); }
+  function onSkin() { load(); if (want()) activate(); else deactivate(); if (on) paintBackdrop(); }
+
+  // ---- on and off ----
+  function activate() {
+    if (on) { reconcile(); return; }
+    let panel;
+    try {
+      load();
+      panel = buildPanel();
+      iconBox = el("div", { id: "cde-icons" });
+      document.body.append(iconBox, panel);
+      fp = panel;
+      tick();
+      clockT = setInterval(tick, 20000);
+      orig = { openWin: window.openWin, focusWin: window.focusWin, closeFront: window.closeFrontWindow,
+        acts: {}, desk: {} };
+      // the menus hold these functions themselves, not their names: each is
+      // swapped while CDE is on, in the menu bar's actions and the desk menu's
+      window.closeFrontWindow = closeFront;
+      for (const [k, f] of [["closewin", closeFront], ["showdesk", showDesk], ["showall", showAll]]) {
+        orig.acts[k] = ACTIONS[k];
+        ACTIONS[k] = f;
+        if (DESK_ACTS[k]) { orig.desk[k] = DESK_ACTS[k].run; DESK_ACTS[k].run = f; }
+      }
+      // a window the reader opens comes back from its icon or its
+      // workspace; one the desk puts back (the saved layout, another
+      // browser's, the Terminals at load) stays where it was
+      window.openWin = function (sel) {
+        const w = typeof sel === "string" ? document.querySelector(sel) : sel;
+        if (on && w && w.id && w.matches("#desktop .window") && !winApplying && !settling) {
+          if (isIconic(w)) st.iconic = st.iconic.filter(id => id !== w.id);
+          if (isAway(w)) { st.ws = wsOf(w); paintBackdrop(); setSwitch(); }
+          w.classList.remove("cde-iconic", "cde-away");
+        }
+        const r = orig.openWin.apply(this, arguments);
+        reconcile();
+        return r;
+      };
+      // the front is never a window the reader cannot see
+      window.focusWin = function (w) {
+        if (on && w && w.id && outOfSight(w) && !w.hidden) return focusTop();
+        return orig.focusWin.apply(this, arguments);
+      };
+      document.addEventListener("click", onClick, true);
+      document.addEventListener("keydown", onKey, true);
+      document.addEventListener("pointerup", onUp, true);
+      const desk = $("#desktop");
+      // only a window's own coming, going or closing matters, not what
+      // changes inside one (a Terminal printing, a status line)
+      obs = new MutationObserver(muts => {
+        let touched = false;
+        // closed, here or on another desk: it forgets its icon and its workspace
+        const forget = w => { st.iconic = st.iconic.filter(id => id !== w.id); delete st.at[w.id]; };
+        for (const m of muts) {
+          const w = m.target;
+          if (m.type === "childList" && w === desk) {
+            touched = true;
+            // a window taken out of the desk (a Terminal is, as it closes)
+            for (const n of m.removedNodes) if (n.classList && n.classList.contains("window") && n.id && !document.getElementById(n.id)) forget(n);
+          } else if (m.type === "attributes" && w.classList && w.classList.contains("window")) {
+            touched = true;
+            if (w.hidden && w.id) forget(w);
+          }
+        }
+        if (touched) reconcile();
+      });
+      obs.observe(desk, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+      on = true;
+      document.body.style.setProperty("--cde-fph", panel.offsetHeight + "px");
+      paintBackdrop();
+      reconcile();
+      deskWins().forEach(keepAbove);
+      // last: the menu bar goes only once the Front Panel stands
+      document.body.classList.add("cde-desk");
+    } catch (err) {
+      console.error("CDE desk:", err);
+      deactivate();
+    }
+  }
+  function deactivate() {
+    document.body.classList.remove("cde-desk");
+    closeMenus();
+    closeStyle();
+    if (obs) { obs.disconnect(); obs = null; }
+    document.removeEventListener("click", onClick, true);
+    document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("pointerup", onUp, true);
+    if (orig) {
+      window.openWin = orig.openWin; window.focusWin = orig.focusWin; window.closeFrontWindow = orig.closeFront;
+      for (const k of Object.keys(orig.acts)) { ACTIONS[k] = orig.acts[k]; if (DESK_ACTS[k] && orig.desk[k]) DESK_ACTS[k].run = orig.desk[k]; }
+      orig = null;
+    }
+    clearInterval(clockT);
+    if (fp) { fp.remove(); fp = null; }
+    if (iconBox) { iconBox.remove(); iconBox = null; }
+    document.querySelectorAll("#desktop .window.cde-away, #desktop .window.cde-iconic").forEach(w => w.classList.remove("cde-away", "cde-iconic"));
+    document.body.style.removeProperty("--cde-fph");
+    document.body.style.removeProperty("--cde-backdrop");
+    on = false;
+    // the front window may have been one CDE kept out of sight: Platinum shows them all
+  }
+
+  // the look is chosen before this runs (the skin script, in the head); the
+  // choice can change at any time, here or in another tab
+  R.addEventListener("exe-skin", onSkin);
+  // another tab of this browser moved a window or switched workspace
+  window.addEventListener("storage", e => { if (e.key === KEY && on) { load(); reconcile(); paintBackdrop(); setSwitch(); } });
+  if (want()) activate();
+  // for tests and the curious: what this desk holds
+  window.exeCdeDesk = () => ({ on, settling, ws: st.ws, at: { ...st.at }, iconic: [...st.iconic] });
+})();
