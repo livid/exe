@@ -3830,6 +3830,12 @@ For you:
   same menu, and on a phone a press held on the sheet shows it. A board
   that you delete takes no note with it: its notes go back to the first
   board.
+- **A note with the whole screen.** To write with nothing else in sight,
+  open a note in Notes and press the button with four corners in the
+  middle of its toolbar. The note's paper fills the screen, and the
+  writing is a column in its middle. The toolbar goes away while you type
+  and comes back when you move the pointer. Press the button again, or
+  Esc, to put the window back. Phones do not have the button.
 - **Data that stays yours.** Each app keeps its data in private storage
   on this machine, and joined desks sync it.
 - **Windows that keep up.** When an app's files change, its open windows
