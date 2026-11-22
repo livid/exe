@@ -1,4 +1,4 @@
-The Go font family (Go, Go Bold, Go Mono), version 2.010, by Bigelow & Holmes,
+The Go font family (Go, Go Bold, Go Mono, Go Mono Bold), version 2.010, by Bigelow & Holmes,
 from golang.org/x/image v0.45.0, font/gofont/ttfs, converted to WOFF2 unchanged
 (every glyph kept). The CDE look's faces (docs/skins.md). Their licence, as the
 fonts carry it in their name table:

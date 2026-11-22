@@ -370,7 +370,8 @@ workstations ran: raised frames with corner notches, a title bar with a
 window-menu button, minimize and maximize, flat raised buttons, and the
 colours of a CDE palette. Its type is CDE's two fonts: labels, menus and
 titles in Go, and what you type in fields and text areas in Go Mono, the
-fixed-width font.
+fixed-width font. Terminals draw in Go Mono too: the Terminal, Claude Code
+and Codex windows and a VM's console.
 
 To switch, choose **Special → CDE Look**. To switch back, choose
 **Special → Platinum Look**. The desk and every app window change at once.

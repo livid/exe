@@ -35,6 +35,7 @@
 @font-face { font-family: "Go"; font-weight: 400; font-style: normal; font-display: block; src: url("/platinum/go-regular.woff2?v=2.010") format("woff2"); }
 @font-face { font-family: "Go"; font-weight: 700; font-style: normal; font-display: block; src: url("/platinum/go-bold.woff2?v=2.010") format("woff2"); }
 @font-face { font-family: "Go Mono"; font-weight: 400; font-style: normal; font-display: block; src: url("/platinum/go-mono.woff2?v=2.010") format("woff2"); }
+@font-face { font-family: "Go Mono"; font-weight: 700; font-style: normal; font-display: block; src: url("/platinum/go-mono-bold.woff2?v=2.010") format("woff2"); }
 :root[data-skin="cde"] {
   --c1: #B24D7A; --c1t: #DCAEC3; --c1b: #57263C; --c1s: #974168; --c1f: #FFFFFF;
   --c2: #AEB2C3; --c2t: #DCDEE5; --c2b: #5E6069; --c2s: #9497A6; --c2f: #000000;

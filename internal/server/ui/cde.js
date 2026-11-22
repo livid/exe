@@ -616,6 +616,70 @@
     // the front window may have been one CDE kept out of sight: Platinum shows them all
   }
 
+  // ---- the terminals' face (Livid's pick A, hub 761df1b5) ----
+  // Under the CDE look a terminal (Terminal, Claude Code, Codex, a VM's
+  // console) draws in Go Mono, CDE's user font, as fields do; the desk's
+  // own face follows it for the symbols and box corners Go Mono lacks.
+  // It goes with the look, not the desk: a phone under CDE has it too.
+  // Platinum's terminals keep TERM_FONT. Every terminal comes from
+  // newTerm(), wrapped here so each one is known; Go Mono is set once it
+  // has loaded, so that xterm measures its cells in it, and the window
+  // refits (its pty hears the new size).
+  const GO_MONO = '"Go Mono", ';
+  const terms = new Set();
+  let monoReady = null;
+  const lookIsCDE = () => R.dataset.skin === "cde";
+  const loadMono = () => monoReady || (monoReady = document.fonts.load('12px "Go Mono"').then(f => f.length > 0, () => false));
+  const bare = fam => fam.startsWith(GO_MONO) ? fam.slice(GO_MONO.length) : fam;
+  function termFace(t) {
+    const fam = t.options.fontFamily || "";
+    const want = lookIsCDE() ? GO_MONO + bare(fam) : bare(fam);
+    if (fam === want) return false;
+    t.options.fontFamily = want;
+    return true;
+  }
+  // a terminal open before Go Mono arrived keeps the cells it measured in
+  // the face before it, though it is given Go Mono (xterm measures again
+  // only when the face changes after the font is in place): the face is
+  // said once more a frame later, and xterm measures again
+  function remeasure(t) {
+    requestAnimationFrame(() => {
+      const fam = t.options.fontFamily || "";
+      if (!t.element || !t.element.isConnected || !fam.startsWith(GO_MONO)) return;
+      t.options.fontFamily = bare(fam);
+      t.options.fontFamily = fam;
+      refit(t);
+    });
+  }
+  function refit(t) {
+    const w = t.element && t.element.closest(".window");
+    if (w && w._fit) w._fit(); else window.dispatchEvent(new Event("resize"));
+  }
+  function refaceAll() {
+    const go = () => {
+      for (const t of [...terms]) {
+        if (t.element && !t.element.isConnected) { terms.delete(t); continue; } // closed
+        if (termFace(t)) { refit(t); if (lookIsCDE()) remeasure(t); }
+      }
+    };
+    if (lookIsCDE()) loadMono().then(ok => { if (ok && lookIsCDE()) go(); });
+    else go();
+  }
+  const platinumNewTerm = window.newTerm;
+  window.newTerm = function () {
+    const t = platinumNewTerm.apply(this, arguments);
+    terms.add(t);
+    // Go Mono goes in now if it is here, else once it is (refaceAll); and
+    // again after newTerm says its stack anew as the symbols face arrives
+    const monoHere = () => document.fonts.check('12px "Go Mono"');
+    if (lookIsCDE() && monoHere()) termFace(t); else refaceAll();
+    termSymbolsReady.then(() => { if (lookIsCDE() && !monoHere()) refaceAll(); else if (termFace(t)) refit(t); });
+    return t;
+  };
+  R.addEventListener("exe-skin", refaceAll);
+  // fetched now, so the terminals a desk restores open in it
+  if (lookIsCDE()) loadMono();
+
   // the look is chosen before this runs (the skin script, in the head); the
   // choice can change at any time, here or in another tab
   R.addEventListener("exe-skin", onSkin);

@@ -602,6 +602,28 @@ font (`~/tools/exe-skins/plat-nofont.js`), and desk-compare and
 titlebar-compare find it the same as the build before. Under CDE no
 window or Front Panel label clips (`font-fit.js`, before and after).
 
+## Step 11: terminals in Go Mono (2026-11-22)
+
+Livid picked A of four terminal faces (hub 761df1b5: Go Mono; B&H
+Lucida Typewriter, dtterm's bitmap; Sun Gallant, the SPARC console; X11
+fixed). Under the CDE look every terminal (Terminal, Claude Code, Codex,
+a VM's console) draws in Go Mono, with the desk's own face after it for
+the symbols and box corners Go Mono lacks; the daemon carries Go Mono
+Bold for bold text. It follows the look, not the desk, as fields do.
+
+cde.js wraps `newTerm()`, which makes every terminal, to know them all,
+and sets the face on the look's change. xterm measures its cells when
+its face is set; set before Go Mono has loaded it measures the face
+before it and keeps those cells. So cde.js loads Go Mono as soon as the
+look is on (restored terminals then open in it), sets it on a terminal
+only once it is here, says it once more a frame later for one that was
+open before it came, and refits the window (its pty hears the size).
+Checked with `~/tools/exe-skins/termfont-check.js` (Go Mono cells 7x14,
+a round trip to Platinum and back, Platinum fetches no Go face) and
+`late-font.js` (Go Mono held back 4 s: the terminal opens in MesloLGS,
+then measures again in Go Mono). The mockup tools are in
+`~/tools/exe-skins/termfont/`.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
