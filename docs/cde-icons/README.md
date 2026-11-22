@@ -1,7 +1,7 @@
 # The CDE icon set
 
-The icons the desk shows under the CDE look (docs/skins.md, step 12): 60 icons, drawn for CDE
-at 32 and 16 pixels and the Front Panel's ten at 48 too, never from Platinum's art. The drawings
+The icons the desk shows under the CDE look (docs/skins.md, steps 12 and 13): 69 icons, drawn for
+CDE at 32 and 16 pixels and the Front Panel's ten at 48 too, never from Platinum's art. The drawings
 are `internal/server/ui/cde-icons/<name>.<size>.svg`; `TestCDEIcons` checks them.
 
 - `STYLE.md` is the style guide every drawing follows (pixels, the colour classes, the anchors).

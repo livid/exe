@@ -85,7 +85,7 @@ The small Mac at its left end is the **Apple menu**.
 | Special | **Cloudflare Status…** | The tunnel's state and its live counters. |
 | Special | **Cloudflare Setup Wizard…** | Sets up the tunnel and the domain. See [Publishing to the web](https://exe.v2core.com/docs/using/publishing-to-the-web). |
 | Special | **Set API Token…** | Asks for the API token this browser sends to exe. |
-| Special | **CDE Look** / **Platinum Look** | Switches this browser to the other look. See [The look: Platinum or CDE](#the-look-platinum-or-cde). |
+| Special | **Platinum Look** / **CDE Look** | Switches this browser to that look; the one it is in has a check mark. See [The look: Platinum or CDE](#the-look-platinum-or-cde). |
 | Help | **Welcome…** | exe in six cards. |
 | Help | **exe Documentation…** | This manual. |
 | Help | **Agent Skill Guide…** | A prompt that hands exe to a coding agent. |
@@ -377,7 +377,8 @@ show them, and Platinum keeps its own, with any you repainted in the Icon
 Editor.
 
 To switch, choose **Special → CDE Look**. To switch back, choose
-**Special → Platinum Look**. The desk and every app window change at once.
+**Special → Platinum Look**. The Special menu lists both and checks the
+look you are in. The desk and every app window change at once.
 
 - The choice belongs to this browser, like Appearance. Another browser
   keeps its own look.

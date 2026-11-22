@@ -2115,8 +2115,8 @@ body.mobile th.sorted {
   <div class="dd-item" data-act="token">Set API Token…</div>
   <div class="dd-sep"></div>
   <!-- the look (docs/skins.md): one item, the other look -->
+  <div class="dd-item" data-act="skinplatinum" id="dd-skin-platinum">Platinum Look</div>
   <div class="dd-item" data-act="skincde" id="dd-skin-cde">CDE Look</div>
-  <div class="dd-item" data-act="skinplatinum" id="dd-skin-platinum" hidden>Platinum Look</div>
 </div>
 <div class="dropdown" id="dd-help" hidden>
   <div class="dd-item" data-act="welcome">Welcome…</div>
@@ -5038,16 +5038,22 @@ const ACTIONS = {
   docs: where => openDocsWin(where),
   skillguide: () => openSkillWin(),
 };
-// the Special menu offers the look this browser is not in (docs/skins.md).
-// It follows every change of look, wherever it is made (these items, the
-// Style Manager's Platinum Look, another tab): the skin script tells the
-// root of each of them
+// the Special menu lists both looks and checks the one this browser is in
+// (docs/skins.md), as OS 9's Application menu checks the active program;
+// choosing the checked one changes nothing. It follows every change of
+// look, wherever it is made (these items, the Style Manager's Platinum
+// Look, another tab): the skin script tells the root of each of them
 function skinMenu() {
   const cde = !!window.exeSkin && exeSkin() === "cde";
-  $("#dd-skin-cde").hidden = cde;
-  $("#dd-skin-platinum").hidden = !cde;
+  for (const [id, on] of [["#dd-skin-platinum", !cde], ["#dd-skin-cde", cde]]) {
+    const it = $(id);
+    it.classList.toggle("chk", on);
+    const mark = it.querySelector(".dd-chk");
+    if (on && !mark) { const c = el("span", { class: "dd-chk" }); c.innerHTML = CHECK_MARK; it.append(c); }
+    else if (!on && mark) mark.remove();
+  }
 }
-skinMenu();
+queueMicrotask(skinMenu); // once the script has run: CHECK_MARK is below
 document.documentElement.addEventListener("exe-skin", skinMenu);
 document.querySelectorAll(".dd-item").forEach(it => {
   it.addEventListener("click", () => {

@@ -274,7 +274,7 @@
   function menuRows(id) {
     return [...document.querySelectorAll(`#${id} > .dd-item, #${id} > .dd-sep`)]
       .filter(n => !n.hidden && !n.classList.contains("dd-win") && n.dataset.act !== "winicons")
-      .map(n => n.classList.contains("dd-sep") ? "-" : { label: n.textContent.trim(), dis: n.classList.contains("dis"), act: () => n.click() })
+      .map(n => n.classList.contains("dd-sep") ? "-" : { label: n.textContent.trim(), dis: n.classList.contains("dis"), check: n.classList.contains("chk"), act: () => n.click() })
       .filter((r, i, a) => r !== "-" || (i > 0 && a[i - 1] !== "-"));
   }
   function windowRows() {
@@ -301,12 +301,13 @@
     trash: "trash", "trash-full": "trash-full", window: "window", deskmenu: "menu", sshkey: "key",
     publish: "publish", join: "join", config: "config", cloudflare: "cloudflare", tailscale: "tailscale",
     solana: "solana", search: "search",
-    "mon-cpu": "activity", "mon-mem": "activity", "mon-gpu": "activity", "mon-net": "activity", "mon-disk": "activity",
+    "mon-cpu": "cpu", "mon-mem": "memory", "mon-gpu": "gpu", "mon-net": "network", "mon-disk": "harddisk",
   };
   // an app's icon by its name (any case, no spaces); an app with no drawing
   // of its own has CDE's application diamond, as in CDE
   const CDE_FOR_APP = {
-    activity: "activity", analytics: "analytics", bluepencil: "bluepencil", city: "city", darkroom: "darkroom",
+    activity: "activity", agents: "agents", extras: "extras", mountworkspace: "mountworkspace", welcome: "welcome",
+    analytics: "analytics", bluepencil: "bluepencil", city: "city", darkroom: "darkroom",
     dict: "dict", easel: "easel", light: "light", hub: "hub", macos9: "macos9", macosx: "macosx",
     macosxintel: "macosx", notes: "notes", paint: "paint", ping: "ping", planet: "planet", projects: "projects",
     solana: "solana", tides: "tides", todo: "todo", vnc: "vnc", weather: "weather", worldclock: "worldclock",

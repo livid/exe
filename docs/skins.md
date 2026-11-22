@@ -662,10 +662,8 @@ source of truth; the kit that renders and checks them is
 - Not CDE art, on purpose: the Solana control's coin (it says which
   token the price is of); the menus' check marks and arrows, the clock
   and date, the Search button (glyphs, not icons); an app's own pictures
-  inside its window; Configuration's node icons. Four apps have no
-  drawing and show CDE's application diamond, as CDE did: Agent Setup,
-  Extras, Mount Workspace, Welcome. The Activity menu's five rows (CPU,
-  memory, GPU, network, disk) all show the Activity icon.
+  inside its window; Configuration's node icons. (Four apps without a
+  drawing and the Activity menu's five rows had stand-ins until step 13.)
 - Checked on a scratch daemon with `~/tools/exe-skins/icons-check.js`:
   the nine launchers each show their 48 drawing alone; all 36 CDE icons
   on the desk show the drawing their size asks for; the Workspace
@@ -677,6 +675,26 @@ source of truth; the kit that renders and checks them is
   the icons in their colours. The CDE desk test passes 61 checks (its
   fault check now breaks L, since a launcher's Platinum art is no longer
   read with the set there); a phone under CDE has the icons, no errors.
+
+## Step 13: both looks in Special, the current one checked (2026-11-22)
+
+Livid: after the CDE Style Manager's Platinum Look, Platinum's Special
+menu still offered Platinum Look (408e134 fixed it: the menu now follows
+the root's exe-skin event, for every way of switching). The item whose
+name flipped was the harder design: "Platinum Look" could read as where
+you are or where you go. Livid picked the other: Special lists Platinum
+Look and CDE Look at all times and checks the one this browser is in,
+as OS 9's Application menu checks the active program (`.dd-item.chk`);
+choosing the checked one changes nothing. The CDE Front Panel's Special
+subpanel lists the same two and shows the current one in bold, as it
+shows the front window. Checked with `~/tools/exe-skins/skinmenu-check.js`.
+
+The last nine icons are drawn (Livid's "do not reuse Platinum's art",
+same designer brief, slice 7): Agent Setup, Extras, Mount Workspace and
+Welcome, which had CDE's application diamond, and the Activity menu's
+CPU, memory, GPU, network and disk rows, which all had the Activity
+icon. The set is 69 icons in 148 drawings; the Solana control's coin is
+the one icon kept on purpose.
 
 ## Next
 

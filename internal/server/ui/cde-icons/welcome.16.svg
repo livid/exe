@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <rect class="ik" x="6" y="1" width="10" height="1"/>
+  <rect class="ik" x="2" y="2" width="5" height="1"/>
+  <rect class="ik" x="15" y="2" width="1" height="12"/>
+  <rect class="ik" x="2" y="3" width="1" height="12"/>
+  <rect class="ik" x="5" y="3" width="9" height="1"/>
+  <rect class="ik" x="8" y="4" width="1" height="10"/>
+  <rect class="ik" x="13" y="4" width="1" height="10"/>
+  <rect class="ik" x="4" y="8" width="1" height="1"/>
+  <rect class="ik" x="5" y="13" width="3" height="1"/>
+  <rect class="ik" x="14" y="13" width="1" height="1"/>
+  <rect class="ik" x="3" y="14" width="3" height="1"/>
+  <rect class="it" x="7" y="2" width="7" height="1"/>
+  <rect class="ib" x="14" y="2" width="1" height="11"/>
+  <rect fill="var(--yellow)" x="9" y="4" width="4" height="11"/>
+  <rect fill="var(--yellow)" x="13" y="14" width="2" height="1"/>
+  <rect fill="#efe0b4" x="3" y="3" width="1" height="11"/>
+  <rect fill="#d6bd84" x="4" y="3" width="1" height="5"/>
+  <rect fill="#d6bd84" x="5" y="4" width="2" height="9"/>
+  <rect fill="#d6bd84" x="4" y="9" width="1" height="5"/>
+  <rect fill="#a3884f" x="7" y="4" width="1" height="9"/>
+</svg>

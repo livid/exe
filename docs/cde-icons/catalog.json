@@ -608,5 +608,95 @@
    32,
    16
   ]
+ },
+ {
+  "name": "agents",
+  "label": "Agent Setup",
+  "subject": "Agent Setup, the wizard that installs and signs in the coding agents (Claude Code, Codex): a terminal (the anchor's monitor) with a wrench laid across its lower right corner; not a down arrow (update has one)",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "extras",
+  "label": "Extras",
+  "subject": "Extras, the wizard that adds optional apps: a jigsaw puzzle piece, an add-on that fits in",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "mountworkspace",
+  "label": "Mount Workspace",
+  "subject": "Mount Workspace, the Workspace as a network drive on another computer: a flat external drive with a small folder tab on its face and a cable leaving it",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "welcome",
+  "label": "Welcome",
+  "subject": "Welcome, the first window a new node shows: an open door with light falling out of it (no smiling face: that was Apple's)",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "cpu",
+  "label": "Activity: CPU",
+  "subject": "the processor, in the Activity menu: a square chip with pins on all four sides",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "memory",
+  "label": "Activity: Memory",
+  "subject": "memory, in the Activity menu: a memory module, a long green board with black chips and gold contacts",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "gpu",
+  "label": "Activity: GPU",
+  "subject": "the graphics card, in the Activity menu: an expansion card with a fan and a bracket",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "network",
+  "label": "Activity: Network",
+  "subject": "the network, in the Activity menu: a network socket, a square port seen from the front",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "harddisk",
+  "label": "Activity: Disk",
+  "subject": "the disks, in the Activity menu: a hard disk drive, a metal box with a platter window; not a CD (disc) and not a whole external drive (mountworkspace)",
+  "slice": 7,
+  "sizes": [
+   32,
+   16
+  ]
  }
 ]
