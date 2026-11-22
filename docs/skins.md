@@ -716,6 +716,19 @@ the CDE coins at 16. No icon on the CDE desk is Platinum art now: what
 is not CDE art is a glyph (the menus' arrows and check marks, the clock,
 the Search button). 74 icons in 158 drawings.
 
+## Step 14: the Front Panel's Trash, after Solaris's (2026-11-22)
+
+With Solaris 9 running in exe (the Solaris app), its Front Panel showed
+our Trash was not CDE's: Solaris's is a small slim pedal bin sitting
+low in its cell, ours a round ribbed can as big as the folder. Four
+designers drew four directions (hub 43f55fd3: A Solaris's bin in its
+fixed greys, B the bin with depth, C an office wastebasket, D our can
+quieter); Livid picked B. The pedal bin in three-quarter view, as CDE
+drew its file drawer and printer: a lit lid seen from above, a shaded
+side, a pedal at the foot; full, the lid stands open on its hinge with
+papers rising out. All symbolic classes, so its metal follows the
+palette. The other three are kept in `~/tools/exe-skins/icons/mockups/`.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
