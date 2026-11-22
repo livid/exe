@@ -466,8 +466,41 @@ Still open from the plan Livid approved (its third part, the gaps):
   the start buttons do not take in Chromium; not found why yet.
 - Five apps draw their own buttons (Activity, City, Planet, Writer, Easel)
   and are only recoloured.
-- The Control Strip is recoloured, not CDE in shape.
 - The emulated Mac pointer test has not been run with CDE on.
+
+## Step 4: the Control Strip on the Front Panel (2026-11-22)
+
+Livid asked how the Control Strip should become CDE and picked A of four
+mockups (hub reply 4147517c in thread 61c480e0): each module a Front Panel
+control, its menu a subpanel. The others were B, status cells beside the
+workspace switch; C, one Status control whose subpanel lists the modules;
+D, the strip kept above the Front Panel, drawn as a Motif tool panel.
+
+How it is built (`ui/cde.js`, `STRIP`): the strip goes on doing every
+module's work, out of sight (moved off the screen with visibility hidden,
+still laid out, so its activity chart keeps drawing and its tiles keep
+their sizes). After the workspace switch, five controls: Activity,
+Cloudflare, Tailscale, Solana, Agent usage. Each mirrors its tile's icon
+(`.cs-ico`) and figure (`.cs-txt`); Tailscale's tile has no figure, so its
+control shows the machines online from the tile's tip; Activity's chart
+is copied from the tile's canvas each second. A control, or its arrow,
+clicks the module's own tile, so the menu is the module's own with all it
+does; `csMenuAt`, which every module calls to place its menu, is replaced
+while CDE is on and puts the menu above the control, in the Front Panel's
+colours. A second click closes it. Appearance is not on the Front Panel:
+the palette is the look. A narrower screen gets narrower controls, and
+below 1080px no date and no handles (the panel is 1173px wide at 1440,
+865px at 1024).
+
+Also fixed: under CDE a menu row's left room was the sheet's, so in a menu
+with icons (the Apple menu's windows, Solana's, Activity's) the icon stood
+on the word. The sheet now sets only a row's height.
+
+Checked: the CDE desk test, 60 checks (the five controls in order, the
+strip out of sight, the Solana figure matching the strip's, its menu
+above its control and closed by a second click, the chart drawn, the strip
+back in its place under Platinum); the panel and two menus at 1440, 1280
+and 1024 wide.
 
 ## Next
 

@@ -388,8 +388,8 @@ On a computer, the CDE look is a CDE desk too.
   the left: the clock and the date, **This Computer** (About This Computer
   and the File menu), **Windows** (the Windows menu and every open
   window), the **Workspace**, a new **Terminal**, **My Apps**, the
-  workspace switch, **Special**, the **Style Manager**, **Help** and the
-  **Trash**. Click a control to open it. Click the small arrow above it for
+  workspace switch, the Control Strip's modules, **Special**, the **Style
+  Manager**, **Help** and the **Trash**. Click a control to open it. Click the small arrow above it for
   its subpanel, a list of what the menu bar's menu held.
 - **The window menu** is the box at the left of a title bar. It holds
   **Restore**, **Minimize**, **Maximize**, **Lower**, the workspace the
@@ -403,8 +403,11 @@ On a computer, the CDE look is a CDE desk too.
 - **The Style Manager** chooses the palette: twelve, from Crimson to
   GrayScale. Choose one to see it, then click **OK**. **Platinum Look**
   there switches back.
-- **The Control Strip** stands on the Front Panel at the left, with all its
-  modules.
+- **The Control Strip's modules** are Front Panel controls: **Activity**
+  (its chart), **Cloudflare**, **Tailscale** (machines online), **Solana**
+  (the SOL price) and **Agent usage**. Each shows the figure the strip
+  shows. Click one, or its arrow, for the module's menu. Appearance is not
+  there: the palette is the look.
 - **Show Desktop** (in the desktop menu) minimizes the windows of this
   workspace; choose it again to bring them back. **Show All Windows** opens
   the **Windows** subpanel, every open window.

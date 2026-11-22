@@ -9,7 +9,12 @@
 // - minimize puts the window away as an icon on the backdrop, and a
 //   double click on the icon brings it back;
 // - four workspaces, One to Four, each with its own backdrop; a window
-//   lives in one, or in all of them.
+//   lives in one, or in all of them;
+// - the Control Strip's modules are Front Panel controls (Livid's pick A,
+//   hub 4147517c): Activity, Cloudflare, Tailscale, Solana and agent usage
+//   show the strip's own figures, and a control or its arrow opens the
+//   module's own menu above it. The strip keeps doing the work, out of
+//   sight; Appearance is not here, the palette being the look.
 //
 // None of it touches Platinum. At load the script only listens for the
 // look being chosen (exe-skin on the root, and the storage event of
@@ -45,6 +50,10 @@
   winRestored.then(() => setTimeout(() => { settling = false; }, 4000));
   let st = { ws: 1, at: {}, iconic: [] };
   let fp = null, iconBox = null, menu = null, sub = null, obs = null, clockT = 0, orig = null, styleBox = null;
+  // the Control Strip's modules on the Front Panel: tile id → its control
+  const STRIP = [["cs-mon", () => L("Activity")], ["cs-cf", () => "Cloudflare"], ["cs-ts", () => "Tailscale"],
+    ["cs-sol", () => "Solana"], ["cs-ai", () => L("Agent usage")]];
+  let stripCols = new Map(), stripObs = null, ctxObs = null, menuFrom = null, menuClosedAt = 0, mirrorRaf = 0, stripT = 0;
 
   const want = () => R.dataset.skin === "cde" && !IS_MOBILE;
   const load = () => {
@@ -329,12 +338,80 @@
       control({ icon: sizeSvg(APP_FALLBACK_ICON, 32), label: L("My Apps"), act: () => ACTIONS.winmyapps(),
         rows: () => appsList.filter(a => !a.hidden).map(a => ({ icon: appIcon(a, 16), label: a.title || a.name, act: () => openAppWin(a.name) })) }),
       sw,
+      ...STRIP.map(([id, label]) => stripControl(id, label())).filter(Boolean),
       control({ icon: sizeSvg(CONFIG_ICON, 32), label: L("Special"), rows: () => menuRows("dd-special") }),
       control({ icon: PALETTE_ICON(), label: L("Style Manager"), act: openStyle }),
       control({ icon: sizeSvg(DOC_ICON, 32), label: L("Help"), act: () => ACTIONS.docs(), rows: () => menuRows("dd-help") }),
       control({ icon: $("#trash-icon svg") ? sizeSvg($("#trash-icon svg").outerHTML, 32) : sizeSvg(TRASH_ICON, 32), label: L("Trash"), act: () => openTrashWin() }),
       handle());
     return p;
+  }
+
+  // ---- the Control Strip's modules as Front Panel controls ----
+  const ARROW = '<svg width="9" height="5" viewBox="0 0 9 5" shape-rendering="crispEdges"><path d="M4 0h1v1H4zM3 1h3v1H3zM2 2h5v1H2zM1 3h7v1H1zM0 4h9v1H0z" fill="currentColor"/></svg>';
+  function stripControl(id, label) {
+    const tile = document.getElementById(id);
+    if (!tile) return null;
+    const col = el("div", { class: "fpc cde-strip", "data-tile": id });
+    const ar = el("button", { class: "ar", "aria-label": label, title: label });
+    ar.innerHTML = ARROW;
+    const c = el("button", { class: "ctl", "aria-label": label });
+    c.append(el("span", { class: "ico" }));
+    if (id === "cs-mon") c.append(el("canvas", { class: "chart", width: "88", height: "48" }));
+    c.append(el("span", { class: "txt" }));
+    // the module's own menu: its tile is clicked, and placeMenu puts the
+    // menu above this control; a second click closes it
+    const open = e => {
+      e.stopPropagation();
+      const again = menuFrom === col && (!ctxMenu.hidden || Date.now() - menuClosedAt < 400);
+      closeMenus();
+      if (again) { if (!ctxMenu.hidden) hideCtxMenu(); menuFrom = null; return; }
+      menuFrom = col;
+      tile.click();
+    };
+    ar.addEventListener("click", open);
+    c.addEventListener("click", open);
+    col.append(ar, c);
+    stripCols.set(id, col);
+    return col;
+  }
+  // the controls show what the strip's tiles show, as they change
+  function mirror() {
+    mirrorRaf = 0;
+    for (const [id, col] of stripCols) {
+      const tile = document.getElementById(id);
+      const off = !tile || tile.hidden || getComputedStyle(tile).display === "none";
+      col.hidden = off;
+      if (off) continue;
+      const ico = tile.querySelector(".cs-ico"), txt = tile.querySelector(".cs-txt");
+      const ci = col.querySelector(".ico"), ct = col.querySelector(".txt");
+      if (ico && ci.innerHTML !== ico.innerHTML) ci.innerHTML = ico.innerHTML;
+      let t = txt ? txt.textContent.trim() : "";
+      // Tailscale's tile is a lamp alone: the count of machines online
+      if (!txt) { const m = /(\d+) of (\d+)/.exec(tile.title || ""); t = m ? m[1] + "/" + m[2] : ""; }
+      if (ct.textContent !== t) ct.textContent = t;
+      const tip = tile.title || tile.getAttribute("aria-label") || "";
+      if (col.querySelector(".ctl").title !== tip) col.querySelector(".ctl").title = tip;
+    }
+    // the activity chart is drawn on a canvas: copied, pixel for pixel
+    const src = document.querySelector("#cs-mon .cs-chart canvas"), dst = fp && fp.querySelector('.cde-strip[data-tile="cs-mon"] canvas');
+    if (src && dst && src.width && src.height) {
+      const g = dst.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, dst.width, dst.height);
+      g.drawImage(src, 0, 0, dst.width, dst.height);
+    }
+  }
+  const mirrorSoon = () => { if (!mirrorRaf) mirrorRaf = requestAnimationFrame(mirror); };
+  // a module's menu, opened from its control, stands above that control
+  function placeMenu(tile) {
+    const col = stripCols.get(tile && tile.id);
+    if (!on || !col || col.hidden || !fp) return orig.csMenuAt(tile);
+    const r = col.getBoundingClientRect(), f = fp.getBoundingClientRect(), m = ctxMenu.getBoundingClientRect();
+    ctxMenu.style.left = Math.max(4, Math.min(r.left + r.width / 2 - m.width / 2, innerWidth - m.width - 4)) + "px";
+    ctxMenu.style.top = Math.max(0, f.top - m.height) + "px";
+    ctxMenu.classList.add("cde-fp-menu");
+    stripCols.forEach(c => c.querySelector(".ar").classList.toggle("open", c === col));
   }
 
   // ---- the Style Manager: the palette ----
@@ -416,12 +493,16 @@
       document.body.append(iconBox, panel);
       fp = panel;
       tick();
-      clockT = setInterval(tick, 20000);
+      mirror();
+      clockT = setInterval(() => { tick(); mirror(); }, 20000);
+      stripT = setInterval(mirror, 1000);
       orig = { openWin: window.openWin, focusWin: window.focusWin, closeFront: window.closeFrontWindow,
         acts: {}, desk: {} };
       // the menus hold these functions themselves, not their names: each is
       // swapped while CDE is on, in the menu bar's actions and the desk menu's
       window.closeFrontWindow = closeFront;
+      orig.csMenuAt = window.csMenuAt;
+      window.csMenuAt = placeMenu;
       for (const [k, f] of [["closewin", closeFront], ["showdesk", showDesk], ["showall", showAll]]) {
         orig.acts[k] = ACTIONS[k];
         ACTIONS[k] = f;
@@ -449,6 +530,15 @@
       document.addEventListener("click", onClick, true);
       document.addEventListener("keydown", onKey, true);
       document.addEventListener("pointerup", onUp, true);
+      stripObs = new MutationObserver(mirrorSoon);
+      stripObs.observe($("#cstrip"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "hidden", "class", "style"] });
+      ctxObs = new MutationObserver(() => {
+        if (!ctxMenu.hidden) return;
+        menuClosedAt = Date.now();
+        ctxMenu.classList.remove("cde-fp-menu");
+        stripCols.forEach(c => c.querySelector(".ar").classList.remove("open"));
+      });
+      ctxObs.observe(ctxMenu, { attributes: true, attributeFilter: ["hidden"] });
       const desk = $("#desktop");
       // only a window's own coming, going or closing matters, not what
       // changes inside one (a Terminal printing, a status line)
@@ -486,11 +576,20 @@
     closeMenus();
     closeStyle();
     if (obs) { obs.disconnect(); obs = null; }
+    if (stripObs) { stripObs.disconnect(); stripObs = null; }
+    if (ctxObs) { ctxObs.disconnect(); ctxObs = null; }
+    clearInterval(stripT);
+    if (mirrorRaf) { cancelAnimationFrame(mirrorRaf); mirrorRaf = 0; }
+    stripCols = new Map();
+    menuFrom = null;
+    if (!ctxMenu.hidden && ctxMenu.classList.contains("cde-fp-menu")) hideCtxMenu();
+    ctxMenu.classList.remove("cde-fp-menu");
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
     document.removeEventListener("pointerup", onUp, true);
     if (orig) {
       window.openWin = orig.openWin; window.focusWin = orig.focusWin; window.closeFrontWindow = orig.closeFront;
+      window.csMenuAt = orig.csMenuAt;
       for (const k of Object.keys(orig.acts)) { ACTIONS[k] = orig.acts[k]; if (DESK_ACTS[k] && orig.desk[k]) DESK_ACTS[k].run = orig.desk[k]; }
       orig = null;
     }

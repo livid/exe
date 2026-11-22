@@ -364,7 +364,10 @@ What that asks of every change:
   menu bar's menus as they stand: a new menu item shows there by itself.
   Something new on the menu bar outside the menus (a button like Show
   Desktop) needs a place on the Front Panel, or a line in `docs/skins.md`
-  saying why it has none.
+  saying why it has none. So does a new Control Strip module: the CDE
+  desk shows the modules as Front Panel controls (`STRIP` in `ui/cde.js`),
+  each mirroring its tile's `.cs-ico` and `.cs-txt` and opening its menu
+  through `csMenuAt`.
 
 ## Controls, with the HIG's numbers
 

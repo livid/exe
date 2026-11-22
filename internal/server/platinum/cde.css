@@ -242,7 +242,8 @@
   background: var(--bg); color: var(--fg); padding: 1px;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); box-shadow: none;
 }
-:root[data-skin="cde"] .dd-item { border: 1px solid transparent; padding: 2px 22px 2px 18px; }
+/* only the rows' height: the left room is the menu's own (a check, an icon) */
+:root[data-skin="cde"] .dd-item { border: 1px solid transparent; padding-top: 2px; padding-bottom: 2px; }
 :root[data-skin="cde"] :is(.dd-item:hover, .dd-item.dragging, .dd-item.open, .dd-item.on) {
   background: var(--bg); color: var(--fg); border-color: var(--ts) var(--bs) var(--bs) var(--ts);
 }
@@ -350,9 +351,12 @@
   background: var(--cde-backdrop, none) 0 0 / 16px 16px, var(--c8);
   image-rendering: pixelated;
 }
-/* the Control Strip keeps its modules, standing on the Front Panel */
-:root[data-skin="cde"] body.cde-desk #cstrip { bottom: calc(var(--cde-fph, 80px) + var(--sab) + 2px); }
-:root[data-skin="cde"] body.cde-desk #notices { bottom: calc(var(--cde-fph, 80px) + var(--sab) + 32px); }
+/* the Control Strip's modules are Front Panel controls (cde.js): the strip
+   goes on doing their work out of sight, laid out still, so its chart keeps
+   drawing and its tiles keep their sizes */
+:root[data-skin="cde"] body.cde-desk #cstrip { position: fixed; left: -10000px; bottom: 0; visibility: hidden; }
+:root[data-skin="cde"] body.cde-desk #cstrip.collapsed .cs-body { display: flex; }
+:root[data-skin="cde"] body.cde-desk #notices { bottom: calc(var(--cde-fph, 80px) + var(--sab) + 8px); }
 :root[data-skin="cde"] body.cde-desk #status-bar { bottom: calc(var(--cde-fph, 80px) + 12px); }
 :root[data-skin="cde"] body.cde-desk #rail { bottom: calc(var(--cde-fph, 80px) + 8px); }
 /* a window minimized, or in another workspace: out of sight, still open
@@ -404,6 +408,33 @@
 :root[data-skin="cde"] #cde-fp .wsb button { height: 28px; padding: 0 4px; background: var(--bg); white-space: nowrap; overflow: hidden;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
 :root[data-skin="cde"] #cde-fp .wsb button[aria-pressed="true"] { background: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+/* a Control Strip module on the Front Panel: its icon over its figure;
+   Activity's chart over its figure */
+:root[data-skin="cde"] #cde-fp .cde-strip .ctl { flex-direction: column; gap: 3px; }
+:root[data-skin="cde"] #cde-fp .cde-strip .ico { display: flex; align-items: center; justify-content: center; gap: 2px; height: 32px; }
+:root[data-skin="cde"] #cde-fp .cde-strip .ico > :is(svg, img) { display: block; width: auto; height: 32px; image-rendering: pixelated; }
+:root[data-skin="cde"] #cde-fp .cde-strip[data-tile="cs-mon"] .ico { display: none; }
+:root[data-skin="cde"] #cde-fp .cde-strip .chart { display: block; width: 44px; height: 24px; image-rendering: pixelated;
+  background: var(--c4); border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:root[data-skin="cde"] #cde-fp .cde-strip .txt { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; line-height: 12px; }
+:root[data-skin="cde"] #cde-fp .cde-strip .txt:empty { display: none; }
+/* a module's menu, opened from its control, in the Front Panel's set */
+:root[data-skin="cde"] #ctx-menu.cde-fp-menu { --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f); }
+/* narrower screens: narrower controls, then no date and no handles */
+@media (max-width: 1240px) {
+  :root[data-skin="cde"] #cde-fp .fpc { width: 50px; }
+  :root[data-skin="cde"] #cde-fp .fpc .ctl { height: 50px; }
+  :root[data-skin="cde"] #cde-fp .fpc .ctl > svg { width: 28px; height: 28px; }
+  :root[data-skin="cde"] #cde-fp .cde-strip .ico, :root[data-skin="cde"] #cde-fp .cde-strip .ico > :is(svg, img) { height: 24px; }
+  :root[data-skin="cde"] #cde-fp .cde-strip .chart { width: 40px; height: 20px; }
+  :root[data-skin="cde"] #cde-fp .wsb { grid-template-columns: 60px 60px; }
+}
+@media (max-width: 1080px) {
+  :root[data-skin="cde"] #cde-fp .fpc.date, :root[data-skin="cde"] #cde-fp .fph { display: none; }
+  :root[data-skin="cde"] #cde-fp .fpc { width: 46px; }
+  :root[data-skin="cde"] #cde-fp .wsb { grid-template-columns: 50px 50px; }
+}
 @media (max-width: 900px) {
   :root[data-skin="cde"] #cde-fp .fpc { width: 46px; }
   :root[data-skin="cde"] #cde-fp .fpc .ctl { height: 48px; }
