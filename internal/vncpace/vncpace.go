@@ -32,9 +32,10 @@ const MaxCredits = 6
 // PointerGap spaces the viewer's pointer messages once the server has said its pointer moves
 // by steps (pseudo-encoding -257, x 0). Each is then a step of a mouse on a serial port, QEMU's
 // Sun mouse for Solaris's SPARCstation: QEMU queues 256 bytes for it, 5 a step, and drops what
-// does not fit, and messages that crossed the network bunched together would arrive at once.
-// Measured on the guest, steps 1 ms apart still lost one path in six, 2 ms apart none in 18.
-// The viewer sends at most 500 a second (sysapps/macos9/core/rfb.js), and so does the relay.
+// does not fit, so messages that crossed the network bunched together would be lost. Solaris
+// also loses steps that come too fast though they fit: measured on the guest, steps 1 ms apart
+// lost one path in six with QEMU's queue never above 10 bytes, 2 ms apart none in 18. The
+// viewer sends at most 500 a second (sysapps/macos9/core/rfb.js), and so does the relay.
 const PointerGap = 2 * time.Millisecond
 
 // Encodings and pseudo-encodings the relay knows the size of.

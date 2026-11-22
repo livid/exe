@@ -2454,9 +2454,13 @@ hypervisor.
   24.04 setup fetches Ubuntu's (`qemu-system-sparc`) and unpacks it in the
   app's folder; nothing is installed on the system and no root is needed.
   On another system, install `qemu-system-sparc` and `qemu-img` first: on
-  macOS, `brew install qemu`.
+  macOS, `brew install qemu`; on Windows, QEMU from qemu.org, with its
+  folder on `PATH`.
 - **Room on this node.** The disk image is a 436 MiB download, kept after
   setup. The hard disk takes 1.6 GB and grows to at most 8 GB.
+- **A processor core.** While the SPARCstation runs it keeps one of this
+  machine's cores busy, even when Solaris has nothing to do. Shut it down
+  when you are done.
 
 ### Set it up the first time
 
@@ -2511,7 +2515,10 @@ corner and brings it from there, in steps Solaris does not speed up. When
 the pointer rests the window looks for the arrow under it, and brings back
 an arrow it finds elsewhere. The arrow follows at about 2,000 pixels a
 second, so after a quick sweep across the screen it takes a moment to
-arrive.
+arrive. Now and then Solaris moves the arrow less or more than it was
+sent; until the pointer rests, a click can then land beside the place
+you point at. The window recognizes only the plain arrow, not the text
+cursor or the other shapes X gives it.
 
 In **Style Manager → Mouse**, keep **Threshold** at 4 or more: below that,
 Solaris speeds up the arrow's steps too, and it no longer lands where your

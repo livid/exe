@@ -186,19 +186,31 @@ function setTrim(value, tell) {
   if (tell) fetch(mac.api + '/pointer', {method: 'POST', cache: 'no-store', body: JSON.stringify({trim}),
     headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {})}}).catch(() => {});
 }
-function arrowAt(ctx, x, y, arrow = ARROW) {
-  if (x < 1 || y < 1 || x + 10 > ctx.canvas.width || y + 15 > ctx.canvas.height) return false;
-  return arrowIn(ctx.getImageData(x - 1, y - 1, 11, 16).data, 11, 1, 1, arrow);
+// The Mac's arrow is looked for whole. X's (clipped) may also be cut off by an
+// edge of the screen, where X stops it: then only its pixels on the screen
+// count, and at least 20 of them must be there.
+function arrowAt(ctx, x, y, arrow = ARROW, clipped = false) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  if (!clipped) {
+    if (x < 1 || y < 1 || x + 10 > W || y + 15 > H) return false;
+    return arrowIn(ctx.getImageData(x - 1, y - 1, 11, 16).data, 11, 16, 1, 1, arrow);
+  }
+  if (x < 0 || y < 0 || x >= W || y >= H) return false;
+  const x0 = Math.max(0, x - 1), y0 = Math.max(0, y - 1), x1 = Math.min(W, x + 10), y1 = Math.min(H, y + 15);
+  return arrowIn(ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data, x1 - x0, y1 - y0, x - x0, y - y0, arrow);
 }
-// the arrow with its tip at (x, y) of a picture w pixels wide, three pixels allowed wrong
-function arrowIn(px, w, x, y, arrow) {
-  let wrong = 0;
+// the arrow with its tip at (x, y) of a picture w by h, three pixels allowed
+// wrong, and at least 20 of it on the picture
+function arrowIn(px, w, h, x, y, arrow) {
+  let wrong = 0, on = 0;
   for (let r = 0; r < arrow.length; r++) for (let c = 0; c < arrow[r].length; c++) {
-    const want = arrow[r][c]; if (want === ' ') continue;
-    const i = ((y - 1 + r) * w + x - 1 + c) * 4, lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]);
+    const want = arrow[r][c], X = x - 1 + c, Y = y - 1 + r;
+    if (want === ' ' || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    on++;
+    const i = (Y * w + X) * 4, lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]);
     if ((want === 'B' ? hi > 80 : lo < 176) && ++wrong > 3) return false;
   }
-  return true;
+  return on >= 20;
 }
 // the guest pixel a place sent lands on, in a guest that leaves `unused` of the range unused
 const landsOn = (sent, size, unused) => Math.floor((Math.floor(sent * 32767 / size) - unused / 2 * 32767) * size / ((1 - unused) * 32767));
@@ -232,14 +244,14 @@ function lookForArrow() {
 const X_ARROW = [ // X's left_ptr, the SPARCstation's arrow, the same way
   'WW', 'WBW', 'WBBW', 'WBBBW', 'WBBBBW', 'WBBBBBW', 'WBBBBBBW', 'WBBBBBBBW', 'WBBBBBBBBW', 'WBBBBBWWWW',
   'WBBWBBW', 'WBW WBBW', 'WW  WBBW', '     WBBW', '     WBBW', '      WW'];
-// every X arrow on the screen, by its tip
+// every X arrow on the screen, by its tip, one cut off by an edge too: its
+// tip is dark and the pixel right of the tip light
 function xArrows(ctx) {
   const w = ctx.canvas.width, h = ctx.canvas.height, px = ctx.getImageData(0, 0, w, h).data, found = [];
-  for (let y = 1; y + 15 <= h; y++) for (let x = 1; x + 10 <= w; x++) {
-    const tip = (y * w + x) * 4, over = ((y - 1) * w + x - 1) * 4;
-    if (Math.max(px[tip], px[tip + 1], px[tip + 2]) > 80 || Math.min(px[over], px[over + 1], px[over + 2]) < 176) continue;
-    if (arrowIn(px, w, x, y, X_ARROW)) found.push({x, y});
-    if (found.length > 8) break;
+  for (let y = 0; y < h && found.length < 8; y++) for (let x = 0; x + 1 < w; x++) {
+    const tip = (y * w + x) * 4, right = tip + 4;
+    if (Math.max(px[tip], px[tip + 1], px[tip + 2]) > 80 || Math.min(px[right], px[right + 1], px[right + 2]) < 176) continue;
+    if (arrowIn(px, w, h, x, y, X_ARROW)) found.push({x, y});
   }
   return found;
 }
@@ -252,22 +264,31 @@ async function checkXArrow(tries = 4) {
   if (!at) { if (tries > 0) checkTimer = setTimeout(() => checkXArrow(tries - 1), 300); return; } // steps still going
   if (at.mask) return;
   const ctx = canvas.getContext('2d');
-  if (arrowAt(ctx, at.x, at.y, X_ARROW)) return;
+  if (arrowAt(ctx, at.x, at.y, X_ARROW, true)) return;
   const seen = xArrows(ctx).filter(p => !notArrows.has(p.x + ',' + p.y) && (p.x !== at.x || p.y !== at.y));
   if (!seen.length) return;
   checking = true;
   try {
-    const d = at.x + 14 < canvas.width && at.y + 19 < canvas.height ? 3 : -3;
-    if (!client.relativeNudge(d, d)) return;
+    // the step goes away from the edges the arrow found is nearest
+    const dx = seen[0].x < canvas.width / 2 ? 3 : -3, dy = seen[0].y < canvas.height / 2 ? 3 : -3;
+    if (!client.relativeNudge(dx, dy)) return;
+    // where it moved to, a pixel either way: X counts an arrow stopped at an
+    // edge one pixel beyond it, so from there the step shows one pixel short
+    const movedFrom = p => {
+      if (arrowAt(ctx, p.x, p.y, X_ARROW, true)) return null;
+      for (const ey of [0, -1, 1]) for (const ex of [0, -1, 1])
+        if (arrowAt(ctx, p.x + dx + ex, p.y + dy + ey, X_ARROW, true)) return {x: p.x + dx + ex, y: p.y + dy + ey};
+      return null;
+    };
     let moved;
     for (let i = 0; i < 10 && !moved && rfb === client; i++) {
       await new Promise(resolve => setTimeout(resolve, 100));
-      moved = seen.find(p => arrowAt(ctx, p.x + d, p.y + d, X_ARROW) && !arrowAt(ctx, p.x, p.y, X_ARROW));
+      for (const p of seen) if ((moved = movedFrom(p))) break;
     }
     if (rfb !== client) return;
-    if (moved) { notArrows.clear(); client.relativeFound(moved.x + d, moved.y + d, at.x, at.y); return; }
+    if (moved) { notArrows.clear(); client.relativeFound(moved.x, moved.y, at.x, at.y); return; }
     for (const p of seen) notArrows.add(p.x + ',' + p.y);
-    client.relativeFound(at.x + d, at.y + d, at.x, at.y); // back where it was
+    client.relativeFound(at.x + dx, at.y + dy, at.x, at.y); // back where it was
   } finally { checking = false; }
 }
 if (mac.pointer === 'relative') {

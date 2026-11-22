@@ -85,8 +85,14 @@ func (m *Manager) ensureSparcRuntime(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if runtime.GOOS != "linux" {
+	switch runtime.GOOS {
+	case "darwin":
 		return errors.New("Install QEMU for SPARC (qemu-system-sparc and qemu-img) on this computer, then Continue. On macOS: brew install qemu.")
+	case "windows":
+		return errors.New("Install QEMU for Windows from qemu.org and add its folder to PATH, so that qemu-system-sparc and qemu-img run, then Continue.")
+	case "linux":
+	default:
+		return errors.New("Install QEMU for SPARC (qemu-system-sparc and qemu-img) on this computer, then Continue.")
 	}
 	release, _ := os.ReadFile("/etc/os-release")
 	if !strings.Contains(string(release), "ID=ubuntu") || !strings.Contains(string(release), "VERSION_ID=\"24.04\"") {

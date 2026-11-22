@@ -1303,10 +1303,11 @@ export default class RFB extends EventTargetMixin {
     //   (and from the bottom right one from (width, height)).
     // - Then steps of at most 4 pixels on each axis, which X takes as they are
     //   (its default acceleration doubles only steps above a threshold of 4).
-    // - Paced: the guest's serial port queues 256 bytes for the mouse, 5 a
-    //   step, and drops what does not fit, so at most 8 steps go each 16 ms
-    //   (the arrow travels some 2000 pixels a second); the daemon's relay
-    //   spaces them 2 ms apart again (internal/vncpace PointerGap).
+    // - Paced: QEMU queues 256 bytes for the mouse, 5 a step, and drops what
+    //   does not fit, and Solaris loses steps that come faster than one in
+    //   2 ms even when they fit. So at most 8 steps go each 16 ms (the arrow
+    //   travels some 2000 pixels a second), and the daemon's relay spaces
+    //   them 2 ms apart again (internal/vncpace PointerGap).
     // The app homes it again (homePointer) whenever the pointer comes onto the
     // screen, as the guest may have moved it meanwhile, and checks it on the
     // screen when the pointer rests (relativePointer, relativeNudge,
