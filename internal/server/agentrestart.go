@@ -40,6 +40,21 @@ import (
 // sessions runs lands where it was, as it would have before the restart:
 // its last session is continued for it (wakeLastStopped).
 //
+// The tmux server can also end while the host stays up — killed by hand
+// or by a script, as one that missed its own socket did on 2026-11-21,
+// taking every session in every column with it — and the boot id alone
+// would never tell. So the note names the server it was taken on too
+// (tmuxServerID), and a note whose server is no longer the one running
+// is taken in the same way (noteLostSessions): at the daemon's start, and
+// before a window opens on no session or the column numbers a new one
+// (whatever else they did would land on an old row, or take a lost
+// session's number); and by RunAgentNotes once another server runs. Not
+// while no server runs: that is also how a host going down looks, and
+// the next boot takes those in. A session whose CLI exited by itself as
+// the last one on the server ends the server with it, before any pass
+// can see it leave, and comes back as a stopped row too; Archive lets
+// it go.
+//
 // Put Away, on a row's menu, makes a stopped session of a live one by
 // hand (putAwayAgentSession): the CLI ends and gives its memory back, as
 // Archive's does, and the row stays with its hollow dot, to be continued
@@ -58,11 +73,27 @@ type agentNote struct {
 	LastAttached int64  `json:"last_attached,omitempty"`
 }
 
-// agentLiveNote is agents/live.json: the boot it was written in, and
-// each agent's live sessions, by app.
+// agentLiveNote is agents/live.json: the boot it was written in, the
+// tmux server it was taken on ("" for none, and in a note from before
+// servers were named), and each agent's live sessions, by app.
 type agentLiveNote struct {
 	Boot     string                 `json:"boot"`
+	Server   string                 `json:"server,omitempty"`
 	Sessions map[string][]agentNote `json:"sessions"`
+}
+
+// tmuxServerID names the agents' tmux server as it runs now — its pid
+// and start time, which no later server shares — or "" with none.
+func tmuxServerID() string {
+	cmd := tmuxCmd("display-message", "-p", "#{pid}:#{start_time}")
+	if cmd == nil {
+		return ""
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // stoppedSession is one session a host restart ended, or Put Away did:
@@ -115,13 +146,19 @@ func agentList() []hostAgent {
 // agentNoteNow is the note of the agents' live sessions under boot, from
 // one listing so every agent's is from the same moment; false when there
 // is no tmux server to ask — the host going down can take it before the
-// daemon, and a note written then would say nothing was running.
+// daemon, and a note written then would say nothing was running — or
+// when the server changed while it was asked.
 func (s *Server) agentNoteNow(agents []hostAgent, boot string) (agentLiveNote, bool) {
 	note := agentLiveNote{Boot: boot, Sessions: map[string][]agentNote{}}
-	out, untitled, err := s.agentPanes()
-	if err != nil {
+	server := tmuxServerID()
+	if server == "" {
 		return note, false
 	}
+	out, untitled, err := s.agentPanes()
+	if err != nil || tmuxServerID() != server {
+		return note, false
+	}
+	note.Server = server
 	now := time.Now().Unix()
 	for _, a := range agents {
 		for _, l := range parseAgentSessions(a, out, untitled, now) {
@@ -142,6 +179,14 @@ func (s *Server) noteAgentSessions(agents []hostAgent, boot string, last []byte)
 	b, _ := json.Marshal(note)
 	if bytes.Equal(b, last) {
 		return last
+	}
+	var was agentLiveNote
+	if json.Unmarshal(last, &was) == nil && was.Boot == boot && was.Server != "" && was.Server != note.Server {
+		// another server runs: what the last one held is taken in
+		// before the note moves on to the new one
+		s.noteLostSessions(agents, boot, false)
+		b, _ := os.ReadFile(s.agentLiveFile())
+		return b
 	}
 	s.agentStoppedMu.Lock()
 	defer s.agentStoppedMu.Unlock()
@@ -171,26 +216,60 @@ func (s *Server) RunAgentNotes(ctx context.Context) {
 	}
 }
 
-// NoteHostRestart turns the sessions a restart of the host ended into
-// stopped ones. It runs once, before the daemon serves: a window opened
-// first would start a session over one of their names.
+// agentsWith is every agent, with a among them — a test's own too: a loss
+// is taken in for all of them at once, as the note is rewritten after it.
+func agentsWith(a hostAgent) []hostAgent {
+	list := agentList()
+	if _, ok := hostAgents[a.app]; !ok {
+		list = append(list, a)
+	}
+	return list
+}
+
+// NoteHostRestart turns the sessions a restart of the host ended — or,
+// in the same boot, the end of their tmux server — into stopped ones. It
+// runs once, before the daemon serves: a window opened first would start
+// a session over one of their names.
 func (s *Server) NoteHostRestart() {
 	s.noteHostRestart(agentList(), hostBootID())
 }
 
 // noteHostRestart is NoteHostRestart for these agents in the boot named.
-// The note is written again under this boot at once, whatever tmux says,
-// so the restart is taken in once: a daemon restarted before the first
-// session of the new boot would otherwise bring back a row Archive had let
-// go.
 func (s *Server) noteHostRestart(agents []hostAgent, boot string) {
+	s.noteLostSessions(agents, boot, true)
+}
+
+// noteLostSessions turns the noted sessions that tmux no longer has into
+// stopped ones, when the note is from another boot or from a server that
+// is not the one running now; with absent, also when no server runs at
+// all — a daemon's start, a window about to open — but not in the pass
+// that runs all the time, where no server is also how a host going down
+// looks. The note is written again at once, whatever tmux says, so the
+// loss is taken in once: a daemon restarted before the first session of
+// the new boot would otherwise bring back a row Archive had let go. All
+// of it under agentStoppedMu, so two callers, or a wake in between,
+// never take one loss in twice.
+func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) {
+	if boot == "" {
+		return
+	}
+	s.agentStoppedMu.Lock()
+	defer s.agentStoppedMu.Unlock()
 	b, err := os.ReadFile(s.agentLiveFile())
-	if err != nil || boot == "" {
+	if err != nil {
 		return
 	}
 	var note agentLiveNote
-	if json.Unmarshal(b, &note) != nil || note.Boot == "" || note.Boot == boot {
+	if json.Unmarshal(b, &note) != nil || note.Boot == "" {
 		return
+	}
+	why := "host restarted"
+	if note.Boot == boot {
+		server := tmuxServerID()
+		if note.Server == "" || server == note.Server || server == "" && !absent {
+			return
+		}
+		why = "tmux server ended"
 	}
 	now, _ := s.agentNoteNow(agents, boot) // after a restart there is normally no server at all
 	live := map[string]bool{}
@@ -200,8 +279,6 @@ func (s *Server) noteHostRestart(agents []hostAgent, boot string) {
 		}
 	}
 	at := time.Now().Unix()
-	s.agentStoppedMu.Lock()
-	defer s.agentStoppedMu.Unlock()
 	s.loadStoppedLocked()
 	added := 0
 	for _, a := range agents {
@@ -220,7 +297,7 @@ func (s *Server) noteHostRestart(agents []hostAgent, boot string) {
 	}
 	if added > 0 {
 		s.saveStoppedLocked()
-		log.Printf("host restarted: %d agent sessions stopped, to be continued from their columns", added)
+		log.Printf("%s: %d agent sessions stopped, to be continued from their columns", why, added)
 	}
 	nb, _ := json.Marshal(now)
 	s.writeAgentFile(s.agentLiveFile(), nb)

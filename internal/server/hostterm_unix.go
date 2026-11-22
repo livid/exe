@@ -102,6 +102,9 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	session := a.session
 	cmd := exec.Command(bin, args...)
 	if has := tmuxCmd("has-session", "-t", "="+a.session); has != nil {
+		// sessions a lost tmux server took are stopped ones first, so
+		// the window lands where it was rather than on an older row
+		s.noteLostSessions(agentsWith(a), hostBootID(), true)
 		last := s.lastAgentSession(a)
 		if last == "" {
 			last = s.wakeLastStopped(a)

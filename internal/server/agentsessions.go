@@ -617,8 +617,12 @@ func agentSessionDir(dir string) (string, error) {
 
 // nextAgentSession names the agent's next numbered session: one past
 // the highest in use, 2 at the least (the icon's own is 1). A stopped
-// session's number is in use: its name and status file wait for it.
+// session's number is in use: its name and status file wait for it — and
+// so is one a lost tmux server took, made a stopped one first
+// (noteLostSessions), or the new session would take its number and its
+// status file with it.
 func (s *Server) nextAgentSession(a hostAgent) string {
+	s.noteLostSessions(agentsWith(a), hostBootID(), true)
 	n := 2
 	for _, ss := range s.agentSessions(a) {
 		if ss.Number >= n {

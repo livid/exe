@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -144,17 +145,23 @@ func TestHostRestartLive(t *testing.T) {
 		t.Fatalf("noted %v after session 4 ended", got)
 	}
 
+	// the same boot and the same server (a daemon restart) stops nothing
+	s.noteHostRestart(agents, "boot-1")
+	if st := s.stoppedSessions(a); len(st) != 0 {
+		t.Fatalf("a daemon restart stopped %+v", st)
+	}
+	if n := readNote(); n.Server == "" || len(n.Sessions["fake"]) != 2 {
+		t.Fatalf("the note after a daemon restart = %+v, want its server and both sessions", n)
+	}
+
 	// the host goes down: the server first, and the note must stand
 	killServer()
 	s.noteAgentSessions(agents, "boot-1", last)
 	if got := noted(readNote()); len(got) != 2 {
 		t.Fatalf("a pass with no server rewrote the note: %v", got)
 	}
-
-	// the same boot (a daemon restart) stops nothing
-	s.noteHostRestart(agents, "boot-1")
 	if st := s.stoppedSessions(a); len(st) != 0 {
-		t.Fatalf("a daemon restart stopped %+v", st)
+		t.Fatalf("a pass with no server stopped %+v", st)
 	}
 
 	// the next boot: session 2 is stopped; 3 had no conversation, 4 ended before
@@ -239,6 +246,125 @@ func TestHostRestartLive(t *testing.T) {
 	}
 	if st := s.stoppedSessions(a); len(st) != 1 || st[0].Thread != id4 {
 		t.Fatalf("a failed resume lost its recovery record: %+v", st)
+	}
+}
+
+// The tmux server ends while the host stays up — a script killed it on
+// 2026-11-21 and every column lost its rows. The note names the server it
+// was taken on, so the loss is taken in like a restart of the host: by
+// the pass once another server runs, and before a new session is
+// numbered or a window opens on none.
+func TestTmuxServerLostLive(t *testing.T) {
+	if _, err := exec.LookPath("tmux"); err != nil {
+		t.Skip("no tmux on this host")
+	}
+	boot := hostBootID()
+	if boot == "" {
+		t.Skip("no boot id on this host")
+	}
+	tmuxSocket = fmt.Sprintf("exe-test-lost-%d", os.Getpid())
+	killServer := func() {
+		if c := tmuxCmd("kill-server"); c != nil {
+			c.Run()
+		}
+	}
+	defer func() { killServer(); tmuxSocket = "" }()
+
+	home := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", home)
+	work := t.TempDir()
+	bin := t.TempDir()
+	cli := filepath.Join(bin, "fakecli")
+	if err := os.WriteFile(cli, []byte("#!/bin/sh\nexec sleep 600\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := hostAgent{app: "fake", bin: cli, title: "Fake", session: "exe-fake"}
+	agents := []hostAgent{a}
+	s := &Server{StateDir: t.TempDir()}
+	os.MkdirAll(filepath.Join(s.StateDir, "agents"), 0o755)
+	start := func(name, id string) {
+		t.Helper()
+		if err := s.newAgentSession(a, name); err != nil {
+			t.Fatal(err)
+		}
+		dir := filepath.Join(home, "projects", "-work")
+		os.MkdirAll(dir, 0o755)
+		path := filepath.Join(dir, id+".jsonl")
+		line, _ := json.Marshal(map[string]any{"type": "user", "cwd": work, "sessionId": id, "timestamp": "2026-11-21T07:00:00Z",
+			"message": map[string]any{"role": "user", "content": "carry on"}})
+		os.WriteFile(path, append(line, '\n'), 0o644)
+		b, _ := json.Marshal(map[string]string{"session_id": id, "transcript_path": path})
+		os.WriteFile(s.agentStatusFile(a, name), b, 0o644)
+	}
+	stopped := func() string {
+		var names []string
+		for _, st := range s.stoppedSessions(a) {
+			names = append(names, st.Name)
+		}
+		slices.Sort(names)
+		return strings.Join(names, ",")
+	}
+	const (
+		id2 = "44444444-5555-4666-8777-888888888888"
+		id3 = "55555555-6666-4777-8888-999999999999"
+		id5 = "66666666-7777-4888-8999-aaaaaaaaaaaa"
+	)
+	start("exe-fake-2", id2)
+	start("exe-fake-3", id3)
+	last := s.noteAgentSessions(agents, boot, nil)
+	var first agentLiveNote
+	json.Unmarshal(last, &first)
+	if first.Server == "" || len(first.Sessions["fake"]) != 2 {
+		t.Fatalf("note %+v, want the server and both sessions", first)
+	}
+
+	// the server is killed: the pass alone stops nothing while none runs
+	killServer()
+	last = s.noteAgentSessions(agents, boot, last)
+	if got := stopped(); got != "" {
+		t.Fatalf("stopped %q with no server running", got)
+	}
+
+	// another server, with a new session on it: the pass takes 2 and 3 in
+	start("exe-fake-5", id5)
+	last = s.noteAgentSessions(agents, boot, last)
+	if got := stopped(); got != "exe-fake-2,exe-fake-3" {
+		t.Fatalf("stopped %q after another server came, want 2 and 3", got)
+	}
+	var note agentLiveNote
+	if json.Unmarshal(last, &note) != nil || note.Server == "" || note.Server == first.Server ||
+		len(note.Sessions["fake"]) != 1 || note.Sessions["fake"][0].Name != "exe-fake-5" {
+		t.Fatalf("the note after the loss = %+v, want the new server and session 5 alone", note)
+	}
+	if again := s.noteAgentSessions(agents, boot, last); string(again) != string(last) {
+		t.Fatalf("the next pass wrote the note again: %s", again)
+	}
+
+	// killed again; before the column numbers a new session, 5 is taken
+	// in, so the new one does not take its number and status file
+	killServer()
+	if got := s.nextAgentSession(a); got != "exe-fake-6" {
+		t.Fatalf("next session %q, want exe-fake-6 past the lost one", got)
+	}
+	if got := stopped(); got != "exe-fake-2,exe-fake-3,exe-fake-5" {
+		t.Fatalf("stopped %q, want 5 as well", got)
+	}
+	if id := readAgentThreadID(s.agentStatusFile(a, "exe-fake-5")); id != id5 {
+		t.Fatalf("session 5's status file names %q", id)
+	}
+
+	// a window opens on no session: it lands on the latest one, continued
+	sh, session, err := s.startAgent(a, 80, 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	go io.Copy(io.Discard, sh)
+	defer sh.Close()
+	if session != "exe-fake-5" {
+		t.Fatalf("the window opened on %q, want exe-fake-5 continued", session)
+	}
+	if got := stopped(); got != "exe-fake-2,exe-fake-3" {
+		t.Fatalf("stopped %q after the window continued 5", got)
 	}
 }
 
