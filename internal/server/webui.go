@@ -122,6 +122,8 @@ var uiSW = bytes.ReplaceAll(uiSWSrc, []byte("__EXE_BUILD__"), []byte(uiBuild))
 var deskBuild = func() string {
 	h := sha256.New()
 	io.WriteString(h, uiBuild+"\n"+theme.Version+"\n")
+	// the CDE skin's sheet is the desk's too (docs/skins.md): a new one reloads the desks
+	fmt.Fprintf(h, "platinum/cde.css %x\n", sha256.Sum256([]byte(cdeCSS)))
 	err := fs.WalkDir(sysAppsFS, "sysapps", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err

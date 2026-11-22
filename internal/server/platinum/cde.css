@@ -1,0 +1,337 @@
+/* The CDE skin (docs/skins.md, the spike). Every rule here holds under
+   :root[data-skin="cde"] alone, so with the skin off this sheet draws
+   nothing and Platinum is as it was. The skin is chosen per browser
+   (localStorage exe-skin, or ?skin=cde on the desk's address) by the script
+   internal/theme puts in each page; that script also holds the page to its
+   day colours while the skin is on, as a CDE palette is its own
+   appearance.
+
+   Two layers:
+   1. Colour. internal/theme has put a variable where each Platinum colour
+      stood, named for its job: --b-ddd a ground of #ddd, --l-262626 a
+      black line, --s-fff a white bevel. Each region of the screen (a
+      window, its client area, a menu, a field) says which CDE colour set
+      it is in (--bg, --ts top shadow, --bs bottom shadow, --sel select,
+      --fg text), and the map below turns every job variable into that
+      set's colour there. A variable that says var(--bg) is worked out
+      where it is declared, so the map is said on every region, not once.
+   2. Shape. The window frame, the title bar, the menu bar and menus,
+      buttons, fields, scroll bars, tabs, lists: drawn as Motif draws
+      them, 1px top and bottom shadows and no black lines.
+
+   Left as Platinum in shape (the colour still changes): the emulated Mac
+   windows and any .fits-display window (the pointer must stay exact; the
+   gate is exe-macosx-pointer-test.js), the Stickies, a phone (body.mobile),
+   the Control Strip. */
+
+/* ---------- the Crimson palette (cdesktopenv/cde palettes/Crimson.dp) ---------- */
+:root[data-skin="cde"] {
+  --c1: #B24D7A; --c1t: #DCAEC3; --c1b: #57263C; --c1s: #974168; --c1f: #FFFFFF;
+  --c2: #AEB2C3; --c2t: #DCDEE5; --c2b: #5E6069; --c2s: #9497A6; --c2f: #000000;
+  --c3: #718BA5; --c3t: #C0CBD7; --c3b: #394654; --c3s: #60768C; --c3f: #000000;
+  --c4: #FFF7E9; --c4t: #CCC6BA; --c4b: #99948C; --c4s: #D9D2C6; --c4f: #000000;
+  --c5: #68A6A0; --c5t: #BCD8D5; --c5b: #355552; --c5s: #588D88; --c5f: #000000;
+  --c6: #8DADC7; --c6t: #CDDBE7; --c6b: #4B5C6A; --c6s: #7893A9; --c6f: #000000;
+  --c7: #D39798; --c7t: #ECD2D2; --c7b: #705051; --c7s: #B38081; --c7f: #000000;
+  --c8: #9793B5; --c8t: #D1D0DE; --c8b: #4F4D5E; --c8s: #807D9A; --c8f: #000000;
+  /* a text area that is not a field: set 4, or set 5's top shadow when set
+     4's words would be another colour (the skin script works it out) */
+  --cta: var(--c4);
+  /* CDE drew in Lucida; Lucida Sans is on Windows and macOS, DejaVu Sans
+     (Bitstream Vera, its cousin) on Linux */
+  --font: "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana, sans-serif;
+  /* an app page is its client area: set 5 */
+  --bg: var(--c5); --ts: var(--c5t); --bs: var(--c5b); --sel: var(--c5s); --fg: var(--c5f);
+  color-scheme: light;
+}
+/* the desk's own page is the workspace: its backdrop and what stands on
+   it (icons, the Control Strip) are in set 8, the Front Panel's */
+:root[data-skin="cde"]:has(#menubar) {
+  --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f);
+}
+
+/* ---------- colour sets by region ---------- */
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) {
+  --bg: var(--c2); --ts: var(--c2t); --bs: var(--c2b); --sel: var(--c2s); --fg: var(--c2f);
+}
+:root[data-skin="cde"] body:not(.mobile) .window.front:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel),
+:root[data-skin="cde"] .overlay .window {
+  --bg: var(--c1); --ts: var(--c1t); --bs: var(--c1b); --sel: var(--c1s); --fg: var(--c1f);
+}
+:root[data-skin="cde"] .win-frame, :root[data-skin="cde"] .tabpanel {
+  --bg: var(--c5); --ts: var(--c5t); --bs: var(--c5b); --sel: var(--c5s); --fg: var(--c5f);
+}
+:root[data-skin="cde"] :is(.overlay .win-frame, #menubar, .dropdown, #ctx-menu, .ctx-panel, .sf-dlg) {
+  --bg: var(--c6); --ts: var(--c6t); --bs: var(--c6b); --sel: var(--c6s); --fg: var(--c6f);
+}
+:root[data-skin="cde"] :is(input, textarea, select, .listbox, .win-frame.paper) {
+  --bg: var(--c4); --ts: var(--c4t); --bs: var(--c4b); --sel: var(--c4s); --fg: var(--c4f);
+}
+
+/* ---------- the map: each Platinum colour's job, in the region's set ----------
+   Every colour variable the desk's page and the shared blocks use is either
+   answered here or kept as it is by day, by name, in the cde-keep list
+   below; TestCDEAnswersEveryColour fails on one that is neither. Kept:
+   status colours (the green light, the red of an alarm), links, the
+   notice's sampled note, glyph fills and pictures drawn in the sheet.
+   cde-keep:
+   --b-000 --b-10120f --b-1f9e33 --b-333 --b-4a9e4a --b-a33 --b-c33 --b-c84a3a --b-e2f2e0 --b-f6dddd
+   --b-f7ecd2 --b-fcc --b-ff6 --b-ff9-note --b-ffffc9-note --f-000 --f-222-note --f-222-p --f-262626
+   --f-336-p --f-444 --f-444-note --f-444-p --f-555 --f-555-note --f-555-p --f-555-well --f-666-note
+   --f-666-p --f-777-note --f-7f7f7f-p --f-888 --f-888-note --f-999-note --f-aaa-note --f-bbb-note
+   --f-ccc --f-ccc-note --f-ddd-note --f-ddd-well --f-eee-note --f-fff --f-fff-note --f-fff-p
+   --g-005 --g-c33 --g-f66 --g-f99 --i-130a47d3 --i-39ad3d27 --i-3e5ddd6e --i-42565600 --i-46265e07
+   --i-53e694a5 --i-607cf46e --i-8942970d --i-8ae96d21 --i-9155ffdb --i-b293dd6b --i-c6ed7eb1
+   --i-d38fde8a --i-ded4ec86 --i-f15dcfd2 --i-f2791dba --i-fb2d6ea1 --l-1e601e --l-2f7d33 --l-7a1010
+   --l-a33 --l-b07d18 --l-f99 --s-911 --s-e88 --t-000-note --t-1d5a22 --t-202a87 --t-6e4d05
+   --t-7a1010 --t-a33 --t-cfe3cf --t-ddd
+   end-cde-keep */
+:root[data-skin="cde"],
+:root[data-skin="cde"] :is(.window, .win-frame, .tabpanel, .overlay .win-frame, #menubar, .dropdown, #ctx-menu, .ctx-panel, .sf-dlg, input, textarea, select, .listbox) {
+  /* grounds */
+  --b-339: var(--c1); --b-404040: var(--sel); --b-666: var(--sel); --b-666-p: var(--sel); --b-66c: var(--c1);
+  --b-6b6b9f: var(--c1); --b-777: var(--sel); --b-808080: var(--sel); --b-888: var(--sel); --b-888-p: var(--sel);
+  --b-999: var(--sel); --b-b8b8b0: var(--bg); --b-c0c0c0: var(--bg); --b-ccc: var(--bg); --b-ccf: var(--sel);
+  --b-ddd: var(--bg); --b-dfe3f5: var(--sel); --b-e6e6e6: var(--bg); --b-eaf2fc: var(--cta); --b-eee: var(--bg);
+  --b-efefea: var(--bg); --b-f4f4ef: var(--cta); --b-fff: var(--cta);
+  /* gradient stops */
+  --g-339: var(--c1b); --g-339-box: var(--c1b); --g-66c: var(--c1); --g-66c-box: var(--c1); --g-777: var(--bs);
+  --g-888: var(--bs); --g-99f: var(--c1t); --g-99f-box: var(--c1t); --g-9a9a9a: var(--bs); --g-aaa: var(--bs);
+  --g-bbb: var(--bs); --g-ccc: var(--bg); --g-ccf: var(--c1t); --g-ccf-box: var(--c1t); --g-ddd: var(--bg);
+  --g-eee: var(--ts); --g-f1f1f1: var(--ts); --g-fff: var(--ts);
+  /* lines */
+  --l-000: var(--bs); --l-111: var(--bs); --l-262626: var(--bs); --l-333: var(--bs); --l-339: var(--c1b);
+  --l-339-box: var(--c1b); --l-404040: var(--bs); --l-444: var(--bs); --l-555: var(--bs); --l-666: var(--bs);
+  --l-66c-box: var(--c1); --l-777: var(--bs); --l-808078: var(--bs); --l-808080: var(--bs); --l-888: var(--bs);
+  --l-888-etch: var(--bs); --l-999: var(--bs); --l-999-bevel: var(--bs); --l-999-etch: var(--bs);
+  --l-9999fe: var(--fg); --l-99c: var(--c1); --l-99f-box: var(--c1t); --l-a0a0a0: var(--bs); --l-aaa: var(--bs);
+  --l-bbb: var(--bs); --l-c0c0c0: var(--bs); --l-ccc: var(--bs); --l-ccf-box: var(--c1t); --l-efefef: var(--ts);
+  --l-fff: var(--ts); --l-fff-etch: var(--ts);
+  /* bevels and shadows */
+  --s-000: var(--bs); --s-262626: var(--bs); --s-333: var(--bs); --s-339: var(--c1b); --s-339-box: var(--c1b);
+  --s-444: var(--bs); --s-444-p: var(--bs); --s-555: var(--bs); --s-555-p: var(--bs); --s-666-p: var(--bs);
+  --s-66c-box: var(--c1); --s-777: var(--bs); --s-777-p: var(--bs); --s-808080: var(--bs); --s-888: var(--bs);
+  --s-888-p: var(--bs); --s-999: var(--bs); --s-999-p: var(--bs); --s-99c: var(--c1); --s-99f-box: var(--c1t);
+  --s-aaa: var(--bs); --s-aaa-p: var(--bs); --s-bbb: var(--bs); --s-ccc: var(--ts); --s-ccf-box: var(--c1t);
+  --s-ddd: var(--ts); --s-fff: var(--ts);
+  /* words */
+  --t-000: var(--fg); --t-222: var(--fg); --t-262626: var(--fg); --t-333: var(--fg); --t-339: var(--fg);
+  --t-444: var(--fg); --t-555: var(--fg); --t-666: var(--fg); --t-777: var(--fg); --t-7a4b00: var(--fg);
+  --t-808080: var(--fg); --t-888: var(--bs); --t-fff: var(--c1f);
+  /* the grow box */
+  --f-777-grow: var(--bs); --f-aaa-grow: var(--sel); --f-ccc-grow: var(--bg); --f-fff-grow: var(--ts);
+  /* apps' own greys and grounds, past the desk's */
+  --b-efefef: var(--bg); --b-e8e8e8: var(--bg); --b-f0f0f0: var(--bg); --b-f4f4f4: var(--bg);
+  --b-ffc: var(--cta); --b-ffffcc: var(--cta); --b-333399: var(--c1);
+  --l-ddd: var(--ts); --s-eee: var(--ts); --s-666: var(--bs); --t-999: var(--bs);
+}
+
+/* ---------- the workspace ---------- */
+:root[data-skin="cde"] body { font-family: var(--font); }
+/* the desk's backdrop, a fine stipple of set 8 (an app's page is its own
+   ground, set 5, through the map) */
+:root[data-skin="cde"]:has(#menubar) body {
+  background: repeating-conic-gradient(var(--c8) 0 25%, var(--c8s) 0 50%) 0 0 / 4px 4px;
+}
+:root[data-skin="cde"] .dicon svg, :root[data-skin="cde"] .dicon img { filter: none; }
+:root[data-skin="cde"] .dicon .lbl { color: var(--c8f); text-shadow: none; padding: 0 4px;
+  border: 1px solid transparent; font-size: 12px; }
+:root[data-skin="cde"] .dicon.sel svg, :root[data-skin="cde"] .dicon.sel img { filter: none; }
+:root[data-skin="cde"] .dicon.sel .lbl { background: var(--c1); color: var(--c1f);
+  border-color: var(--c1t) var(--c1b) var(--c1b) var(--c1t); }
+
+/* ---------- the window frame (dtwm) ----------
+   A 1px raised edge, a 4px frame with notches where the corners are
+   grabbed, a 1px sunken line round the title bar and the client area. */
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) {
+  background-color: var(--bg); color: var(--fg);
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+  box-shadow: none; padding: 5px;
+  /* the eight notches, 22px from each corner: a dark line and a light one */
+  background-image:
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
+    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts));
+  background-repeat: no-repeat;
+  background-size: 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px,
+    4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px;
+  background-position:
+    left 21px top 0, left 22px top 0, right 22px top 0, right 21px top 0,
+    left 21px bottom 0, left 22px bottom 0, right 22px bottom 0, right 21px bottom 0,
+    left 0 top 21px, left 0 top 22px, right 0 top 21px, right 0 top 22px,
+    left 0 bottom 22px, left 0 bottom 21px, right 0 bottom 22px, right 0 bottom 21px;
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel)::before {
+  inset: 3px; box-shadow: none; border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs);
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel).shaded { padding-bottom: 5px; }
+
+/* the title bar: window menu button, title, minimize, maximize, each a
+   raised box. The boxes keep their jobs: the left one closes, minimize
+   is collapse, maximize is zoom. */
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar {
+  padding: 0; gap: 0; height: 21px; background: none;
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .stripe { display: none; }
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > :is(.tbox, .title) {
+  height: 21px; border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+  background: var(--bg); color: var(--fg); box-shadow: none; visibility: visible;
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .title {
+  order: 1; flex: 1; max-width: none; min-width: 0; padding: 0 6px; text-align: center;
+  font-weight: normal; font-size: 12px; line-height: 19px;
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox {
+  width: 21px; flex: none; padding: 0;
+}
+:root[data-skin="cde"] .window > .titlebar > .tbox.close { order: 0; }
+:root[data-skin="cde"] .window > .titlebar > .tbox.shade { order: 2; }
+:root[data-skin="cde"] .window > .titlebar > .tbox.zoom { order: 3; }
+/* the glyphs: a bar for the window menu, a small square for minimize, a
+   big one for maximize, each raised */
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox::before {
+  content: ""; position: absolute; box-sizing: border-box; box-shadow: none;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.close::before { left: 3px; top: 7px; width: 13px; height: 5px; }
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.shade::before { left: 7px; top: 7px; width: 5px; height: 5px; }
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox.zoom::before { left: 3px; top: 3px; width: 13px; height: 13px; }
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox:active {
+  border-color: var(--bs) var(--ts) var(--ts) var(--bs); background: var(--sel);
+}
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .titlebar > .tbox:active::after { display: none; }
+/* the movable alert's red stripes: a plain bar, the frame says enough */
+:root[data-skin="cde"] .titlebar.alert-bar { height: 21px; background: none; }
+:root[data-skin="cde"] .titlebar.alert-bar > .stripe { display: block; height: 21px; background: var(--bg);
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] .titlebar.alert-bar > .stripe::before, :root[data-skin="cde"] .titlebar.alert-bar > .stripe::after { display: none; }
+
+/* the client area */
+:root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel) > .win-frame {
+  margin: 0; border: 0; box-shadow: none;
+}
+:root[data-skin="cde"] .win-frame { background: var(--bg); color: var(--fg); }
+:root[data-skin="cde"] .statusbar { background: var(--bg); color: var(--fg);
+  border-top: 1px solid var(--bs); box-shadow: inset 0 1px 0 var(--ts); }
+:root[data-skin="cde"] .app-frame { background: var(--c5); }
+
+/* ---------- the menu bar and its menus ---------- */
+:root[data-skin="cde"] #menubar { background: var(--bg); color: var(--fg); border-bottom: 0;
+  box-shadow: inset 1px 1px 0 var(--ts), inset -1px -1px 0 var(--bs); }
+:root[data-skin="cde"] #menubar .menu { font-weight: normal; margin: 2px 0; padding: 0 9px; border: 1px solid transparent; }
+:root[data-skin="cde"] #menubar .menu.open,
+:root[data-skin="cde"] :is(#showdesk-btn, #showall-btn, #search-btn):active,
+:root[data-skin="cde"] :is(#showdesk-btn, #showall-btn, #search-btn).on,
+:root[data-skin="cde"] #clock:active {
+  background: var(--bg); color: var(--fg); border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] :is(#showdesk-btn, #showall-btn, #search-btn) { margin: 2px 0; border: 1px solid transparent; }
+:root[data-skin="cde"] #clock { font-weight: normal; border: 1px solid transparent; border-left-color: transparent; box-shadow: none; margin: 2px 2px 2px 0; }
+:root[data-skin="cde"] :is(.dropdown, #ctx-menu, .ctx-panel) {
+  background: var(--bg); color: var(--fg); padding: 1px;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); box-shadow: none;
+}
+:root[data-skin="cde"] .dd-item { border: 1px solid transparent; padding: 2px 22px 2px 18px; }
+:root[data-skin="cde"] :is(.dd-item:hover, .dd-item.dragging, .dd-item.open, .dd-item.on) {
+  background: var(--bg); color: var(--fg); border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] :is(.dd-item.dis, .dd-item.dis:hover) { color: var(--bs); background: none; border-color: transparent; }
+:root[data-skin="cde"] .dd-item.sub::after, :root[data-skin="cde"] :is(.dd-item.sub:hover, .dd-item.open)::after { border-left-color: var(--fg); }
+:root[data-skin="cde"] .dd-sep { height: 0; margin: 2px 0; border-top: 1px solid var(--bs); border-bottom: 1px solid var(--ts); }
+
+/* ---------- push buttons and fields ---------- */
+:root[data-skin="cde"] :is(button.btn, button.ghost) {
+  height: 22px; padding: 2px 12px; border-radius: 0; font-weight: normal; line-height: 16px;
+  background: var(--bg); color: var(--fg); box-shadow: none; outline: 0;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] :is(button.btn, button.ghost):is(:active, .open, .on) {
+  background: var(--sel); color: var(--fg); box-shadow: none;
+  border-color: var(--bs) var(--ts) var(--ts) var(--bs);
+}
+:root[data-skin="cde"] :is(button.btn, button.ghost):disabled { color: var(--bs); background: var(--bg);
+  border-color: var(--ts) var(--bs) var(--bs) var(--ts); box-shadow: none; }
+/* the default button: Motif's recessed frame round it */
+:root[data-skin="cde"] :is(.window.modal .btn, #win-newvm .btn, #win-upload .btn, button.ghost.default) {
+  outline: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--bs), 0 0 0 4px var(--ts);
+  margin: 4px;
+}
+:root[data-skin="cde"] :is(button.btn, button.ghost):focus-visible { outline: 1px solid var(--fg); outline-offset: 1px; }
+:root[data-skin="cde"] button.ghost.armed { background: var(--c1); color: var(--c1f); border-color: var(--c1t) var(--c1b) var(--c1b) var(--c1t); }
+:root[data-skin="cde"] :is(input:not([type=radio], [type=checkbox], [type=range], [type=color]), textarea, select) {
+  background: var(--bg); color: var(--fg); border-radius: 0; box-shadow: none;
+  border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs);
+}
+:root[data-skin="cde"] ::placeholder { color: var(--fg); opacity: .55; }
+:root[data-skin="cde"] :is(input, textarea, select):focus { outline: 1px solid var(--c4f); outline-offset: 1px; }
+:root[data-skin="cde"] :is(input, textarea, select):disabled { color: var(--bs); }
+
+/* ---------- lists, tables, tabs, groups ---------- */
+:root[data-skin="cde"] .listbox { background: var(--bg); color: var(--fg); box-shadow: none;
+  border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:root[data-skin="cde"] th { background: var(--bg); color: var(--fg); font-weight: normal; box-shadow: none;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] th.sorted { background: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:root[data-skin="cde"] td { border-bottom-color: transparent; }
+:root[data-skin="cde"] td.sortcol { background: transparent; }
+:root[data-skin="cde"] :is(tr.vm-row:hover, tr.vm-row.ctx) td { background: var(--sel); }
+:root[data-skin="cde"] .tabbar { padding: 0 6px; align-items: flex-end; }
+:root[data-skin="cde"] .tab {
+  border-image: none; border: 1px solid; border-color: var(--ts) var(--bs) transparent var(--ts); border-bottom: 0;
+  height: 22px; padding: 2px 10px 0; margin: 3px 0 0; background: var(--c5); color: var(--c5f);
+  font-weight: normal; font-size: 12px; line-height: 17px;
+}
+:root[data-skin="cde"] .tab + .tab { margin-left: 2px; }
+:root[data-skin="cde"] .tab.active { height: 26px; margin: 0 0 -1px; padding-bottom: 4px; z-index: 3; }
+:root[data-skin="cde"] .tabpanel { background: var(--bg); color: var(--fg); box-shadow: none;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] .join-group { border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs); box-shadow: inset 1px 1px 0 var(--ts), inset -1px -1px 0 var(--bs); }
+:root[data-skin="cde"] .join-group .join-legend { background: var(--bg); font-weight: normal; }
+
+/* ---------- scroll bars (XmScrollBar): a sunken trough in the select
+   colour, a raised slider, an arrow at each end ---------- */
+:root[data-skin="cde"] ::-webkit-scrollbar { width: 15px; height: 15px; background: var(--sel); }
+:root[data-skin="cde"] ::-webkit-scrollbar-track,
+:root[data-skin="cde"] ::-webkit-scrollbar-track:vertical,
+:root[data-skin="cde"] ::-webkit-scrollbar-track:horizontal,
+:root[data-skin="cde"] ::-webkit-scrollbar-track:disabled {
+  background: var(--sel); border: 0; box-shadow: none; background-image: none;
+}
+:root[data-skin="cde"] ::-webkit-scrollbar-thumb,
+:root[data-skin="cde"] :not(.scrolled-y)::-webkit-scrollbar-thumb:vertical,
+:root[data-skin="cde"] :not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal,
+:root[data-skin="cde"] .at-y-end::-webkit-scrollbar-thumb:vertical,
+:root[data-skin="cde"] .at-x-end::-webkit-scrollbar-thumb:horizontal,
+:root[data-skin="cde"] ::-webkit-scrollbar-thumb:vertical,
+:root[data-skin="cde"] ::-webkit-scrollbar-thumb:horizontal {
+  background: var(--bg); background-image: none; box-shadow: none;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] ::-webkit-scrollbar-thumb:active,
+:root[data-skin="cde"] :not(.scrolled-y)::-webkit-scrollbar-thumb:vertical:active,
+:root[data-skin="cde"] :not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal:active,
+:root[data-skin="cde"] .at-y-end::-webkit-scrollbar-thumb:vertical:active,
+:root[data-skin="cde"] .at-x-end::-webkit-scrollbar-thumb:horizontal:active {
+  background: var(--bg); box-shadow: none; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] ::-webkit-scrollbar-button,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:disabled,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:disabled,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:disabled {
+  width: 15px; height: 15px; background-color: var(--bg); box-shadow: none;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+}
+:root[data-skin="cde"] ::-webkit-scrollbar-button:active { background-color: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+/* Motif puts one arrow at each end: back at the start, forward at the end */
+:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:start:decrement,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:start:decrement { display: block; }
+:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:end:decrement,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:end:decrement,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:start:increment,
+:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
+:root[data-skin="cde"] ::-webkit-scrollbar-corner { background: var(--bg); }

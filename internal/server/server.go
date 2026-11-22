@@ -1312,6 +1312,13 @@ var menuJS string
 //go:embed platinum/checkbox.css
 var checkboxCSS string
 
+// cdeCSS is the CDE skin (docs/skins.md), served at /platinum/cde.css as
+// it is written: its rules hold only under :root[data-skin="cde"], and it
+// has no night, so the theme does not read it.
+//
+//go:embed platinum/cde.css
+var cdeCSS string
+
 // tokensCSS is the Platinum colours and faces on :root, the desktop's
 // own values, for app windows: served at /platinum/tokens.css.
 //
@@ -1357,6 +1364,11 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		css = dialogCSS
 	case "tokens.css":
 		css = tokensCSS
+	case "cde.css":
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write([]byte(cdeCSS))
+		return
 	case "menu.js", "dialog.js":
 		js := menuJS
 		if r.PathValue("file") == "dialog.js" {

@@ -85,6 +85,7 @@ The small Mac at its left end is the **Apple menu**.
 | Special | **Cloudflare Status…** | The tunnel's state and its live counters. |
 | Special | **Cloudflare Setup Wizard…** | Sets up the tunnel and the domain. See [Publishing to the web](https://exe.v2core.com/docs/using/publishing-to-the-web). |
 | Special | **Set API Token…** | Asks for the API token this browser sends to exe. |
+| Special | **CDE Look** / **Platinum Look** | Switches this browser to the other look. See [The look: Platinum or CDE](#the-look-platinum-or-cde). |
 | Help | **Welcome…** | exe in six cards. |
 | Help | **exe Documentation…** | This manual. |
 | Help | **Agent Skill Guide…** | A prompt that hands exe to a coding agent. |
@@ -360,6 +361,25 @@ once.
 The choice belongs to this browser, not to the node. A phone can be dark
 while the desk on your monitor is light. Icons, pictures and Terminal
 windows keep their own colours.
+
+### The look: Platinum or CDE
+
+exe has two looks. **Platinum** is the classic Mac look it opens in. **CDE**
+draws the desk as the Common Desktop Environment that Solaris and HP-UX
+workstations ran: raised frames with corner notches, a title bar with a
+window-menu button, minimize and maximize, flat raised buttons, and the
+colours of a CDE palette.
+
+To switch, choose **Special → CDE Look**. To switch back, choose
+**Special → Platinum Look**. The desk and every app window change at once.
+
+- The choice belongs to this browser, like Appearance. Another browser
+  keeps its own look.
+- Under CDE the palette is the appearance: **Light**, **Dark** and **Auto**
+  wait until you switch back to Platinum.
+- A phone keeps Platinum's layout and takes the palette's colours.
+- The emulated Macs keep their Platinum frames, so the pointer stays where
+  the Mac draws its arrow.
 
 ### Control Strip: Cloudflare
 

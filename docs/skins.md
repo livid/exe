@@ -286,10 +286,57 @@ What is CDE in shape, what is only recoloured, what is untouched:
   gates any change to those windows' frames; the spike does not change
   them.
 
-What waits on Livid: whether CDE is wanted, and how far (the skin as it
-is; the Front Panel; palettes to choose from, as the mockup had). Before
-any of it comes to `main`: the size variables, a test that names a
-Platinum colour the map does not answer, and the same kit checks.
+Livid's answer (2026-11-22, after trying the trial): **the full CDE desk,
+go ahead.** It comes to `main` in two steps, each shipped alone with CDE
+off by default and Platinum checked unchanged: the look (step 2 below),
+then the desk (step 3).
+
+Dropped: the size variables (bevel width, title-bar height, button
+height) that the evaluation wanted first. The spike showed the CDE rules
+naming their own sizes in one sheet, scoped to the skin, so Platinum's
+rules need no variables, and Platinum's numbers stay where
+`docs/platinum.md` explains them.
+
+## Step 2: the CDE look on main (2026-11-22)
+
+Base: 52d06af. The commit: "Desktop: a CDE look beside Platinum, in Special".
+
+What it is (the spike, finished):
+
+- `internal/server/platinum/cde.css`, served as written at
+  `/platinum/cde.css`, its hash in the desk's build stamp so a new sheet
+  reloads the desks.
+- The colour map covers every colour the desk's page and the shared
+  blocks use: 116 answered, 81 kept by name (status colours, links, the
+  notice's note, glyph pixels, pictures). `TestCDEAnswersEveryColour`
+  fails on a colour with neither, and on a kept name nothing uses;
+  `TestCDESheetIsServedAsWritten` fails on a rule outside the skin.
+- The skin script (`theme.SkinScript`) holds CDE's twelve palettes (the
+  mockup's, from the CDE sources) and works out each set's shadows,
+  select tone and words by the mockup's rule; `exeCdePalette(name)`
+  chooses one (`localStorage` `exe-cde-palette`), and the desk and its
+  apps change at once. `--cta` is a list's ground: set 4, or set 5's top
+  shadow when set 4's words are another colour than the window's
+  (Charcoal).
+- Special → CDE Look / Platinum Look; the manual's "The look: Platinum or
+  CDE"; `NOTES.md`.
+
+How it was proven: main's build against this one on scratch daemons, each
+script from empty homes (a home with history opens other windows, which
+reads as a difference): the whole desk and the Todo window at 1, 1.5 and
+2, day and night, identical but for a blinking caret; the title-bar kit,
+783 checks, 0 differences; zoom, shade, close and the ids, the same. Under
+CDE: Crimson and Charcoal on the desk and in Todo, the palette reaching
+the app at once. `go test ./...` passes.
+
+Taking step 2 back: reverse its code files (as for step 1) and delete the
+`docs.md`, `docs/platinum.md` and `NOTES.md` lines it added:
+
+```sh
+cd /www/exe && git status
+F="internal/server/platinum/cde.css internal/server/cde_test.go internal/server/server.go internal/server/webui.go internal/theme/page.go internal/server/ui/index.html internal/server/ui/i18n/zh-Hans.json internal/server/ui/i18n/ja.json"
+git show <step 2> -- $F | git apply -R
+```
 
 ## Next
 

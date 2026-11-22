@@ -338,6 +338,29 @@ reader's system.
   replaced; `TestDay` puts the colours back and compares every sheet to
   the byte.
 
+## A second look: CDE
+
+Platinum is the look this guide describes, and the default. A reader can
+choose CDE instead (Special → CDE Look; the record is `docs/skins.md`).
+What that asks of every change:
+
+- CDE is one sheet, `internal/server/platinum/cde.css`, every rule under
+  `:root[data-skin="cde"]` (`TestCDESheetIsServedAsWritten`), and the
+  skin script in `internal/theme/page.go`. Nothing in a Platinum rule
+  changes for it, and with the skin off the desk is pixel for pixel what
+  it was.
+- **A new colour needs a CDE answer.** internal/theme names each colour by
+  its job (`--b-ddd`, `--l-262626`); the sheet's map gives each one a CDE
+  colour set, or keeps it by name in its `cde-keep` list (a status
+  colour, a glyph's pixels). `TestCDEAnswersEveryColour` names one that
+  has neither. Map a ground to `var(--bg)`, a line to `var(--bs)`, a light
+  bevel to `var(--ts)`, words to `var(--fg)`.
+- **A new shape is Platinum's under CDE** until the sheet draws it: no
+  test sees a shape. A new kind of window chrome, control or menu wants a
+  rule in `cde.css` beside it; look at it with `?skin=cde`.
+- The title bar is made by `titleBar()` (above), so its CDE shape is one
+  set of rules for every window.
+
 ## Controls, with the HIG's numbers
 
 - The push button and the text field are one shared block,
