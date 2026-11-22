@@ -11,6 +11,7 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -334,6 +335,48 @@ func nodeManifest(ic *nodeIcon) []byte {
 	return b
 }
 
+// cdeIconsJSON is the CDE look's icon set (ui/cde-icons, docs/skins.md
+// step 12) in one answer, which only the CDE look fetches:
+// {"folder": {"48": "<svg…>", "32": …, "16": …}, …}. The drawings are
+// files <name>.<size>.svg, drawn for CDE (never Platinum's art), checked
+// by TestCDEIcons.
+var cdeIconsJSON = func() []byte {
+	set := map[string]map[string]string{}
+	ents, err := uiFS.ReadDir("ui/cde-icons")
+	if err != nil {
+		panic(err)
+	}
+	for _, e := range ents {
+		name, size, ok := strings.Cut(strings.TrimSuffix(e.Name(), ".svg"), ".")
+		if !ok || !strings.HasSuffix(e.Name(), ".svg") {
+			continue
+		}
+		b, err := uiFS.ReadFile("ui/cde-icons/" + e.Name())
+		if err != nil {
+			panic(err)
+		}
+		if set[name] == nil {
+			set[name] = map[string]string{}
+		}
+		set[name][size] = strings.TrimSpace(string(b))
+	}
+	b, err := json.Marshal(set)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}()
+
+// cdeIconsGz is the bundle gzipped once: rows of one-pixel rects shrink
+// to a tenth, and every browser takes it so
+var cdeIconsGz = func() []byte {
+	var z bytes.Buffer
+	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+	w.Write(cdeIconsJSON)
+	w.Close()
+	return z.Bytes()
+}()
+
 // handleUIFile serves /ui/: the icon files and the manifest as this
 // node's icon draws them, everything else as embedded.
 func (s *Server) handleUIFile(w http.ResponseWriter, r *http.Request) {
@@ -344,6 +387,13 @@ func (s *Server) handleUIFile(w http.ResponseWriter, r *http.Request) {
 		b, kind = nodeIconBytes(nodeIconFor(s.Config().Icon), rel), f.kind
 	} else if rel == "manifest.json" {
 		b, kind = nodeManifest(nodeIconFor(s.Config().Icon)), "application/manifest+json"
+	} else if rel == "cde-icons.json" {
+		b, kind = cdeIconsJSON, "application/json"
+		w.Header().Add("Vary", "Accept-Encoding")
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			w.Header().Set("Content-Encoding", "gzip")
+			b = cdeIconsGz
+		}
 	} else {
 		uiStatic.ServeHTTP(w, r)
 		return

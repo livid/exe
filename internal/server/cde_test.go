@@ -1,8 +1,15 @@
 package server
 
 import (
+	"bytes"
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -111,4 +118,112 @@ func splitTop(list string) []string {
 		}
 	}
 	return append(out, list[last:])
+}
+
+// TestCDEIcons: the CDE look's icon set (ui/cde-icons) goes into the page
+// through innerHTML, so each drawing may hold only what the set is drawn
+// with: <svg> and <rect>, whole-pixel rects inside the box, the symbolic
+// classes and the named colours (docs/cde-icons/STYLE.md). Every icon of
+// the catalog has each of its sizes, and the bundle serves them all.
+func TestCDEIcons(t *testing.T) {
+	var cat []struct {
+		Name  string `json:"name"`
+		Sizes []int  `json:"sizes"`
+	}
+	b, err := os.ReadFile("../../docs/cde-icons/catalog.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &cat); err != nil {
+		t.Fatal(err)
+	}
+	attrs := map[string]map[string]bool{
+		"svg":  {"xmlns": true, "width": true, "height": true, "viewBox": true, "shape-rendering": true},
+		"rect": {"x": true, "y": true, "width": true, "height": true, "class": true, "fill": true},
+	}
+	classes := map[string]bool{"ik": true, "iw": true, "ig": true, "it": true, "ib": true, "is": true, "lamp": true}
+	fill := regexp.MustCompile(`^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|var\(--(lamp|yellow|red|blue|c[1-8][tbsf]?)\))$`)
+	var bundle map[string]map[string]string
+	if err := json.Unmarshal(cdeIconsJSON, &bundle); err != nil {
+		t.Fatal(err)
+	}
+	files := 0
+	for _, c := range cat {
+		for _, size := range c.Sizes {
+			name := fmt.Sprintf("%s.%d.svg", c.Name, size)
+			src, err := uiFS.ReadFile("ui/cde-icons/" + name)
+			if err != nil {
+				t.Errorf("%s: missing", name)
+				continue
+			}
+			files++
+			if bundle[c.Name][strconv.Itoa(size)] != strings.TrimSpace(string(src)) {
+				t.Errorf("%s: not in the bundle as written", name)
+			}
+			d := xml.NewDecoder(bytes.NewReader(src))
+			depth := 0
+			for {
+				tok, err := d.Token()
+				if err == io.EOF {
+					break
+				}
+				if err != nil {
+					t.Errorf("%s: %v", name, err)
+					break
+				}
+				switch e := tok.(type) {
+				case xml.StartElement:
+					depth++
+					ok := attrs[e.Name.Local]
+					if ok == nil || (e.Name.Local == "svg") != (depth == 1) {
+						t.Errorf("%s: <%s> is not allowed here", name, e.Name.Local)
+						continue
+					}
+					var x, y, w, h int
+					for _, a := range e.Attr {
+						k := a.Name.Local
+						if a.Name.Space == "xmlns" || (k == "xmlns" && a.Name.Space == "") {
+							k = "xmlns"
+						}
+						if !ok[k] {
+							t.Errorf("%s: %s=%q on <%s> is not allowed", name, k, a.Value, e.Name.Local)
+						}
+						switch k {
+						case "class":
+							for _, c := range strings.Fields(a.Value) {
+								if !classes[c] {
+									t.Errorf("%s: class %q", name, c)
+								}
+							}
+						case "fill":
+							if !fill.MatchString(a.Value) {
+								t.Errorf("%s: fill %q", name, a.Value)
+							}
+						case "viewBox":
+							if a.Value != fmt.Sprintf("0 0 %d %d", size, size) {
+								t.Errorf("%s: viewBox %q", name, a.Value)
+							}
+						case "x", "y", "width", "height":
+							n, err := strconv.Atoi(a.Value)
+							if err != nil || n < 0 {
+								t.Errorf("%s: %s=%q is not a whole pixel", name, k, a.Value)
+							}
+							*map[string]*int{"x": &x, "y": &y, "width": &w, "height": &h}[k] = n
+						}
+					}
+					if e.Name.Local == "rect" && (x+w > size || y+h > size) {
+						t.Errorf("%s: a rect leaves the %d box", name, size)
+					}
+				case xml.EndElement:
+					depth--
+				case xml.ProcInst, xml.Directive:
+					t.Errorf("%s: %T is not allowed", name, tok)
+				}
+			}
+		}
+	}
+	ents, _ := uiFS.ReadDir("ui/cde-icons")
+	if len(ents) != files || files == 0 {
+		t.Errorf("ui/cde-icons holds %d files, the catalog names %d", len(ents), files)
+	}
 }

@@ -540,3 +540,26 @@
 :root[data-skin="cde"] .cde-pal .strip i { flex: 1; }
 :root[data-skin="cde"] .cde-style-btns { margin-top: 14px; }
 :root[data-skin="cde"] .cde-style-btns .grow { flex: 1; }
+
+/* ---------- the CDE icon set (ui/cde-icons, docs/skins.md step 12) ----------
+   cde.js puts each icon in as one <svg class="cde-ic"> on a 32 grid that
+   holds its drawings at 16, 32 and 48 as groups; the one shown is the one
+   the root's width asks for (sizeSvg sets it): up to 24 the 16, from 40
+   the 48 where the icon has one, else the 32. Its colours are named by
+   job (docs/cde-icons/STYLE.md); the accents are the icon's own, so the
+   desk's --red and the rest are not touched, and a lamp that follows a
+   state reads --state, set on that icon's root alone. */
+:root[data-skin="cde"] svg.cde-ic { --lamp: #5FD35F; --yellow: #F2C94C; --red: #C0392B; --blue: #2F5FB3; }
+:root[data-skin="cde"] svg.cde-ic > g { display: none; }
+:root[data-skin="cde"] svg.cde-ic > g.d32 { display: inline; }
+:root[data-skin="cde"] svg.cde-ic:is([width="12"], [width="13"], [width="14"], [width="15"], [width="16"], [width="17"], [width="18"], [width="19"], [width="20"], [width="21"], [width="22"], [width="23"], [width="24"]) > g.d32 { display: none; }
+:root[data-skin="cde"] svg.cde-ic:is([width="12"], [width="13"], [width="14"], [width="15"], [width="16"], [width="17"], [width="18"], [width="19"], [width="20"], [width="21"], [width="22"], [width="23"], [width="24"]) > g.d16 { display: inline; }
+:root[data-skin="cde"] svg.cde-ic:is([width="40"], [width="44"], [width="48"], [width="56"], [width="64"], [width="72"], [width="96"]):has(> g.d48) > g.d32 { display: none; }
+:root[data-skin="cde"] svg.cde-ic:is([width="40"], [width="44"], [width="48"], [width="56"], [width="64"], [width="72"], [width="96"]):has(> g.d48) > g.d48 { display: inline; }
+:root[data-skin="cde"] svg.cde-ic .ik { fill: #000; }
+:root[data-skin="cde"] svg.cde-ic .iw { fill: #fff; }
+:root[data-skin="cde"] svg.cde-ic .ig { fill: var(--bg); }
+:root[data-skin="cde"] svg.cde-ic .it { fill: var(--ts); }
+:root[data-skin="cde"] svg.cde-ic .ib { fill: var(--bs); }
+:root[data-skin="cde"] svg.cde-ic .is { fill: var(--sel); }
+:root[data-skin="cde"] svg.cde-ic .lamp { fill: var(--state, var(--lamp)); }

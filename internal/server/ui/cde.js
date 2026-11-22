@@ -282,20 +282,153 @@
       .map(w => ({ icon: winIcon(w), label: winLabel(w), check: w.classList.contains("front") && !outOfSight(w), act: () => openWin(w) }));
   }
 
+  // ---- the CDE icon set (docs/skins.md step 12) ----
+  // Drawn for CDE, never Platinum's art (ui/cde-icons; the guide is
+  // docs/cde-icons/STYLE.md), fetched as one bundle by the CDE look alone.
+  // An icon goes in as one <svg class="cde-ic"> on a 32 grid holding its
+  // drawings at 16, 32 and 48 as groups: cde.css shows the one its width
+  // asks for, so sizeSvg, which sets a root's width, picks the drawing too.
+  // The desk reads its icons from globals that applyIconOverrides sets
+  // (ICON_DEFS[].set) and repaints with; wrapped here, each run of it under
+  // the CDE look is followed by one in CDE's art (dress). Leaving the look,
+  // Platinum's own run puts its art back, Livid's repaints with it:
+  // iconOv, iconCustom and ICON_FACTORY are only ever read here.
+  const CDE_FOR_KEY = {
+    vm: "vm", "vm-mini": "vm", terminal: "terminal", update: "update", claude: "claude", "claude-mini": "claude",
+    codex: "codex", "codex-mini": "codex", folder: "folder", doc: "document", image: "image", page: "page",
+    movie: "movie", archive: "archive", text: "text", disc: "disc", sit: "sit", hash: "hash", log: "log",
+    app: "app", news: "newsfeed", chat: "chat", "chat-mini": "chat", "note-mini": "notes", "todo-mini": "todo",
+    trash: "trash", "trash-full": "trash-full", window: "window", deskmenu: "menu", sshkey: "key",
+    publish: "publish", join: "join", config: "config", cloudflare: "cloudflare", tailscale: "tailscale",
+    solana: "solana", search: "search",
+    "mon-cpu": "activity", "mon-mem": "activity", "mon-gpu": "activity", "mon-net": "activity", "mon-disk": "activity",
+  };
+  // an app's icon by its name (any case, no spaces); an app with no drawing
+  // of its own has CDE's application diamond, as in CDE
+  const CDE_FOR_APP = {
+    activity: "activity", analytics: "analytics", bluepencil: "bluepencil", city: "city", darkroom: "darkroom",
+    dict: "dict", easel: "easel", light: "light", hub: "hub", macos9: "macos9", macosx: "macosx",
+    macosxintel: "macosx", notes: "notes", paint: "paint", ping: "ping", planet: "planet", projects: "projects",
+    solana: "solana", tides: "tides", todo: "todo", vnc: "vnc", weather: "weather", worldclock: "worldclock",
+    writer: "writer",
+  };
+  const lookIsCDE = () => R.dataset.skin === "cde"; // the look, on a phone too (on is the desk)
+  const appIconName = name => CDE_FOR_APP[String(name || "").toLowerCase().replace(/\s+/g, "")] || "app";
+  let ICONS = null, iconsLoading = null, isDressed = false; // ICONS: name → {16, 32, 48}; false: it could not come
+  const fetchIconSet = () => iconsLoading || (iconsLoading = fetch("/ui/cde-icons.json")
+    .then(r => r.ok ? r.json() : false, () => false).then(j => (ICONS = j || false)));
+  const dressing = () => lookIsCDE() && !!ICONS;
+  const drawings = new Map(); // name → its groups, made once
+  function cdeIcon(name, size, lamp) {
+    const d = ICONS && ICONS[name];
+    if (!d) return null;
+    let g = drawings.get(name);
+    if (!g) {
+      const inner = s => s.replace(/^\s*<svg\b[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+      g = [[32, 1], [16, 2], [48, 2 / 3]].filter(([z]) => d[z])
+        .map(([z, k]) => `<g class="d${z}"${k === 1 ? "" : ` transform="scale(${+k.toFixed(6)})"`}>${inner(d[z])}</g>`).join("");
+      drawings.set(name, g);
+    }
+    // the root's own width and height come first: sizeSvg rewrites the first pair
+    return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" shape-rendering="crispEdges" class="cde-ic" aria-hidden="true"${lamp ? ` style="--state:${lamp}"` : ""}>${g}</svg>`;
+  }
+  // a lamp's colour by state comes from the desk's own tables; it is set on
+  // the icon's own root, as --state, which only its lamp reads
+  const vmLamp = state => SCREEN_COLORS[state] || SCREEN_COLORS.stopped;
+  const platinumArt = {
+    apply: window.applyIconOverrides, macIcon: window.macIcon, miniMacIcon: window.miniMacIcon,
+    appIcon: window.appIcon, showCtxMenu: window.showCtxMenu, trashPaint: window.trashPaint,
+  };
+  window.applyIconOverrides = function () {
+    const r = platinumArt.apply.apply(this, arguments);
+    if (dressing()) dress();
+    return r;
+  };
+  window.macIcon = function (state, size) { return (dressing() && cdeIcon("vm", size, vmLamp(state))) || platinumArt.macIcon.apply(this, arguments); };
+  window.miniMacIcon = function (state) { return (dressing() && cdeIcon("vm", 16, vmLamp(state))) || platinumArt.miniMacIcon.apply(this, arguments); };
+  window.appIcon = function (app, size = 32) { return (dressing() && app && cdeIcon(appIconName(app.name), size)) || platinumArt.appIcon.apply(this, arguments); };
+  // the strip's menus take their rows' icons from iconCurrent, Platinum's
+  // art: each such icon is known by its markup and swapped as a menu opens
+  let menuSwap = new Map();
+  window.showCtxMenu = function (x, y, items, ...rest) {
+    if (dressing() && Array.isArray(items)) items = items.map(it => {
+      const n = it && typeof it === "object" && typeof it.icon === "string" && menuSwap.get(it.icon);
+      return n ? { ...it, icon: cdeIcon(n, 16) } : it;
+    });
+    return platinumArt.showCtxMenu.call(this, x, y, items, ...rest);
+  };
+  // the Front Panel's Trash follows the Trash's state
+  window.trashPaint = function () { const r = platinumArt.trashPaint.apply(this, arguments); if (on) panelIcons(); return r; };
+  function dress() {
+    isDressed = true;
+    for (const d of ICON_DEFS) {
+      const svg = CDE_FOR_KEY[d.key] && (d.set || d.dom) && cdeIcon(CDE_FOR_KEY[d.key], d.size || 32);
+      if (!svg) continue;
+      if (d.set) d.set(svg);
+      if (d.dom) { const n = $(d.dom); if (n) n.outerHTML = d.disp ? sizeSvg(svg, d.disp) : svg; }
+    }
+    menuSwap = new Map();
+    for (const [k, n] of Object.entries(CDE_FOR_KEY)) {
+      const s = iconCurrent(k);
+      if (s) { menuSwap.set(s, n); menuSwap.set(sizeSvg(s, 16), n); }
+    }
+    // what applyIconOverrides repaints, now in CDE's art; About is this computer
+    renderIcons(lastVMs);
+    docsIcon();
+    const about = $("#about-icon");
+    if (about) about.innerHTML = cdeIcon("workstation", 48);
+    document.querySelectorAll(".finder-window").forEach(w => { if (!w.hidden) loadFinder(w); });
+    if (!$("#win-myapps").hidden) loadMyApps().catch(() => {});
+    if (!$("#win-search").hidden) renderSearch();
+    if (on) { panelIcons(); minimizedIcons(); mirrorSoon(); }
+  }
+  // the look changes: CDE's art goes on once the set is here, Platinum's back on leaving
+  function iconsForLook() {
+    if (lookIsCDE()) fetchIconSet().then(() => { if (dressing()) dress(); else if (on) panelIcons(); });
+    else if (isDressed) { isDressed = false; platinumArt.apply.call(window, iconOv); }
+  }
+  R.addEventListener("exe-skin", iconsForLook);
+  if (lookIsCDE()) iconsForLook();
+
   // ---- the Front Panel ----
   const PALETTE_ICON = () => '<svg width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">' +
     [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="${3 + ((i - 1) % 4) * 7}" y="${8 + Math.floor((i - 1) / 4) * 9}" width="6" height="8" fill="var(--c${i})" stroke="#000" stroke-width="1"/>`).join("") + "</svg>";
-  function control({ icon, label, act, rows, cls = "" }) {
+  function control({ icon, name, label, act, rows, cls = "" }) {
     const col = el("div", { class: "fpc " + cls });
     const ar = el("button", { class: "ar", "aria-label": label, title: label });
     ar.innerHTML = '<svg width="9" height="5" viewBox="0 0 9 5" shape-rendering="crispEdges"><path d="M4 0h1v1H4zM3 1h3v1H3zM2 2h5v1H2zM1 3h7v1H1zM0 4h9v1H0z" fill="currentColor"/></svg>';
     if (rows) ar.addEventListener("click", e => { e.stopPropagation(); openSub(ar, label, rows); });
     else ar.disabled = true;
     const c = el("button", { class: "ctl", "aria-label": label, title: label });
-    c.innerHTML = icon;
+    if (name) { c.dataset.icon = name; c._platinum = icon; c.innerHTML = launcherIcon(c); }
+    else c.innerHTML = icon;
     c.addEventListener("click", e => { e.stopPropagation(); closeMenus(); act ? act() : ar.click(); });
     col.append(ar, c);
     return col;
+  }
+  // a launcher's icon: CDE's at 48 once the set is here, a blank of that
+  // size until then (nothing moves when it comes), Platinum's own only if
+  // the set could not come. The Trash's follows what the Trash holds.
+  function launcherIcon(c) {
+    let name = c.dataset.icon;
+    if (name === "trash" && trashState.items.length) name = "trash-full";
+    if (ICONS === false || !lookIsCDE()) return c._platinum();
+    return cdeIcon(name, 48) || '<svg width="48" height="48" aria-hidden="true"></svg>';
+  }
+  function panelIcons() {
+    if (!fp) return;
+    fp.querySelectorAll(".fpc .ctl[data-icon]").forEach(c => {
+      const html = launcherIcon(c);
+      if (c._src !== html) { c._src = html; c.innerHTML = html; }
+    });
+  }
+  // the icons of minimized windows, again in the art of the moment
+  function minimizedIcons() {
+    if (!iconBox) return;
+    iconBox.querySelectorAll(".cde-icon").forEach(b => {
+      const w = document.getElementById(b.dataset.win), im = b.querySelector(".im");
+      if (w && im) im.innerHTML = sizeSvg(winIcon(w), 32);
+    });
   }
   function clockFace() {
     const d = new Date(), h = d.getHours() % 12 + d.getMinutes() / 60, m = d.getMinutes();
@@ -336,25 +469,25 @@
     p.append(handle(),
       control({ cls: "clock", icon: "", label: L("Clock"), act: () => {} }),
       control({ cls: "date", icon: "", label: L("Date"), act: () => {} }),
-      control({ icon: nodeIcon ? sizeSvg(nodeIcon.outerHTML, 32) : sizeSvg(WINDOW_ICON, 32), label: L("This Computer"), act: () => ACTIONS.about(),
+      control({ name: "workstation", icon: () => nodeIcon ? sizeSvg(nodeIcon.outerHTML, 32) : sizeSvg(WINDOW_ICON, 32), label: L("This Computer"), act: () => ACTIONS.about(),
         // the Apple menu is filled as it opens (Reload for Update, the update mark)
         rows: () => { appleMenuFill(); return [...menuRows("dd-apple"), "-", ...menuRows("dd-file")]; } }),
-      control({ icon: sizeSvg(WINDOW_ICON, 32), label: L("Windows"), rows: () => {
+      control({ name: "windows", icon: () => sizeSvg(WINDOW_ICON, 32), label: L("Windows"), rows: () => {
         const w = windowRows();
         return [...menuRows("dd-windows"), ...(w.length ? ["-", ...w] : [])];
       } }),
-      control({ icon: sizeSvg(FOLDER_ICON, 32), label: L("Workspace"), act: () => openFinderWin(""),
+      control({ name: "folder", icon: () => sizeSvg(FOLDER_ICON, 32), label: L("Workspace"), act: () => openFinderWin(""),
         rows: () => [{ icon: sizeSvg(FOLDER_ICON, 16), label: L("Workspace"), act: () => openFinderWin("") },
           { icon: sizeSvg(TRASH_ICON, 16), label: L("Trash"), act: () => openTrashWin() }] }),
-      control({ icon: sizeSvg(TERMINAL_ICON, 32), label: L("Terminal"), act: () => openHostTermWin() }),
-      control({ icon: sizeSvg(APP_FALLBACK_ICON, 32), label: L("My Apps"), act: () => ACTIONS.winmyapps(),
+      control({ name: "terminal", icon: () => sizeSvg(TERMINAL_ICON, 32), label: L("Terminal"), act: () => openHostTermWin() }),
+      control({ name: "appmanager", icon: () => sizeSvg(APP_FALLBACK_ICON, 32), label: L("My Apps"), act: () => ACTIONS.winmyapps(),
         rows: () => appsList.filter(a => !a.hidden).map(a => ({ icon: appIcon(a, 16), label: a.title || a.name, act: () => openAppWin(a.name) })) }),
       sw,
       ...STRIP.map(([id, label]) => stripControl(id, label())).filter(Boolean),
-      control({ icon: sizeSvg(CONFIG_ICON, 32), label: L("Special"), rows: () => menuRows("dd-special") }),
-      control({ icon: PALETTE_ICON(), label: L("Style Manager"), act: openStyle }),
-      control({ icon: sizeSvg(DOC_ICON, 32), label: L("Help"), act: () => ACTIONS.docs(), rows: () => menuRows("dd-help") }),
-      control({ icon: $("#trash-icon svg") ? sizeSvg($("#trash-icon svg").outerHTML, 32) : sizeSvg(TRASH_ICON, 32), label: L("Trash"), act: () => openTrashWin() }),
+      control({ name: "tools", icon: () => sizeSvg(CONFIG_ICON, 32), label: L("Special"), rows: () => menuRows("dd-special") }),
+      control({ name: "style", icon: PALETTE_ICON, label: L("Style Manager"), act: openStyle }),
+      control({ name: "help", icon: () => sizeSvg(DOC_ICON, 32), label: L("Help"), act: () => ACTIONS.docs(), rows: () => menuRows("dd-help") }),
+      control({ name: "trash", icon: () => $("#trash-icon svg") ? sizeSvg($("#trash-icon svg").outerHTML, 32) : sizeSvg(TRASH_ICON, 32), label: L("Trash"), act: () => openTrashWin() }),
       handle());
     return p;
   }
@@ -387,6 +520,17 @@
     stripCols.set(id, col);
     return col;
   }
+  // a strip control's icon in CDE's art, its lamp in the state the tile's
+  // shows (the desk's own tables); Solana's control keeps the coin of the
+  // token whose price it shows
+  function stripIcon(id) {
+    if (!dressing()) return null;
+    if (id === "cs-cf") return cdeIcon("cloudflare", 32, CF_LAMP[!cfLast ? "off" : cfLast.status === "ok" ? "ok" : "warn"][0]);
+    if (id === "cs-ts") return cdeIcon("tailscale", 32, TS_LAMP[tsLampState()][0]);
+    if (id === "cs-mon") return cdeIcon("activity", 32);
+    if (id === "cs-ai") return cdeIcon("agentusage", 32);
+    return null;
+  }
   // the controls show what the strip's tiles show, as they change
   function mirror() {
     mirrorRaf = 0;
@@ -397,7 +541,8 @@
       if (off) continue;
       const ico = tile.querySelector(".cs-ico"), txt = tile.querySelector(".cs-txt");
       const ci = col.querySelector(".ico"), ct = col.querySelector(".txt");
-      if (ico && ci.innerHTML !== ico.innerHTML) ci.innerHTML = ico.innerHTML;
+      const own = stripIcon(id), html = own || (ico ? ico.innerHTML : "");
+      if (own ? ci._src !== own : ci.innerHTML !== html) { ci._src = own; ci.innerHTML = html; }
       let t = txt ? txt.textContent.trim() : "";
       // Tailscale's tile is a lamp alone: the count of machines online
       if (!txt) { const m = /(\d+) of (\d+)/.exec(tile.title || ""); t = m ? m[1] + "/" + m[2] : ""; }
@@ -628,7 +773,6 @@
   const GO_MONO = '"Go Mono", ';
   const terms = new Set();
   let monoReady = null;
-  const lookIsCDE = () => R.dataset.skin === "cde";
   const loadMono = () => monoReady || (monoReady = document.fonts.load('12px "Go Mono"').then(f => f.length > 0, () => false));
   const bare = fam => fam.startsWith(GO_MONO) ? fam.slice(GO_MONO.length) : fam;
   function termFace(t) {

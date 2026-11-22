@@ -624,6 +624,60 @@ a round trip to Platinum and back, Platinum fetches no Go face) and
 then measures again in Go Mono). The mockup tools are in
 `~/tools/exe-skins/termfont/`.
 
+## Step 12: CDE's own icon set (2026-11-22)
+
+Livid: "do not reuse Platinum's pixel art icons"; seven designers (Opus,
+one drawing five anchors, six the rest to match them) drew 60 icons in
+130 drawings, each at 32 and 16 and the Front Panel's at 48 too, in
+symbolic colours that follow the palette. Livid approved the set (hub
+2927114b). The guide, the catalog and the brief are in `docs/cde-icons/`;
+the drawings are `internal/server/ui/cde-icons/<name>.<size>.svg`, the
+source of truth; the kit that renders and checks them is
+`~/tools/exe-skins/icons/` (render.js, grid.js).
+
+- The daemon serves them as one bundle, `/ui/cde-icons.json`, gzipped
+  (34 KB), and only the CDE look fetches it. `TestCDEIcons` holds each
+  file to what it is drawn with (`<svg>` and whole-pixel `<rect>`, the
+  classes and named colours), since it goes in through innerHTML, and
+  checks every catalog icon has each of its sizes.
+- cde.js puts an icon in as one `<svg class="cde-ic">` on a 32 grid
+  holding its drawings as groups; cde.css shows the one the root's width
+  asks for (16 up to 24, 48 from 40 where there is one, else 32), so the
+  desk's `sizeSvg` picks the drawing as it sets the size. The colours by
+  job and the accents are the icon's own (the desk's `--red` is not
+  touched); a lamp that follows a state reads `--state`, set on that
+  icon's root from the desk's own tables (`SCREEN_COLORS`, `CF_LAMP`,
+  `TS_LAMP`).
+- The desk reads its icons from globals that `applyIconOverrides` sets
+  through `ICON_DEFS` and repaints with. cde.js wraps it: after each run
+  under CDE (the first paint, icons.json loading, a sync) it dresses them
+  in CDE art. Leaving CDE, Platinum's own run puts its art back, Livid's
+  repaints with it; `iconOv`, `iconCustom` and `ICON_FACTORY` are only
+  read. `macIcon`, `miniMacIcon` and `appIcon` are wrapped too; the strip's
+  menus, which read `iconCurrent` (a const), get their rows swapped as
+  `showCtxMenu` opens them, by the Platinum icon's markup. About shows the
+  workstation. The Front Panel's launchers show the 48 drawings, a blank
+  of that size until the set has come (Platinum's only if it cannot), and
+  its Trash follows what the Trash holds (`trashPaint`, wrapped).
+- Not CDE art, on purpose: the Solana control's coin (it says which
+  token the price is of); the menus' check marks and arrows, the clock
+  and date, the Search button (glyphs, not icons); an app's own pictures
+  inside its window; Configuration's node icons. Four apps have no
+  drawing and show CDE's application diamond, as CDE did: Agent Setup,
+  Extras, Mount Workspace, Welcome. The Activity menu's five rows (CPU,
+  memory, GPU, network, disk) all show the Activity icon.
+- Checked on a scratch daemon with `~/tools/exe-skins/icons-check.js`:
+  the nine launchers each show their 48 drawing alone; all 36 CDE icons
+  on the desk show the drawing their size asks for; the Workspace
+  window's icons, a strip menu's rows, a minimized window are CDE art;
+  Cloudflare's lamp is in the tile's state, a stopped VM's in its colour;
+  a full Trash shows on the panel and the desktop; a repainted Platinum
+  folder survives a trip to CDE and back, and a late icons.json load
+  keeps CDE art; Platinum never fetches the set. Save a Screenshot draws
+  the icons in their colours. The CDE desk test passes 61 checks (its
+  fault check now breaks L, since a launcher's Platinum art is no longer
+  read with the set there); a phone under CDE has the icons, no errors.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:

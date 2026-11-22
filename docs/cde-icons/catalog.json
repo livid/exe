@@ -1,0 +1,612 @@
+[
+ {
+  "name": "workstation",
+  "label": "This Computer",
+  "subject": "This Computer, the node itself: a CDE workstation, a monitor standing on a low wide system box, its screen lit with the desk's ground and a small window (never black: black is the terminal)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "windows",
+  "label": "Windows",
+  "subject": "two or three overlapping application windows with title bars (the list of open windows)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "folder",
+  "label": "Workspace",
+  "subject": "a closed file folder, CDE File Manager style (today a violet folder; any colour that suits CDE)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "terminal",
+  "label": "Terminal",
+  "subject": "a terminal: a monitor with a black screen and a green prompt (dtterm)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "appmanager",
+  "label": "My Apps",
+  "subject": "My Apps, CDE's Application Manager: the CDE application diamond, or a drawer of small diamonds (today a diamond)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "tools",
+  "label": "Special",
+  "subject": "Special, the system tools: a toolbox (a metal box with a handle, a wrench or screwdriver showing). Not a panel of sliders: that is config",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "style",
+  "label": "Style Manager",
+  "subject": "CDE Style Manager: colour chips in the palette's own colours var(--c1)..var(--c8) (see the mockup's style icon)",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "help",
+  "label": "Help",
+  "subject": "a closed help book (CDE Help Viewer), blue cover, a question mark made of pixels allowed",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "trash",
+  "label": "Trash",
+  "subject": "an empty metal trash can with a lid",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "trash-full",
+  "label": "Trash (full)",
+  "subject": "the same trash can, full, papers sticking out under the lid",
+  "slice": 1,
+  "sizes": [
+   48,
+   32,
+   16
+  ]
+ },
+ {
+  "name": "vm",
+  "label": "Virtual Machine",
+  "subject": "a virtual machine: a server tower or rack unit with a status lamp drawn with class 'lamp' (the desk colours it: running green, stopped grey); not a monitor, so it never looks like the workstation or the terminal",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "newsfeed",
+  "label": "Newsfeed",
+  "subject": "a folded newspaper with a headline block and a picture block",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "chat",
+  "label": "Chat",
+  "subject": "a speech balloon (one or two)",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "claude",
+  "label": "Claude Code",
+  "subject": "Claude Code, a coding agent: a terminal with a small orange spark on its screen (an object, not Anthropic's logo)",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "codex",
+  "label": "Codex",
+  "subject": "Codex, a coding agent: a terminal with a small ring or brackets mark on its screen (an object, not OpenAI's logo)",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "window",
+  "label": "Window",
+  "subject": "a single generic application window",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "update",
+  "label": "Software Update",
+  "subject": "Software Update: a computer, or a package, with a down arrow",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "log",
+  "label": "Log Viewer",
+  "subject": "Log Viewer: a long printout of log lines on fan-fold paper",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "config",
+  "label": "Configuration",
+  "subject": "Configuration: a control panel of sliders and switches (the only slider icon in the set; tools is a toolbox)",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "search",
+  "label": "Search",
+  "subject": "a magnifying glass",
+  "slice": 2,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "key",
+  "label": "API Token",
+  "subject": "a key",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "publish",
+  "label": "Publish to GitHub",
+  "subject": "Publish to GitHub: a computer or a page with an up arrow going out",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "join",
+  "label": "Node Sync",
+  "subject": "Node Sync: two computers linked by a cable",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "menu",
+  "label": "Desktop Menu",
+  "subject": "Desktop Menu: a pop-up menu panel with a few rows, one highlighted",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "activity",
+  "label": "Activity Monitor",
+  "subject": "Activity Monitor: a meter/monitor showing green bars (CDE perfmeter)",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "cloudflare",
+  "label": "Cloudflare",
+  "subject": "Cloudflare: an orange cloud with a status lamp drawn with class 'lamp' (the desk colours it: ok green, trouble yellow, off grey); an object, not the logo",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "tailscale",
+  "label": "Tailscale",
+  "subject": "Tailscale: a grid or mesh of linked nodes, with a status lamp drawn with class 'lamp' (the desk colours it by state)",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "solana",
+  "label": "Solana",
+  "subject": "Solana: a coin with three slanted bars on its face, violet and green tints (an object: a coin)",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "agentusage",
+  "label": "Agent usage",
+  "subject": "Agent usage: a gauge or meter dial with a needle",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "app",
+  "label": "Application",
+  "subject": "the generic CDE application icon, a diamond (fallback for any app without an icon of its own)",
+  "slice": 3,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "document",
+  "label": "Document",
+  "subject": "a blank document page with a folded corner",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "text",
+  "label": "Text File",
+  "subject": "a text page: folded corner and many short lines",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "image",
+  "label": "Image File",
+  "subject": "an image file: a page with a small landscape picture on it",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "page",
+  "label": "Web Page",
+  "subject": "a web page: a page with a small globe or a page layout of blocks",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "movie",
+  "label": "Movie File",
+  "subject": "a movie file: a page with a film frame, or a film strip",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "archive",
+  "label": "Archive",
+  "subject": "an archive: a page or box with a zip clamp",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "disc",
+  "label": "CD Image",
+  "subject": "a CD image: an optical disc on a page, or a disc alone",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "sit",
+  "label": "OS 9 Archive",
+  "subject": "an OS 9 archive: a squeezed package in a vice/clamp",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "hash",
+  "label": "SHA256 Hash",
+  "subject": "a SHA256 hash file: a page with a # made of pixels",
+  "slice": 4,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "analytics",
+  "label": "Analytics",
+  "subject": "Analytics: a page with a bar chart",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "bluepencil",
+  "label": "Blue Pencil",
+  "subject": "Blue Pencil: a blue pencil, slanted",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "city",
+  "label": "City",
+  "subject": "City: a small isometric city block, green ground with a few buildings",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "darkroom",
+  "label": "Darkroom",
+  "subject": "Darkroom: a film canister with a film strip pulled out",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "dict",
+  "label": "Dict",
+  "subject": "Dict: a thick red dictionary",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "easel",
+  "label": "Easel",
+  "subject": "Easel: a painter's easel holding a small landscape canvas",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "light",
+  "label": "Garage Lamp",
+  "subject": "Garage Lamp: a light bulb",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "hub",
+  "label": "Hub",
+  "subject": "Hub: a network, a centre node joined to four outer nodes (today on a blue panel)",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "macos9",
+  "label": "Mac OS 9",
+  "subject": "Mac OS 9: a classic compact all-in-one computer (an object; no Apple logo, no smiling face)",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "macosx",
+  "label": "Mac OS X",
+  "subject": "Mac OS X: today a chrome letter X; for CDE a later flat-panel desktop computer, which may carry a small X made of pixels on its screen",
+  "slice": 5,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "notes",
+  "label": "Notes",
+  "subject": "Notes: a small stack of sticky notes with a pin",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "paint",
+  "label": "Paint",
+  "subject": "Paint: a canvas page with a pencil drawing a scribble",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ping",
+  "label": "Ping",
+  "subject": "Ping: a monitor showing a green signal trace",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "planet",
+  "label": "Planet",
+  "subject": "Planet: a globe with a ring round it",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "projects",
+  "label": "Projects",
+  "subject": "Projects: a yellow hard hat",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "tides",
+  "label": "Tides",
+  "subject": "Tides: sea waves under a sky with a sun or moon",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "todo",
+  "label": "Todo",
+  "subject": "Todo: a checklist with tick boxes",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "vnc",
+  "label": "VNC",
+  "subject": "VNC: a monitor showing a remote window and a pointer arrow",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "weather",
+  "label": "Weather",
+  "subject": "Weather: a sun partly behind a cloud",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "worldclock",
+  "label": "World Clock",
+  "subject": "World Clock: a globe with clock hands",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "writer",
+  "label": "Writer",
+  "subject": "Writer: a page with a pencil writing on it",
+  "slice": 6,
+  "sizes": [
+   32,
+   16
+  ]
+ }
+]
