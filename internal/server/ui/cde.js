@@ -844,14 +844,19 @@
     if (w && w._fit) w._fit(); else window.dispatchEvent(new Event("resize"));
   }
   function refaceAll() {
-    const go = () => {
+    const go = late => {
       for (const t of [...terms]) {
         if (t.element && !t.element.isConnected) { terms.delete(t); continue; } // closed
-        if (termFace(t)) { refit(t); if (lookIsCDE()) remeasure(t); }
+        if (termFace(t)) { refit(t); if (late) remeasure(t); }
       }
     };
-    if (lookIsCDE()) loadMono().then(ok => { if (ok && lookIsCDE()) go(); });
-    else go();
+    // only a terminal that was waiting for Go Mono's arrival is measured
+    // again: once the face is here, setting it measures the cells in it
+    // (each measuring pays a restyle, three to a terminal at every switch)
+    if (lookIsCDE()) {
+      const late = !document.fonts.check('12px "Go Mono"');
+      loadMono().then(ok => { if (ok && lookIsCDE()) go(late); });
+    } else go(false);
   }
   const platinumNewTerm = window.newTerm;
   window.newTerm = function () {

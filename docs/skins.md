@@ -775,6 +775,15 @@ pattern. The fixes, in the order of their cost:
   96 px at 1, 1.5 and 2, and the desk and six windows: identical. The
   desk went from 17,712 elements to 6,356, a workspace switch from 35 to
   13 ms of style work, the Windows subpanel from 27 to 13 ms.
+- **A switch to CDE measured every Terminal three times.** `refaceAll`
+  sets Go Mono and refits, and `remeasure` then set the face twice more
+  and refit again, for every Terminal at every switch; each measuring
+  pays a restyle. `remeasure` is for a terminal that was waiting for Go
+  Mono (step 11), so it now runs only when the face was not here as the
+  switch began. A switch to CDE with three Terminals: 263 style passes
+  to 133, 57–117 ms to 54–56 ms of main thread (before the first fix it
+  was about 1.1 s). `late-font.js`, `termfont-check.js` and
+  `agent-font.js` pass as they did.
 
 ## Next
 
