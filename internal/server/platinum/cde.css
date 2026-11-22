@@ -226,11 +226,16 @@
   border-top: 1px solid var(--bs); box-shadow: inset 0 1px 0 var(--ts); }
 :root[data-skin="cde"] .app-frame { background: var(--c5); }
 /* the grow tile (Livid's pick A, hub 2f715943): the corner plain, as a Motif
-   scrolled window draws it, in the window's own colour. It still resizes,
-   and says so with the pointer, as dtwm's frame corners did. The desk's
-   windows draw it as svg.grow-box, every app as its own svg#grow. */
-:root[data-skin="cde"] :is(svg.grow-box, svg#grow) { background: var(--bg); cursor: se-resize; }
+   scrolled window draws it. It is see-through, so what stands under it goes
+   on to the frame: a status line keeps its etched top edge to the corner
+   (a painted square there cut it short), a scroll bar's corner or the
+   window's ground shows as it is. It still resizes, and says so with the
+   pointer, as dtwm's frame corners did. The desk's windows draw it as
+   svg.grow-box, every app as its own svg#grow. */
+:root[data-skin="cde"] :is(svg.grow-box, svg#grow) { background: none; cursor: se-resize; }
 :root[data-skin="cde"] :is(svg.grow-box, svg#grow) > * { visibility: hidden; }
+/* and a status line's words stop short of that corner */
+:root[data-skin="cde"] .window:has(svg.grow-box) .statusbar { padding-right: 23px; }
 
 /* ---------- the menu bar and its menus ---------- */
 :root[data-skin="cde"] #menubar { background: var(--bg); color: var(--fg); border-bottom: 0;

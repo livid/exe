@@ -512,11 +512,18 @@ ridges; D, a raised button with a small raised square.
 
 One rule in the sheet does it for every window: the desk's tiles are
 `svg.grow-box`, every app draws its own `svg#grow` in its frame. Under CDE
-the tile is painted in its region's ground (`var(--bg)`, the client area's
-set 5), its drawing hidden, and the pointer turns to `se-resize` on it, as
-dtwm's frame corners did, since nothing else marks it now. The drag
-handler is on the `<svg>` itself, so it still resizes. The Stickies keep
-their own size box.
+the tile's drawing is hidden and the tile is see-through, and the pointer
+turns to `se-resize` on it, as dtwm's frame corners did, since nothing
+else marks it now. The drag handler is on the `<svg>` itself, so it still
+resizes. The Stickies keep their own size box.
+
+First it was painted in the region's ground (`var(--bg)`). Livid saw the
+fault in a window with a status line (Claude Code): the painted square
+covered the status line's last 15px and cut its etched top edge short of
+the frame, so the corner looked like something was missing. See-through,
+the status line runs on to the frame, and a scroll bar's corner or the
+window's ground shows as it is; in a window with a tile, a status line's
+words stop 23px short of the edge, so none runs under the corner.
 
 Checked (`~/tools/exe-skins/grow-check.js`): Log Viewer's and Todo's tiles
 are plain in the frame's colour with the resize pointer; dragging each
