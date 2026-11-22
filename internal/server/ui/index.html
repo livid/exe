@@ -5030,22 +5030,25 @@ const ACTIONS = {
   join: () => joinOpen(),
   hubjoin: () => openHubJoin(),
   token: () => tokOpen(),
-  skincde: () => { window.exeSkin && exeSkin("cde"); skinMenu(); },
-  skinplatinum: () => { window.exeSkin && exeSkin("platinum"); skinMenu(); },
+  skincde: () => { if (window.exeSkin) exeSkin("cde"); },
+  skinplatinum: () => { if (window.exeSkin) exeSkin("platinum"); },
   emptytrash: () => trashEmptyAsk(),
   welcome: () => openWelcomeWin(),
   mountws: () => openAppWin("mountworkspace"),
   docs: where => openDocsWin(where),
   skillguide: () => openSkillWin(),
 };
-// the Special menu offers the look this browser is not in (docs/skins.md)
+// the Special menu offers the look this browser is not in (docs/skins.md).
+// It follows every change of look, wherever it is made (these items, the
+// Style Manager's Platinum Look, another tab): the skin script tells the
+// root of each of them
 function skinMenu() {
   const cde = !!window.exeSkin && exeSkin() === "cde";
   $("#dd-skin-cde").hidden = cde;
   $("#dd-skin-platinum").hidden = !cde;
 }
 skinMenu();
-addEventListener("storage", e => { if (e.key === "exe-skin") skinMenu(); });
+document.documentElement.addEventListener("exe-skin", skinMenu);
 document.querySelectorAll(".dd-item").forEach(it => {
   it.addEventListener("click", () => {
     if (it.classList.contains("dis")) return; // a dimmed command does nothing, and the menu stays
