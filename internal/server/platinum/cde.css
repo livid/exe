@@ -64,8 +64,13 @@
 :root[data-skin="cde"]:lang(ja) { --font: "Go", "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana,
   "Osaka", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Meiryo", "Noto Sans CJK JP", sans-serif; }
 /* the desk's own page is the workspace: its backdrop and what stands on
-   it (icons, the Control Strip) are in set 8, the Front Panel's */
-:root[data-skin="cde"]:has(#menubar) {
+   it (icons, the Control Strip) are in set 8, the Front Panel's. The desk
+   is known by data-desk on its <html> (ui/index.html), never by what the
+   page holds: :root:has(#menubar) made Chromium restyle the whole desk at
+   every change anywhere in it, a clock's tick or a line in a Terminal.
+   #menubar beside it matches no root; it only keeps the weight those
+   rules had, so every rule wins and loses where it did. */
+:root[data-skin="cde"]:is([data-desk], #menubar) {
   --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f);
 }
 
@@ -152,7 +157,7 @@
 :root[data-skin="cde"] :is(input[type=text], input[type=password], input[type=search], input[type=url], input[type=email], input[type=number], input:not([type]), textarea) { font-family: var(--mono); }
 /* the desk's backdrop, a fine stipple of set 8 (an app's page is its own
    ground, set 5, through the map) */
-:root[data-skin="cde"]:has(#menubar) body {
+:root[data-skin="cde"]:is([data-desk], #menubar) body {
   background: repeating-conic-gradient(var(--c8) 0 25%, var(--c8s) 0 50%) 0 0 / 4px 4px;
 }
 :root[data-skin="cde"] .dicon svg, :root[data-skin="cde"] .dicon img { filter: none; }
@@ -284,7 +289,7 @@
    both stand on the client area's bottom edge. Not on a phone, where a
    window has no frame. */
 :root[data-skin="cde"] body:not(.mobile) #desktop .window .statusbar { box-sizing: border-box; height: 22px; padding-top: 0; padding-bottom: 0; }
-:root[data-skin="cde"] body:not(.mobile):not(:has(#menubar)) #status { box-sizing: border-box; height: 22px; }
+:root[data-skin="cde"]:not([data-desk], #menubar) body:not(.mobile) #status { box-sizing: border-box; height: 22px; }
 
 /* ---------- the menu bar and its menus ---------- */
 :root[data-skin="cde"] #menubar { background: var(--bg); color: var(--fg); border-bottom: 0;
@@ -407,7 +412,7 @@
    phone, once the Front Panel stands ---------- */
 :root[data-skin="cde"] body.cde-desk #menubar { display: none; }
 :root[data-skin="cde"] body.cde-desk #desktop { inset: var(--sat) 0 0 0; }
-:root[data-skin="cde"]:has(#menubar) body.cde-desk {
+:root[data-skin="cde"]:is([data-desk], #menubar) body.cde-desk {
   background: var(--cde-backdrop, none) 0 0 / 16px 16px, var(--c8);
   image-rendering: pixelated;
 }

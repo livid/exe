@@ -236,7 +236,7 @@ func TestNodeIconMenuBar(t *testing.T) {
 	// a page in another language wears it too, and another icon replaces it
 	cfg.Language, cfg.Icon = "ja", nodeIcons[3].ID
 	page = get("").Body.String()
-	if !strings.Contains(page, `<html lang="ja">`) || !strings.Contains(page, nodeIcons[3].menuSVG()) || strings.Contains(page, `data-icon="`+pick.ID+`"`) {
+	if !strings.Contains(page, `<html lang="ja" data-desk>`) || !strings.Contains(page, nodeIcons[3].menuSVG()) || strings.Contains(page, `data-icon="`+pick.ID+`"`) {
 		t.Errorf("the ja page does not wear %s alone", nodeIcons[3].ID)
 	}
 

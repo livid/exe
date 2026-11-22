@@ -260,7 +260,8 @@ How it works, and what was learned:
   checks, 0 differences; the whole desk and the Todo window, at 1, 1.5
   and 2, day and night, identical but for a blinking caret.
 - The first try drew the desk's stipple behind the app pages too; the
-  backdrop is now the desk's alone (`:has(#menubar)`).
+  backdrop is now the desk's alone (then `:has(#menubar)`, now the
+  desk's `data-desk`: step 15).
 
 What is CDE in shape, what is only recoloured, what is untouched:
 
@@ -738,6 +739,30 @@ drew its file drawer and printer: a lit lid seen from above, a shaded
 side, a pedal at the foot; full, the lid stands open on its hinge with
 papers rising out. All symbolic classes, so its metal follows the
 palette. The other three are kept in `~/tools/exe-skins/icons/mockups/`.
+
+## Step 15: what the CDE look cost (2026-11-22)
+
+Livid felt the desk heavier under CDE. An investigation measured it in
+headless Chromium on scratch daemons, on a standard desk (Virtual
+Machines, a folder, a Terminal, Activity Monitor, Notes), against
+Platinum and against the build before CDE (53a0738). Platinum was as it
+had been; CDE cost about twice its work, and most of that was one
+pattern. The fixes, in the order of their cost:
+
+- **The desk restyled whole at every change.** Four rules knew the desk
+  by `:root:has(#menubar)`. That makes `<html>` the subject of a
+  `:has()`, and Chromium then restyles every element of the page at any
+  change anywhere in it: a clock's tick, a strip tile's figure, a line
+  in a Terminal, a key typed. The desk's page now says what it is,
+  `<html lang="en" data-desk>` (the language swap in `webui.go` keeps
+  the attribute), and the rules read `:is([data-desk], #menubar)`: the
+  id matches no root and only keeps the weight the rules had, so the
+  cascade is what it was. On the real build, one 30 s run each: idle,
+  the style work went from 230 to 6.6 ms; with a Terminal printing 20
+  lines a second, from 2,926 to 107 ms, and the page's CPU from 7.4 to
+  3.8 s, Platinum's level. Platinum's desk (18 shots) and CDE's desk
+  and six windows at 1, 1.5 and 2, in Default and Charcoal: identical.
+  Select the desk by `[data-desk]`; never by what a page holds.
 
 ## Next
 

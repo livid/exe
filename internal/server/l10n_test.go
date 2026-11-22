@@ -262,7 +262,7 @@ func TestUIPageLanguage(t *testing.T) {
 		rec := httptest.NewRecorder()
 		s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 		body := rec.Body.String()
-		if !strings.Contains(body, `<html lang="`+lang+`">`) {
+		if !strings.Contains(body, `<html lang="`+lang+`" data-desk>`) {
 			t.Errorf("%s: the page does not name its language", lang)
 		}
 		i := strings.Index(body, `<script type="application/json" id="l10n">`)
@@ -284,7 +284,7 @@ func TestUIPageLanguage(t *testing.T) {
 	cfg.Language = "fr"
 	rec := httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
-	if !strings.Contains(rec.Body.String(), `<html lang="en">`) {
+	if !strings.Contains(rec.Body.String(), `<html lang="en" data-desk>`) {
 		t.Errorf("an unknown language did not fall back to English")
 	}
 }

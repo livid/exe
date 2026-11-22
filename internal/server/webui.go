@@ -163,7 +163,7 @@ var uiPages = func() map[string][]byte {
 			panic(fmt.Sprintf("ui/i18n/%s.json: %v", l, err))
 		}
 		js, _ := json.Marshal(cat) // escapes <, > and &: nothing in it can end the script
-		page := bytes.Replace(uiIndex, []byte(`<html lang="en">`), []byte(`<html lang="`+l+`">`), 1)
+		page := bytes.Replace(uiIndex, []byte(`<html lang="en" `), []byte(`<html lang="`+l+`" `), 1)
 		page = bytes.Replace(page, []byte(`<script type="application/json" id="l10n">{}</script>`),
 			[]byte(`<script type="application/json" id="l10n">`+string(js)+`</script>`), 1)
 		pages[l] = page
