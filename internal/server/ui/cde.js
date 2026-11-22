@@ -32,7 +32,10 @@
 (() => {
   const R = document.documentElement;
   const KEY = "exe-cde-desk";
-  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris";
+  // The emulated Macs keep Platinum's frame (cde.css), and so its close box.
+  // The Solaris window is a CDE window like the rest, as its machine is a CDE
+  // workstation: its viewer measures the screen it shows, whatever the frame.
+  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel";
   const WS = () => [L("One"), L("Two"), L("Three"), L("Four")];
   // the four backdrops, 8 by 8, in colour sets 8, 5, 6 and 7 (the mockup's)
   const TILES = [

@@ -384,7 +384,9 @@ computer (`data-skin="cde"`, not `IS_MOBILE`). The design rules it keeps:
   up above it, and that position is shared as any drag is.
 - A window without the CDE frame (a Sticky, an emulated Mac, a
   `.fits-display` window) has no window menu, so it lives in every
-  workspace.
+  workspace. The Solaris app's window has the frame, and so the window
+  menu: its viewer measures the screen it shows, whatever the frame
+  around it, and in `cde.css` it was never among the Platinum-framed.
 
 What it has: the Front Panel (clock, date, This Computer, Windows,
 Workspace, Terminal, My Apps, the workspace switch with its light and
