@@ -698,5 +698,55 @@
    32,
    16
   ]
+ },
+ {
+  "name": "pump",
+  "label": "PUMP coin",
+  "subject": "the PUMP token, in the Solana control and its menu: a green coin with a two-tone pill on its face",
+  "slice": 8,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "meteora",
+  "label": "MET coin",
+  "subject": "the MET (Meteora) token: an orange-red coin with a comet, a ball trailing slanted stripes, across its face",
+  "slice": 8,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "seeker",
+  "label": "SKR coin",
+  "subject": "the SKR (Seeker) token: a teal coin with a phone, upright, on its face",
+  "slice": 8,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "spcx",
+  "label": "SPCX coin",
+  "subject": "the SPCX token: a slate-blue coin with a white rocket, nose up, on its face",
+  "slice": 8,
+  "sizes": [
+   32,
+   16
+  ]
+ },
+ {
+  "name": "ant",
+  "label": "ANT coin",
+  "subject": "the ANT token: a cream coin with an orange starburst (a spark of short rays) on its face",
+  "slice": 8,
+  "sizes": [
+   32,
+   16
+  ]
  }
 ]

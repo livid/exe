@@ -670,7 +670,7 @@ source of truth; the kit that renders and checks them is
   workstation. The Front Panel's launchers show the 48 drawings, a blank
   of that size until the set has come (Platinum's only if it cannot), and
   its Trash follows what the Trash holds (`trashPaint`, wrapped).
-- Not CDE art, on purpose: the Solana control's coin (it says which
+- Not CDE art, on purpose: the Solana control's coin until step 13 (it says which
   token the price is of); the menus' check marks and arrows, the clock
   and date, the Search button (glyphs, not icons); an app's own pictures
   inside its window; Configuration's node icons. (Four apps without a
@@ -704,8 +704,17 @@ The last nine icons are drawn (Livid's "do not reuse Platinum's art",
 same designer brief, slice 7): Agent Setup, Extras, Mount Workspace and
 Welcome, which had CDE's application diamond, and the Activity menu's
 CPU, memory, GPU, network and disk rows, which all had the Activity
-icon. The set is 69 icons in 148 drawings; the Solana control's coin is
-the one icon kept on purpose.
+icon. The set is 69 icons in 148 drawings.
+
+Then the ticker's coins (Livid: "add big versions for coin for CDE"):
+PUMP, MET, SKR, SPCX and ANT, on the SOL coin's body (the Solana icon),
+each its face colour and one emblem drawn as an object (a pill, a comet,
+a phone, a rocket, a spark), not the brand's mark. The Solana control
+now shows the coin of the token it prices at 32, as the other controls
+show theirs, where it showed Platinum's 16px coin; its menu's rows are
+the CDE coins at 16. No icon on the CDE desk is Platinum art now: what
+is not CDE art is a glyph (the menus' arrows and check marks, the clock,
+the Search button). 74 icons in 158 drawings.
 
 ## Next
 
