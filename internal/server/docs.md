@@ -3848,13 +3848,19 @@ For you:
   writing is a column in its middle. The toolbar goes away while you type
   and comes back when you move the pointer. Press the button again, or
   Escape, to put the window back. Phones do not have the button.
-- **A picture behind the writing.** In full screen, the row of small
+- **A picture behind the writing.** In full screen, the lower row of small
   squares at the bottom right chooses what lies behind the note: its own
   paper, or one of eight pictures (Ink, Snowfield, Sea, Glade, Dunes,
   Maple, Mist and Wash). Each picture has a light version by day and a
   dark one by night, and keeps the writing easy to read. The row goes
   away with the toolbar while you type. Every desk that syncs uses your
   choice.
+- **A sound to write to.** The upper row chooses a quiet loop to play
+  while you write in full screen: Silence, Rain, Shore, Brook, Hearth,
+  Wind, Drift, Keys or Bowls. A loop starts a second or two after you
+  choose it, and it stops when you leave full screen. Your computer's
+  volume sets how loud it is. The choice stays on this device, so another
+  desk never starts a sound here.
 - **Data that stays yours.** Each app keeps its data in private storage
   on this machine, and joined desks sync it.
 - **Windows that keep up.** When an app's files change, its open windows
