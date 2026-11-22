@@ -91,6 +91,8 @@ func (s *fakeServer) readLoop() {
 			n = 7
 		case 5:
 			n = 5
+		case 255:
+			n = 11 // a QEMU key event
 		default:
 			s.msgs <- t
 			return
@@ -333,5 +335,72 @@ func TestRelaySpacesTheStepsOfARelativePointer(t *testing.T) {
 				t.Fatalf("an absolute pointer's %d events took %v", n, took)
 			}
 		})
+	}
+}
+
+type fakeInput struct {
+	pointers chan [5]uint16
+	keys     chan uint32
+	closed   chan bool
+}
+
+func (f *fakeInput) Pointer(mask uint8, x, y, w, h uint16) []byte {
+	f.pointers <- [5]uint16{uint16(mask), x, y, w, h}
+	return nil
+}
+func (f *fakeInput) Key(down bool, keycode uint32) bool { f.keys <- keycode; return true }
+func (f *fakeInput) Close()                             { f.closed <- true }
+
+// A viewer that asks (EncExactPointer) has its pointer and keys placed by the Input, with the
+// screen's size; the server sees neither them nor the request. One that does not ask is
+// relayed as before.
+func TestRelayHandsAnAskingViewersInputToTheInput(t *testing.T) {
+	for _, asks := range []bool{true, false} {
+		vSide, rView := net.Pipe()
+		rServer, sSide := net.Pipe()
+		s := &fakeServer{t: t, conn: sSide, requests: make(chan []byte, 64), msgs: make(chan []byte, 64)}
+		in := &fakeInput{pointers: make(chan [5]uint16, 4), keys: make(chan uint32, 4), closed: make(chan bool, 1)}
+		go RelayInput(rView, rServer, in)
+		s.handshake()
+		viewerHandshake(t, vSide)
+		encs := []int32{encRaw, encQEMUExtKey}
+		if asks {
+			encs = append(encs, EncExactPointer)
+		}
+		mustWrite(t, vSide, setEncodings(encs...))
+		if got, want := <-s.msgs, setEncodings(encRaw, encQEMUExtKey); !bytes.Equal(got, want) {
+			t.Fatalf("asks=%v: SetEncodings to the server %v, want %v", asks, got, want)
+		}
+		mustWrite(t, vSide, []byte{5, 1, 0x02, 0x00, 0x01, 0x80})               // button 1 on (512, 384)
+		mustWrite(t, vSide, []byte{255, 0, 0, 1, 0, 0, 0, 0x61, 0, 0, 0, 0x1e}) // 'a' down, keycode 0x1e
+		if asks {
+			if p := <-in.pointers; p != [5]uint16{1, 512, 384, 800, 600} {
+				t.Errorf("the Input was handed %v", p)
+			}
+			if k := <-in.keys; k != 0x1e {
+				t.Errorf("the Input was handed key %#x", k)
+			}
+			select {
+			case m := <-s.msgs:
+				t.Errorf("the server got %v", m)
+			case <-time.After(100 * time.Millisecond):
+			}
+		} else {
+			if m := <-s.msgs; m[0] != 5 {
+				t.Errorf("the server got %v, want the pointer event", m)
+			}
+			select {
+			case p := <-in.pointers:
+				t.Errorf("the Input was handed %v from a viewer that did not ask", p)
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+		vSide.Close()
+		select {
+		case <-in.closed:
+		case <-time.After(2 * time.Second):
+			t.Errorf("asks=%v: the Input was not closed with the session", asks)
+		}
+		sSide.Close()
 	}
 }

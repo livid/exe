@@ -94,13 +94,41 @@ type relay struct {
 	tpixel      int  // a Tight pixel: 3 for 32-bit pixels of depth 24
 	relative    bool // the server's pointer moves by steps (PointerGap)
 
-	lastPointer time.Time // when the last pointer message went to the server (viewer side only)
+	// viewer side only
+	lastPointer time.Time // when the last pointer message went to the server
+	input       Input     // places the pointer and keys of a viewer that asked (EncExactPointer)
+	exact       bool      // it asked
 }
 
 // Relay runs the session until either side closes; it returns the first error, io.EOF for a
 // side that closed.
 func Relay(viewer, server io.ReadWriter) error {
 	return newRelay(viewer, server).run((*relay).handshake)
+}
+
+// EncExactPointer is a pseudo-encoding of exe's own. A viewer puts it in its SetEncodings to say
+// that its pointer events carry plain guest pixels, for the relay's Input to place. The relay
+// takes it out: the server never sees it.
+const EncExactPointer = 0x65786531 // "exe1"
+
+// Input places a viewer's pointer and keys in the server's machine by a way of its own, for a
+// viewer that asked for it (EncExactPointer): exe's emulated Macs take them over a QMP monitor,
+// in tablet values finer than VNC's whole pixels (internal/macos9, input.go).
+type Input interface {
+	// Pointer takes a pointer event's buttons and guest pixel on a width × height screen. It
+	// returns a pointer event to send the server instead, or nil.
+	Pointer(mask uint8, x, y, width, height uint16) []byte
+	// Key takes a QEMU key event's state and keycode. False: send the event as it came.
+	Key(down bool, keycode uint32) bool
+	// Close: the session is over; let go of what it holds down.
+	Close()
+}
+
+// RelayInput is Relay with an Input for the viewer's pointer and keys, when the viewer asks.
+func RelayInput(viewer, server io.ReadWriter, in Input) error {
+	r := newRelay(viewer, server)
+	r.input = in
+	return r.run((*relay).handshake)
 }
 
 // RelaySignedIn is Relay for a session whose two ends have each finished the versions and the
@@ -328,6 +356,9 @@ func (r *relay) ask() error {
 var errUnknown = errors.New("vncpace: a message the relay cannot read")
 
 func (r *relay) fromViewer() error {
+	if r.input != nil {
+		defer r.input.Close()
+	}
 	for {
 		msg, err := r.viewerMessage()
 		if errors.Is(err, errUnknown) {
@@ -344,6 +375,20 @@ func (r *relay) fromViewer() error {
 		}
 		if msg == nil {
 			continue
+		}
+		if r.exact {
+			if msg[0] == 5 { // PointerEvent, in guest pixels
+				r.mu.Lock()
+				w, h := r.width, r.height
+				r.mu.Unlock()
+				if msg = r.input.Pointer(msg[1], binary.BigEndian.Uint16(msg[2:]), binary.BigEndian.Uint16(msg[4:]), w, h); msg == nil {
+					continue
+				}
+			} else if msg[0] == 255 && msg[1] == 0 && len(msg) == 12 { // QEMU key event
+				if r.input.Key(binary.BigEndian.Uint16(msg[2:]) != 0, binary.BigEndian.Uint32(msg[8:])) {
+					continue
+				}
+			}
 		}
 		if msg[0] == 5 { // PointerEvent
 			r.mu.Lock()
@@ -392,6 +437,12 @@ func (r *relay) viewerMessage() ([]byte, error) {
 		}
 		if b, err = r.need(b, 4+4*int(binary.BigEndian.Uint16(b[2:]))); err != nil {
 			return nil, err
+		}
+		r.exact = false
+		for i := 4; i+4 <= len(b); i += 4 {
+			if int32(binary.BigEndian.Uint32(b[i:])) == EncExactPointer && r.input != nil {
+				r.exact = true
+			}
 		}
 		return keepKnown(b), nil
 	case 3: // FramebufferUpdateRequest

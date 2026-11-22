@@ -24,6 +24,7 @@ export const encodings = {
     pseudoEncodingLastRect: -224,
     pseudoEncodingCursor: -239,
     pseudoEncodingQEMUPointerMotionChange: -257,
+    pseudoEncodingExeExactPointer: 0x65786531, // exe: see RFB.exactPointer
     pseudoEncodingQEMUExtendedKeyEvent: -258,
     pseudoEncodingQEMUAudio: -259,
     pseudoEncodingQEMULedEvent: -261,

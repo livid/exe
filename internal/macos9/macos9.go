@@ -56,6 +56,9 @@ type Status struct {
 	// Agent is an agent's way in (agent.go), for a Mac with a shell; the
 	// server fills it.
 	Agent *Agent `json:"agent,omitempty"`
+	// Exact: the running Mac has the input monitor, and the daemon places its
+	// pointer to the pixel from the plain guest pixels a viewer sends (input.go).
+	Exact bool `json:"exact,omitempty"`
 }
 type Manager struct {
 	sys         *system
@@ -65,6 +68,7 @@ type Manager struct {
 	mu          sync.Mutex
 	agentMu     sync.Mutex // the agent key's minting
 	cdMu        sync.Mutex
+	input       qmpInput // the input monitor's connection (input.go)
 	state       Status
 	cancel      context.CancelFunc
 }
@@ -160,6 +164,7 @@ func (m *Manager) Status() Status {
 	if s.Running && s.Installed {
 		s.Ports = m.forwardedLocked()
 	}
+	s.Exact = s.Running && m.HasExactPointer()
 	s.Trim = m.pointerTrim()
 	if !s.Active && s.Running && !s.Installed {
 		s.Phase = "installing"
@@ -899,7 +904,9 @@ func (m *Manager) launchArgs(installer bool) []string {
 		return m.sparcLaunchArgs()
 	}
 	args := append([]string{"-L", m.path("firmware"), "-name", m.sys.process}, m.sys.machine(installer)...)
-	args = append(args, "-drive", "file="+strings.ReplaceAll(m.path(m.sys.disk), ",", ",,")+",format=qcow2,media=disk", "-display", "none", "-vnc", "unix:"+m.path("vnc.sock"), "-qmp", "unix:"+m.path("qmp.sock")+",server=on,wait=off", "-monitor", "none", "-serial", "file:"+m.path("serial.log"), "-pidfile", m.path("qemu.pid"), "-daemonize")
+	args = append(args, "-drive", "file="+strings.ReplaceAll(m.path(m.sys.disk), ",", ",,")+",format=qcow2,media=disk", "-display", "none", "-vnc", "unix:"+m.path("vnc.sock"), "-qmp", "unix:"+m.path("qmp.sock")+",server=on,wait=off")
+	args = append(args, m.inputArgs()...)
+	args = append(args, "-monitor", "none", "-serial", "file:"+m.path("serial.log"), "-pidfile", m.path("qemu.pid"), "-daemonize")
 	if _, err := os.Stat(m.runtimePath("runtime/usr/share/qemu/openbios-ppc")); err == nil {
 		args = append(args, "-L", m.runtimePath("runtime/usr/share/qemu"))
 	}
@@ -936,7 +943,7 @@ func (m *Manager) launch(ctx context.Context, installer bool) error {
 	if m.running() {
 		return nil
 	}
-	for _, name := range []string{"vnc.sock", "qmp.sock"} {
+	for _, name := range []string{"vnc.sock", "qmp.sock", inputSocket} {
 		if err := os.Remove(m.path(name)); err != nil && !os.IsNotExist(err) {
 			return err
 		}

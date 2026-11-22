@@ -214,12 +214,15 @@ function arrowIn(px, w, h, x, y, arrow) {
 }
 // the guest pixel a place sent lands on, in a guest that leaves `unused` of the range unused
 const landsOn = (sent, size, unused) => Math.floor((Math.floor(sent * 32767 / size) - unused / 2 * 32767) * size / ((1 - unused) * 32767));
+// the same for pixel x placed by the daemon with the correction `used` (macos9 tabletValue)
+const landsExact = (x, size, used, unused) => Math.floor((Math.round(32767 * (used / 2 + (1 - used) * (x + 0.5) / size)) - unused / 2 * 32767) * size / ((1 - unused) * 32767));
 function lookForArrow() {
   const sent = rfb?.pointerSent, canvas = display.querySelector('canvas');
   if (!connected || !sent || !canvas?.width) return;
   const ctx = canvas.getContext('2d');
   const found = unused => {
-    const x = landsOn(sent.sentX, canvas.width, unused), y = landsOn(sent.sentY, canvas.height, unused);
+    const x = sent.exact ? landsExact(sent.x, canvas.width, trim, unused) : landsOn(sent.sentX, canvas.width, unused);
+    const y = sent.exact ? landsExact(sent.y, canvas.height, trim, unused) : landsOn(sent.sentY, canvas.height, unused);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (arrowAt(ctx, x + dx, y + dy)) return true;
     return false;
   };
@@ -310,6 +313,9 @@ function connect() {
   const client = new RFB(display, url.href, {wsProtocols: ['binary']});
   rfb = client; client.scaleViewport = true; client.resizeSession = false; client.background = 'transparent'; // #screen's own ground shows, by day and by night (mac.css)
   client.pointerTrim = trim;
+  // The daemon places the pointer to the pixel, a Mac started by it having
+  // the monitor for it (status.exact): the viewer then sends plain pixels.
+  client.exactPointer = !!status?.exact;
   // A machine whose mouse moves by steps (the SPARCstation's): the viewer
   // keeps the arrow under the browser's pointer itself (core/rfb.js).
   client.relativeMotion = mac.pointer === 'relative';

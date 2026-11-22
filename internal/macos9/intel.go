@@ -332,6 +332,7 @@ func (m *Manager) intelLaunchArgs(installer bool) []string {
 		// Mac OS X keeps universal time in the Mac's clock.
 		"-rtc", "base=utc,clock=host",
 		"-display", "none", "-vnc", "unix:"+m.path("vnc.sock"), "-qmp", "unix:"+m.path("qmp.sock")+",server=on,wait=off",
+		"-qmp", "unix:"+m.path(inputSocket)+",server=on,wait=off",
 		"-monitor", "none", "-serial", "file:"+m.path("serial.log"), "-pidfile", m.path("qemu.pid"), "-daemonize")
 	if installer {
 		// The Installer ends by restarting the Mac, which would start the DVD

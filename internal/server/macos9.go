@@ -131,7 +131,8 @@ func (s *Server) handleMacOS9Console(w http.ResponseWriter, r *http.Request) {
 	if !macOS9SameOrigin(w, r) {
 		return
 	}
-	tcp, err := s.mac(r).Console(r.Context())
+	m := s.mac(r)
+	tcp, err := m.Console(r.Context())
 	if err != nil {
 		http.Error(w, "The Mac display is not running.", http.StatusServiceUnavailable)
 		return
@@ -150,7 +151,13 @@ func (s *Server) handleMacOS9Console(w http.ResponseWriter, r *http.Request) {
 	// it, and sends on what the viewer asked for, so a network round trip does not hold up
 	// each frame (internal/vncpace).
 	done := make(chan struct{})
-	go func() { _ = vncpace.Relay(conn, tcp); close(done) }()
+	// A Mac's viewer may send plain guest pixels for the daemon to place to the pixel (macos9
+	// input.go); the SPARCstation's has no such way in.
+	var in vncpace.Input
+	if e := m.ExactInput(); e != nil {
+		in = e
+	}
+	go func() { _ = vncpace.RelayInput(conn, tcp, in); close(done) }()
 	select {
 	case <-done:
 	case <-ctx.Done():

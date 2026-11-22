@@ -31,11 +31,13 @@ func TestMacOSXIntelIsAKVMMacOfItsOwn(t *testing.T) {
 			"-machine": "q35", "-accel": "kvm", "-cpu": intelCPU, "-smp": "2", "-m": "2048",
 			"-name": "exe-mac-osx-intel", "-vga": "std", "-rtc": "base=utc,clock=host",
 			"-vnc": "unix:" + filepath.Join(root, "vnc.sock"),
-			"-qmp": "unix:" + filepath.Join(root, "qmp.sock") + ",server=on,wait=off",
 		} {
 			if len(pairs[flag]) != 1 || pairs[flag][0] != want {
 				t.Errorf("installer=%v: %s is %q, want %q", installer, flag, pairs[flag], want)
 			}
+		}
+		if q := pairs["-qmp"]; len(q) != 2 || q[1] != "unix:"+filepath.Join(root, "input.sock")+",server=on,wait=off" {
+			t.Errorf("installer=%v: monitors %q", installer, q)
 		}
 		joined := " " + strings.Join(args, " ") + " "
 		for _, want := range []string{

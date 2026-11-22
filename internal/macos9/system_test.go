@@ -42,11 +42,15 @@ func TestMacOSXLaunchIsAPowerPCMacOfItsOwn(t *testing.T) {
 			"-name": "exe-mac-osx", "-rtc": "base=utc,clock=vm",
 			"-drive": "file=" + filepath.Join(root, "macosx.qcow2") + ",format=qcow2,media=disk",
 			"-vnc":   "unix:" + filepath.Join(root, "vnc.sock"),
-			"-qmp":   "unix:" + filepath.Join(root, "qmp.sock") + ",server=on,wait=off",
 		} {
 			if len(pairs[flag]) != 1 || pairs[flag][0] != want {
 				t.Errorf("installer=%v: %s is %q, want %q", installer, flag, pairs[flag], want)
 			}
+		}
+		// the monitor the CD drive and tools use, and the daemon's own for the pointer and keys
+		if q := pairs["-qmp"]; len(q) != 2 || q[0] != "unix:"+filepath.Join(root, "qmp.sock")+",server=on,wait=off" ||
+			q[1] != "unix:"+filepath.Join(root, "input.sock")+",server=on,wait=off" {
+			t.Errorf("installer=%v: monitors %q", installer, q)
 		}
 		if got := strings.Join(pairs["-device"], " "); !strings.Contains(got, "usb-tablet") || !strings.Contains(got, "xres=1024,yres=768") {
 			t.Errorf("installer=%v: devices %q", installer, got)

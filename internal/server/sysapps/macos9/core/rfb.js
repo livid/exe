@@ -201,6 +201,7 @@ export default class RFB extends EventTargetMixin {
         this.pointerTrim = 0; // exe: see pointerTarget
         this.swapButtons = false; // exe: see _sendMouse
         this.relativeMotion = false; // exe: see _relativeMouse
+        this.exactPointer = false; // exe: see pointerTarget
         this._serverRelative = false; // exe: the server said its pointer moves by steps
         this._rel = null; // exe: the arrow's place, and the places still to send it to
         // exe: update requests kept in flight. A server that answers each request (exe's
@@ -1420,8 +1421,16 @@ export default class RFB extends EventTargetMixin {
     // absolute pointer. Mac OS X 10.4.11 leaves 7.5% of a tablet's range
     // unused at each edge (pointerTrim 0.15), so the place sent for a guest
     // pixel is that pixel's place inside the range the guest does use. The
-    // app sets pointerTrim; 0 sends the pixel as it is.
+    // app sets pointerTrim; 0 sends the pixel as it is. A whole VNC pixel then
+    // moves the arrow 1.18 pixels, and some pixels cannot be reached: with
+    // exactPointer set the pixel goes as it is, and exe's daemon, told so by
+    // a pseudo-encoding of its own, places the pointer in the tablet's finer
+    // values (internal/macos9 input.go).
     pointerTarget(x, y) {
+        if (this.exactPointer) {
+            this.pointerSent = { x, y, sentX: x, sentY: y, exact: true };
+            return [x, y];
+        }
         const t = this.pointerTrim;
         const sent = !t ? [x, y] :
             [Math.round(this._fbWidth * t / 2 + (1 - t) * (x + 0.5)),
@@ -2482,6 +2491,10 @@ export default class RFB extends EventTargetMixin {
         // by steps, and takes steps as they are (see _relativeMouse)
         if (this.relativeMotion) {
             encs.push(encodings.pseudoEncodingQEMUPointerMotionChange);
+        }
+        // exe: the daemon places the pointer from plain guest pixels (see pointerTarget)
+        if (this.exactPointer) {
+            encs.push(encodings.pseudoEncodingExeExactPointer);
         }
 
         RFB.messages.clientEncodings(this._sock, encs);

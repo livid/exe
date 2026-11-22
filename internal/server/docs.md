@@ -2196,11 +2196,12 @@ describes them. What differs:
   to quit: the keys your own computer keeps for itself.
 - **The pointer** is where your browser's pointer is, as in Mac OS 9, from
   the Installer's first screen on. Mac OS X drives it itself, with nothing
-  loaded into the Mac, and the mouse wheel scrolls. Tiger as installed puts
-  the arrow on the very pixel. Once updated (10.4.11), its driver leaves the
-  edges of a tablet's range unused; the window sees where the arrow lands,
-  allows for it within a few moves of the pointer, and from then on the
-  arrow is within a pixel of yours.
+  loaded into the Mac, and the mouse wheel scrolls. Once updated (10.4.11),
+  its driver leaves the edges of a tablet's range unused; the window sees
+  where the arrow lands and allows for it within a few moves of the
+  pointer. exe then places the arrow in steps finer than a screen pixel, so
+  it lands on the very pixel you point at. A Mac that an older exe started
+  gets this at its next start; until then its arrow can be a pixel off.
 - **CD…** takes images up to 9 GiB, so a dual-layer DVD fits. The Mac
   starts with its drive empty: the install DVD stays in the list, to mount
   when you want Xcode from it.
