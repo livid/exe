@@ -5769,7 +5769,8 @@ figures come through this node: its daemon asks the other one over Node
 Sync's signed link (`GET /v1/peers/<id>/monitor`). That node must run an
 exe of this release or later; the window says so when it does not. With
 **Reduce motion** on in your system, the fan and the die's cells stay
-still.
+still. While the window is rolled up, minimized or on another workspace,
+nothing in it moves; its figures stay current.
 
 ## Darkroom
 

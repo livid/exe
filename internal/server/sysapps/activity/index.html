@@ -432,6 +432,7 @@ const st = {
   now: null,         // at a history's scale, the sample of the moment, for the figures
   histOK: true,      // the node's exe keeps a history (it says which res it answered)
   seq: 0, ctl: null, timer: 0, paused: false, rtt: 0,
+  unseen: false,     // the window is open but out of sight (the desk's "unseen"): no motion
   state: "loading",  // loading | ok | down | old | unsupported | gone
   powerTop: [],      // the most each card drew, for a card that names no limit
   cpuPowerTop: 0,    // the most the processor drew, where it names no limit
@@ -1518,13 +1519,14 @@ function drawFan(c, f, angle, blades) {
 // at about a fiftieth of that; nine blades at the real speed would only
 // flicker.) A new reading is reached over about a second, as a rotor does.
 // The die's lit cells move about and a port's activity lamp blinks ten
-// times a second, as before. It stops while the window is hidden; with
-// less motion one settled frame is drawn.
+// times a second, as before. It stops while the window is hidden or out
+// of sight (rolled up, minimized, on another workspace); with less motion
+// one settled frame is drawn.
 const FAN_TOP = 1.2 * 2 * Math.PI; // radians a second at 100 percent
 const FAN_EASE = 0.5;              // seconds to close most of a change in speed
 let anim = 0, animT = 0, tick = 0;
 function animate() {
-  const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !document.hidden && st.state === "ok";
+  const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !st.unseen && !document.hidden && st.state === "ok";
   if (want && !anim) { animT = 0; anim = requestAnimationFrame(frame); }
   if (!want && anim) { cancelAnimationFrame(anim); anim = 0; }
 }
@@ -1620,6 +1622,9 @@ window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
   if (e.data.exe === "hide") { st.paused = true; clearTimeout(st.timer); st.timer = 0; animate(); }
   else if (e.data.exe === "show") { if (st.paused) { st.paused = false; poll(); } }
+  // open but out of sight (rolled up, minimized, on another workspace): the
+  // figures go on, the fan and the lamps rest until the window is seen
+  else if (e.data.exe === "unseen" || e.data.exe === "seen") { st.unseen = e.data.exe === "unseen"; animate(); }
   // a link that names a node, for a window already open (#show=app:activity?node=<id>)
   else if (e.data.exe === "open" && typeof e.data.node === "string") pick(e.data.node);
 });

@@ -3751,6 +3751,25 @@ function tellApp(w, exe) {
   const fr = w.querySelector && w.querySelector(".app-frame");
   if (fr && fr.contentWindow) { try { fr.contentWindow.postMessage({ exe }, location.origin); } catch (e) {} }
 }
+// An open app window that cannot be seen (rolled up; or kept out of sight
+// by a look's own desk, which says so by wrapping winUnseen: cde.js) tells
+// its app {exe:"unseen"}, and {exe:"seen"} when it can be seen again, so
+// an app with motion of its own rests meanwhile (Activity Monitor). Only a
+// change is told; a closed window is told "hide" and "show" instead, which
+// apps take for a close, and nothing while it is closed. A page loaded
+// anew starts seen (appSightWatch).
+function winUnseen(w) { return w.classList.contains("shaded"); }
+function appSight(w) {
+  if (w.hidden) return;
+  const seen = !winUnseen(w);
+  if (seen === (w._seen !== false)) return;
+  w._seen = seen;
+  tellApp(w, seen ? "seen" : "unseen");
+}
+function appSightWatch(w, fr) {
+  new MutationObserver(() => appSight(w)).observe(w, { attributes: true, attributeFilter: ["class", "hidden"] });
+  fr.addEventListener("load", () => { w._seen = true; appSight(w); });
+}
 function openWin(sel) {
   const w = typeof sel === "string" ? $(sel) : sel;
   if (showAllOn) showAllExit();
@@ -6834,6 +6853,7 @@ function openAppWin(name, args) {
     fr.src = appFrameSrc(name, args);
     $("#desktop").append(w);
     initWindow(w);
+    appSightWatch(w, fr);
     // the app's grow box lives inside its iframe (postMessage bridge), so
     // the edge grips are wired here, with the bridge's own clamps
     if (!MAC_APPS.includes(name)) wireEdges(w, fr, 240, { minH: 120, hPad: 120 });

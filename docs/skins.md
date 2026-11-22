@@ -804,6 +804,20 @@ pattern. The fixes, in the order of their cost:
   Platinum too. It now has a tag from its hash, so a current copy is
   answered 304, and a full copy goes out gzipped, 10 KB
   (`TestCDESheetServed`).
+- **Activity Monitor never rested** (not CDE's: Platinum's too). It
+  draws its fan and lamps 60 times a second while its window is open,
+  rolled up, minimized or on another workspace alike, about 3–4 % of a
+  core. The desk told an app only of a close (`"hide"`), which most apps
+  take as one (Agent Setup starts over, Dict stops speaking). An app
+  window now tells its app `{exe:"unseen"}` when it is open but cannot
+  be seen and `{exe:"seen"}` when it can (`appSight`, by an observer of
+  the window's class and `hidden`; only a change, nothing while closed,
+  told again to a page that loads anew). Platinum counts a rolled-up
+  window; cde.js adds its icons and other workspaces by wrapping
+  `winUnseen`. Activity Monitor stops its motion on "unseen" and keeps
+  fetching. `~/tools/exe-skins/sight-check.js`: 0 frames a second rolled
+  up, minimized, on workspace Two, closed, and reloaded minimized; 60
+  again when seen.
 
 ## Next
 

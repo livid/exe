@@ -86,6 +86,10 @@
   const isIconic = w => st.iconic.includes(w.id);
   const outOfSight = w => isAway(w) || isIconic(w);
   const css = n => getComputedStyle(R).getPropertyValue(n).trim();
+  // an app's window kept out of sight here, an icon or on another
+  // workspace, is unseen as a rolled-up one is: its app is told (appSight)
+  const platinumUnseen = window.winUnseen;
+  window.winUnseen = w => platinumUnseen(w) || w.classList.contains("cde-iconic") || w.classList.contains("cde-away");
 
   // ---- keeping the windows, their icons and the front in step ----
   // the frame's eight notches, on a window that can be resized (dtwm gives
