@@ -577,6 +577,31 @@ the frame's inner line; under CDE they are gone. Checked with
 `~/tools/exe-skins/status-all.js` (17 windows and apps: height, top edge 28px
 above the frame's bottom, nothing reaching under) and `status-shot.js`.
 
+## Step 10: CDE's two faces, Go and Go Mono (2026-11-22)
+
+Livid: the mockup used a CDE-like face; make the look closer to real CDE
+and leave Platinum untouched. CDE has a system font for labels, menus and
+titles and a user font of fixed width for what you type; on Solaris both
+were Lucida by Bigelow & Holmes. The mockup carried Go and Go Mono, the
+same designers' later faces. The look had used whatever Lucida the
+machine has (DejaVu Sans on Linux) and Platinum's fixed-width face.
+
+Now the daemon carries Go, Go Bold and Go Mono 2.010 (golang.org/x/image
+v0.45.0, converted to WOFF2 with every glyph; `platinum/fonts/LICENSE`)
+and serves them at `/platinum/go-*.woff2`, cached a year (a new face
+comes with a new `?v=` in cde.css). Only cde.css names them: its
+`--font` starts with Go and its `--mono` with Go Mono under
+`:root[data-skin="cde"]`, and text fields and text areas take `--mono`
+there, as CDE's did. The size stays 12px, which the layouts are fitted
+to (the mockup's 13px would widen every label). Chinese and Japanese keep
+their own faces after Go. Terminals keep MesloLGS NF: their prompts need
+its symbols, which Go Mono lacks.
+
+Platinum: a Platinum desk with five apps and four windows open fetches no
+font (`~/tools/exe-skins/plat-nofont.js`), and desk-compare and
+titlebar-compare find it the same as the build before. Under CDE no
+window or Front Panel label clips (`font-fit.js`, before and after).
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:

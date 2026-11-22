@@ -25,6 +25,16 @@
    the Control Strip. */
 
 /* ---------- the Crimson palette (cdesktopenv/cde palettes/Crimson.dp) ---------- */
+/* CDE's two faces: a system font for labels, menus and titles, and a user
+   font of fixed width for text that you type. On Solaris both were Lucida
+   by Bigelow & Holmes; Go and Go Mono are the same designers' later faces,
+   and the desk carries them (platinum/fonts, BSD licence), so the look is
+   the same on every machine. A face is fetched only when a rule uses it,
+   and only the rules below do, under the skin: Platinum never loads one.
+   block: the words wait for the face rather than change under the eye. */
+@font-face { font-family: "Go"; font-weight: 400; font-style: normal; font-display: block; src: url("/platinum/go-regular.woff2?v=2.010") format("woff2"); }
+@font-face { font-family: "Go"; font-weight: 700; font-style: normal; font-display: block; src: url("/platinum/go-bold.woff2?v=2.010") format("woff2"); }
+@font-face { font-family: "Go Mono"; font-weight: 400; font-style: normal; font-display: block; src: url("/platinum/go-mono.woff2?v=2.010") format("woff2"); }
 :root[data-skin="cde"] {
   --c1: #B24D7A; --c1t: #DCAEC3; --c1b: #57263C; --c1s: #974168; --c1f: #FFFFFF;
   --c2: #AEB2C3; --c2t: #DCDEE5; --c2b: #5E6069; --c2s: #9497A6; --c2f: #000000;
@@ -37,18 +47,19 @@
   /* a text area that is not a field: set 4, or set 5's top shadow when set
      4's words would be another colour (the skin script works it out) */
   --cta: var(--c4);
-  /* CDE drew in Lucida; Lucida Sans is on Windows and macOS, DejaVu Sans
-     (Bitstream Vera, its cousin) on Linux */
-  --font: "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana, sans-serif;
+  /* the system font, Go; Lucida after it while it loads or for a glyph it
+     lacks. The user font, Go Mono, for fields and text areas */
+  --font: "Go", "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana, sans-serif;
+  --mono: "Go Mono", "Lucida Sans Typewriter", "Lucida Console", "Monaco", ui-monospace, Menlo, monospace;
   /* an app page is its client area: set 5 */
   --bg: var(--c5); --ts: var(--c5t); --bs: var(--c5b); --sel: var(--c5s); --fg: var(--c5f);
   color-scheme: light;
 }
 /* Han and kana come from the language's own face after the Latin ones, as
-   the desk's own stacks say (Lucida has neither) */
-:root[data-skin="cde"]:lang(zh-Hans) { --font: "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana,
+   the desk's own stacks say (Go and Lucida have neither) */
+:root[data-skin="cde"]:lang(zh-Hans) { --font: "Go", "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana,
   "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
-:root[data-skin="cde"]:lang(ja) { --font: "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana,
+:root[data-skin="cde"]:lang(ja) { --font: "Go", "Lucida Sans", "Lucida Grande", "Lucida Sans Unicode", "DejaVu Sans", Verdana,
   "Osaka", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Meiryo", "Noto Sans CJK JP", sans-serif; }
 /* the desk's own page is the workspace: its backdrop and what stands on
    it (icons, the Control Strip) are in set 8, the Front Panel's */
@@ -134,6 +145,9 @@
 
 /* ---------- the workspace ---------- */
 :root[data-skin="cde"] body { font-family: var(--font); }
+/* what you type is in the user font, as CDE's text fields and text areas
+   were; a field an app gives a face of its own by id keeps it */
+:root[data-skin="cde"] :is(input[type=text], input[type=password], input[type=search], input[type=url], input[type=email], input[type=number], input:not([type]), textarea) { font-family: var(--mono); }
 /* the desk's backdrop, a fine stipple of set 8 (an app's page is its own
    ground, set 5, through the map) */
 :root[data-skin="cde"]:has(#menubar) body {

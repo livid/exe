@@ -1319,6 +1319,19 @@ var checkboxCSS string
 //go:embed platinum/cde.css
 var cdeCSS string
 
+// cdeFonts are the CDE look's faces, Go and Go Mono by Bigelow & Holmes
+// (platinum/fonts/LICENSE), served at /platinum/<name>. Only cde.css names
+// them, under :root[data-skin="cde"], so a Platinum page never fetches one.
+//
+//go:embed platinum/fonts/go-regular.woff2
+var cdeFontRegular []byte
+
+//go:embed platinum/fonts/go-bold.woff2
+var cdeFontBold []byte
+
+//go:embed platinum/fonts/go-mono.woff2
+var cdeFontMono []byte
+
 // tokensCSS is the Platinum colours and faces on :root, the desktop's
 // own values, for app windows: served at /platinum/tokens.css.
 //
@@ -1368,6 +1381,13 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Write([]byte(cdeCSS))
+		return
+	case "go-regular.woff2", "go-bold.woff2", "go-mono.woff2":
+		font := map[string][]byte{"go-regular.woff2": cdeFontRegular, "go-bold.woff2": cdeFontBold, "go-mono.woff2": cdeFontMono}[r.PathValue("file")]
+		w.Header().Set("Content-Type", "font/woff2")
+		// the faces never change under a name: a new one comes with a new ?v= in cde.css
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.Write(font)
 		return
 	case "menu.js", "dialog.js":
 		js := menuJS
