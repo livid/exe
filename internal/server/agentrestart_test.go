@@ -309,6 +309,9 @@ func TestTmuxServerLostLive(t *testing.T) {
 		id3 = "55555555-6666-4777-8888-999999999999"
 		id5 = "66666666-7777-4888-8999-aaaaaaaaaaaa"
 	)
+	if id, known := tmuxServerID(); id != "" || !known {
+		t.Fatalf("tmuxServerID with no server = %q, %v; want none, known", id, known)
+	}
 	start("exe-fake-2", id2)
 	start("exe-fake-3", id3)
 	last := s.noteAgentSessions(agents, boot, nil)
@@ -365,6 +368,24 @@ func TestTmuxServerLostLive(t *testing.T) {
 	}
 	if got := stopped(); got != "exe-fake-2,exe-fake-3" {
 		t.Fatalf("stopped %q after the window continued 5", got)
+	}
+}
+
+// Only tmux's own word for a server that is not running counts as none:
+// any other failure, taken for none, would stop every live session.
+func TestTmuxNoServer(t *testing.T) {
+	for msg, want := range map[string]bool{
+		"no server running on /tmp/tmux-1000/default\n":                            true,
+		"error connecting to /tmp/tmux-1000/default (No such file or directory)\n": true,
+		"error connecting to /tmp/tmux-1000/default (Connection refused)\n":        true,
+		"server exited unexpectedly\n":                                             true,
+		"error connecting to /tmp/tmux-1000/default (Permission denied)\n":         false,
+		"server version is too old for client\n":                                   false,
+		"":                                                                         false,
+	} {
+		if got := tmuxNoServer(msg); got != want {
+			t.Errorf("tmuxNoServer(%q) = %v, want %v", msg, got, want)
+		}
 	}
 }
 

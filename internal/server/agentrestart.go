@@ -83,17 +83,32 @@ type agentLiveNote struct {
 }
 
 // tmuxServerID names the agents' tmux server as it runs now — its pid
-// and start time, which no later server shares — or "" with none.
-func tmuxServerID() string {
+// and start time, which no later server shares — or "" when tmux says
+// none runs; false when tmux could not say (no tmux, or another error),
+// which must never pass for a server gone: every live session would be
+// taken in as a lost one.
+func tmuxServerID() (string, bool) {
 	cmd := tmuxCmd("display-message", "-p", "#{pid}:#{start_time}")
 	if cmd == nil {
-		return ""
+		return "", false
 	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
-	if err != nil {
-		return ""
+	if err == nil {
+		id := strings.TrimSpace(string(out))
+		return id, id != ""
 	}
-	return strings.TrimSpace(string(out))
+	return "", tmuxNoServer(stderr.String())
+}
+
+// tmuxNoServer tells tmux's answer for a server that is not running — a
+// socket left behind, none at all, or one that ended as it was asked —
+// from any other failure.
+func tmuxNoServer(msg string) bool {
+	return strings.Contains(msg, "no server running on") || strings.Contains(msg, "server exited unexpectedly") ||
+		strings.Contains(msg, "error connecting to") &&
+			(strings.Contains(msg, "No such file or directory") || strings.Contains(msg, "Connection refused"))
 }
 
 // stoppedSession is one session a host restart ended, or Put Away did:
@@ -150,12 +165,12 @@ func agentList() []hostAgent {
 // when the server changed while it was asked.
 func (s *Server) agentNoteNow(agents []hostAgent, boot string) (agentLiveNote, bool) {
 	note := agentLiveNote{Boot: boot, Sessions: map[string][]agentNote{}}
-	server := tmuxServerID()
+	server, _ := tmuxServerID()
 	if server == "" {
 		return note, false
 	}
 	out, untitled, err := s.agentPanes()
-	if err != nil || tmuxServerID() != server {
+	if again, _ := tmuxServerID(); err != nil || again != server {
 		return note, false
 	}
 	note.Server = server
@@ -263,15 +278,21 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 	if json.Unmarshal(b, &note) != nil || note.Boot == "" {
 		return
 	}
+	server, known := tmuxServerID()
+	if !known {
+		return // tmux could not say what runs: the next call asks again
+	}
 	why := "host restarted"
 	if note.Boot == boot {
-		server := tmuxServerID()
 		if note.Server == "" || server == note.Server || server == "" && !absent {
 			return
 		}
 		why = "tmux server ended"
 	}
-	now, _ := s.agentNoteNow(agents, boot) // after a restart there is normally no server at all
+	now, listed := s.agentNoteNow(agents, boot) // after a restart there is normally no server at all
+	if server != "" && !listed {
+		return // a server runs that could not be listed: nothing is known lost yet
+	}
 	live := map[string]bool{}
 	for _, list := range now.Sessions {
 		for _, n := range list {
