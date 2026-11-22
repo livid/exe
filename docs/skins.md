@@ -537,6 +537,15 @@ desk's did not. Each button now wears its workspace's colour set, the set
 of its backdrop: One set 8, Two set 5, Three set 6, Four set 7; pressed,
 its set's select tone. Looked at in Crimson and Charcoal, pressed and not.
 
+## Step 7: no Icon Editor on the CDE desk (2026-11-22)
+
+Livid: the CDE look does not need the pixel-based Icon Editor. Under CDE
+its action does nothing (`ACTIONS.winicons` and the desk menu's, swapped
+with the others), it is not in the Windows subpanel, and its windows
+(`win-icons`, `win-ic-…`) are kept out of sight rather than closed, since
+closing them would close them on every desk sharing the layout. Back in
+Platinum it is as it was. Checked with `~/tools/exe-skins/ie-check.js`.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:

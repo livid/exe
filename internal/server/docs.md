@@ -414,6 +414,9 @@ On a computer, the CDE look is a CDE desk too.
   workspace; choose it again to bring them back. **Show All Windows** opens
   the **Windows** subpanel, every open window.
 
+The Icon Editor is not on the CDE desk: it paints Platinum's pixel icons.
+Switch to Platinum to use it.
+
 Where windows are minimized and which workspace each lives in belongs to
 this browser. The other desks keep the windows as they are, open or
 closed.

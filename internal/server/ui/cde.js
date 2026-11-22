@@ -75,7 +75,10 @@
   // a window without the CDE frame (a Sticky, an emulated Mac, a display)
   // has no window menu to move it: it lives in every workspace
   const wsOf = w => (!framed(w) ? 0 : st.at[w.id] === undefined ? st.ws : st.at[w.id]);
-  const isAway = w => { const n = wsOf(w); return n !== 0 && n !== st.ws; };
+  // the Icon Editor paints Platinum's pixel icons: not on the CDE desk
+  // (Livid); one another desk opens is kept out of sight here, not closed
+  const isIconEditor = w => w.id === "win-icons" || w.id.startsWith("win-ic-");
+  const isAway = w => { if (isIconEditor(w)) return true; const n = wsOf(w); return n !== 0 && n !== st.ws; };
   const isIconic = w => st.iconic.includes(w.id);
   const outOfSight = w => isAway(w) || isIconic(w);
   const css = n => getComputedStyle(R).getPropertyValue(n).trim();
@@ -261,12 +264,12 @@
   // (hidden, disabled), each doing what its menu item does
   function menuRows(id) {
     return [...document.querySelectorAll(`#${id} > .dd-item, #${id} > .dd-sep`)]
-      .filter(n => !n.hidden && !n.classList.contains("dd-win"))
+      .filter(n => !n.hidden && !n.classList.contains("dd-win") && n.dataset.act !== "winicons")
       .map(n => n.classList.contains("dd-sep") ? "-" : { label: n.textContent.trim(), dis: n.classList.contains("dis"), act: () => n.click() })
       .filter((r, i, a) => r !== "-" || (i > 0 && a[i - 1] !== "-"));
   }
   function windowRows() {
-    return openWindows().filter(w => w.id !== "win-about").sort((a, b) => winLabel(a).localeCompare(winLabel(b)))
+    return openWindows().filter(w => w.id !== "win-about" && !isIconEditor(w)).sort((a, b) => winLabel(a).localeCompare(winLabel(b)))
       .map(w => ({ icon: winIcon(w), label: winLabel(w), check: w.classList.contains("front") && !outOfSight(w), act: () => openWin(w) }));
   }
 
@@ -503,7 +506,7 @@
       window.closeFrontWindow = closeFront;
       orig.csMenuAt = window.csMenuAt;
       window.csMenuAt = placeMenu;
-      for (const [k, f] of [["closewin", closeFront], ["showdesk", showDesk], ["showall", showAll]]) {
+      for (const [k, f] of [["closewin", closeFront], ["showdesk", showDesk], ["showall", showAll], ["winicons", () => {}]]) {
         orig.acts[k] = ACTIONS[k];
         ACTIONS[k] = f;
         if (DESK_ACTS[k]) { orig.desk[k] = DESK_ACTS[k].run; DESK_ACTS[k].run = f; }
