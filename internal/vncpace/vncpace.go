@@ -22,11 +22,20 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 )
 
 // MaxCredits bounds how many updates may be on their way to the viewer: enough for 60 a
 // second over a round trip of 100 ms, few enough that a slow link holds only a short backlog.
 const MaxCredits = 6
+
+// PointerGap spaces the viewer's pointer messages once the server has said its pointer moves
+// by steps (pseudo-encoding -257, x 0). Each is then a step of a mouse on a serial port, QEMU's
+// Sun mouse for Solaris's SPARCstation: QEMU queues 256 bytes for it, 5 a step, and drops what
+// does not fit, and messages that crossed the network bunched together would arrive at once.
+// Measured on the guest, steps 1 ms apart still lost one path in six, 2 ms apart none in 18.
+// The viewer sends at most 500 a second (sysapps/macos9/core/rfb.js), and so does the relay.
+const PointerGap = 2 * time.Millisecond
 
 // Encodings and pseudo-encodings the relay knows the size of.
 const (
@@ -80,8 +89,11 @@ type relay struct {
 	fw, fh      uint16
 	width       uint16
 	height      uint16
-	bpp         int // bytes per pixel of the viewer's pixel format
-	tpixel      int // a Tight pixel: 3 for 32-bit pixels of depth 24
+	bpp         int  // bytes per pixel of the viewer's pixel format
+	tpixel      int  // a Tight pixel: 3 for 32-bit pixels of depth 24
+	relative    bool // the server's pointer moves by steps (PointerGap)
+
+	lastPointer time.Time // when the last pointer message went to the server (viewer side only)
 }
 
 // Relay runs the session until either side closes; it returns the first error, io.EOF for a
@@ -331,6 +343,17 @@ func (r *relay) fromViewer() error {
 		}
 		if msg == nil {
 			continue
+		}
+		if msg[0] == 5 { // PointerEvent
+			r.mu.Lock()
+			relative := r.relative
+			r.mu.Unlock()
+			if relative {
+				if wait := PointerGap - time.Since(r.lastPointer); wait > 0 {
+					time.Sleep(wait)
+				}
+				r.lastPointer = time.Now()
+			}
 		}
 		if err := r.toServer(msg); err != nil {
 			return err
@@ -608,7 +631,11 @@ func (r *relay) update(n int) error {
 			if err := r.lengthPrefixed(); err != nil {
 				return err
 			}
-		case encPointerChange, encQEMUExtKey, encQEMUAudio, encXvp, encExtClipboard:
+		case encPointerChange: // x: 1 for an absolute pointer, 0 for one that moves by steps
+			r.mu.Lock()
+			r.relative = binary.BigEndian.Uint16(h[0:]) == 0
+			r.mu.Unlock()
+		case encQEMUExtKey, encQEMUAudio, encXvp, encExtClipboard:
 		default:
 			return fmt.Errorf("%w: encoding %d", errUnknown, enc)
 		}

@@ -16,6 +16,19 @@ import (
 
 var ErrCDLocked = errors.New("The Mac has locked this CD. Eject it in Finder first. Close programs using it before Force eject; a Mac restart may be needed.")
 
+// cdLocked is ErrCDLocked in a machine's own words (system.cdLocked).
+type cdLocked string
+
+func (e cdLocked) Error() string        { return string(e) }
+func (e cdLocked) Is(target error) bool { return target == ErrCDLocked }
+
+func (m *Manager) errCDLocked() error {
+	if m.sys.cdLocked != "" {
+		return cdLocked(m.sys.cdLocked)
+	}
+	return ErrCDLocked
+}
+
 type CDImage struct {
 	Filename string `json:"filename"`
 	Size     int64  `json:"size"`
@@ -137,7 +150,7 @@ type cdMonitor struct {
 func (m *Manager) cdMonitor(ctx context.Context) (*cdMonitor, error) {
 	c, err := (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, "unix", m.path("qmp.sock"))
 	if err != nil {
-		return nil, errors.New("Cannot reach the Mac’s CD drive. Try again after it has started.")
+		return nil, errors.New("Cannot reach the " + m.noun() + "’s CD drive. Try again after it has started.")
 	}
 	deadline := time.Now().Add(4 * time.Second)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
@@ -149,7 +162,7 @@ func (m *Manager) cdMonitor(ctx context.Context) (*cdMonitor, error) {
 		QMP json.RawMessage `json:"QMP"`
 	}
 	if err = q.dec.Decode(&hello); err == nil && hello.QMP == nil {
-		err = errors.New("Invalid Mac control greeting.")
+		err = errors.New("Invalid emulator control greeting.")
 	}
 	if err == nil {
 		err = q.call("qmp_capabilities", nil, nil)
@@ -186,7 +199,7 @@ func (q *cdMonitor) call(command string, args any, out any) error {
 			return errors.New(r.Error.Description)
 		}
 		if r.Result == nil {
-			return errors.New("Invalid Mac control response.")
+			return errors.New("Invalid emulator control response.")
 		}
 		if out != nil {
 			return json.Unmarshal(r.Result, out)
@@ -206,7 +219,7 @@ func (q *cdMonitor) drive(name string) (*cdBlock, error) {
 			return &b, nil
 		}
 	}
-	return nil, errors.New("This Mac has no CD drive.")
+	return nil, errors.New("This machine has no CD drive.")
 }
 func (m *Manager) CD(ctx context.Context) (CDStatus, error) {
 	m.cdMu.Lock()
@@ -280,7 +293,7 @@ func (m *Manager) ChangeCD(ctx context.Context, name string, force bool) (CDStat
 			return CDStatus{}, err
 		}
 		if b.Locked && !b.TrayOpen {
-			return CDStatus{}, ErrCDLocked
+			return CDStatus{}, m.errCDLocked()
 		}
 	}
 	if name == "" {

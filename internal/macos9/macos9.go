@@ -70,7 +70,14 @@ type Manager struct {
 }
 
 func (m *Manager) newSteps() []Step {
-	titles := []string{"Prepare the emulator", "Download " + m.sys.name, "Verify the download", "Prepare your hard disk", "Start the Mac", "Install " + m.sys.name}
+	disk, last := "Prepare your hard disk", "Install "+m.sys.name
+	if m.sys.diskStep != "" {
+		disk = m.sys.diskStep
+	}
+	if m.sys.lastStep != "" {
+		last = m.sys.lastStep
+	}
+	titles := []string{"Prepare the emulator", "Download " + m.sys.name, "Verify the download", disk, "Start the " + m.noun(), last}
 	steps := make([]Step, len(titles))
 	for i, t := range titles {
 		steps[i] = Step{Title: t, State: "pending"}
@@ -88,7 +95,7 @@ func NewMacOSX(root, runtimeRoot string) *Manager { return newManager(macOSX, ro
 
 func newManager(sys *system, root, runtimeRoot string) *Manager {
 	m := &Manager{sys: sys, root: root, runtimeRoot: runtimeRoot}
-	m.state = Status{Phase: "new", Message: "Your Mac will be set up on this computer.", Steps: m.newSteps()}
+	m.state = Status{Phase: "new", Message: "Your " + m.noun() + " will be set up on this computer.", Steps: m.newSteps()}
 	if b, err := os.ReadFile(filepath.Join(root, "setup.json")); err == nil {
 		var saved Status
 		if json.Unmarshal(b, &saved) == nil && len(saved.Steps) == len(m.state.Steps) {
@@ -112,6 +119,14 @@ func newManager(sys *system, root, runtimeRoot string) *Manager {
 	return m
 }
 func (m *Manager) path(name string) string { return filepath.Join(m.root, name) }
+
+// noun is what setup and status call the machine (system.noun).
+func (m *Manager) noun() string {
+	if m.sys.noun != "" {
+		return m.sys.noun
+	}
+	return "Mac"
+}
 
 // runtimePath names a file of the emulator runtime, which both Macs use.
 func (m *Manager) runtimePath(name string) string { return filepath.Join(m.runtimeRoot, name) }
@@ -152,10 +167,10 @@ func (m *Manager) Status() Status {
 	if !s.Active && s.Installed && s.Phase != "error" {
 		if s.Running {
 			s.Phase = "ready"
-			s.Message = "Your Mac is running."
+			s.Message = "Your " + m.noun() + " is running."
 		} else {
 			s.Phase = "stopped"
-			s.Message = "Your Mac is shut down. Start it whenever you like."
+			s.Message = "Your " + m.noun() + " is shut down. Start it whenever you like."
 		}
 	}
 	return s
@@ -191,7 +206,7 @@ func (m *Manager) Start() error {
 	if m.running() {
 		return nil
 	}
-	m.state = Status{Phase: "setup", Message: "Preparing your Mac…", Steps: m.newSteps(), Active: true}
+	m.state = Status{Phase: "setup", Message: "Preparing your " + m.noun() + "…", Steps: m.newSteps(), Active: true}
 	if err := m.saveLocked(); err != nil {
 		// Saving can fail before the setup worker starts. Keep the failure in
 		// memory so later status polls and a reopened app still explain it.
@@ -227,7 +242,7 @@ func (m *Manager) Start() error {
 			}
 		} else if m.installed() {
 			m.state.Phase = "ready"
-			m.state.Message = "Your Mac is running."
+			m.state.Message = "Your " + m.noun() + " is running."
 		} else {
 			m.state.Phase = "installing"
 			m.state.Message = "Follow the installation guide beside the Mac screen."
@@ -289,10 +304,15 @@ func (m *Manager) prepare(ctx context.Context) error {
 		if err := m.ensureEFIVars(); err != nil {
 			return err
 		}
-	} else if err := m.ensureDisplayDriver(); err != nil {
-		return err
+	} else if !m.sys.sparc {
+		if err := m.ensureDisplayDriver(); err != nil {
+			return err
+		}
 	}
 	m.step(0, "done", m.sys.ready)
+	if m.sys.diskEntry != "" {
+		return m.prepareImage(ctx)
+	}
 	installed := m.installed()
 	if !installed {
 		m.step(1, "working", m.sys.downloading)
@@ -618,6 +638,9 @@ func (m *Manager) ensureRuntime(ctx context.Context) error {
 	if m.sys.x86 {
 		return m.ensureIntelRuntime(ctx)
 	}
+	if m.sys.sparc {
+		return m.ensureSparcRuntime(ctx)
+	}
 	dir := m.runtimePath("runtime")
 	have := false // a runtime here that works, of an older build or of the system's packages
 	if _, err := os.Stat(dir); err == nil {
@@ -702,8 +725,11 @@ func (m *Manager) unpackPackages(ctx context.Context, pkgs []string, validate fu
 			return err
 		}
 	}
-	if err = repairRuntimeFirmware(staging); err != nil {
-		return err
+	// The Macs' VGA firmware; the SPARCstation's TCX display brings its own.
+	if !m.sys.sparc {
+		if err = repairRuntimeFirmware(staging); err != nil {
+			return err
+		}
 	}
 	if err = validate(ctx, staging); err != nil {
 		return err
@@ -719,8 +745,8 @@ func (m *Manager) download(ctx context.Context) error {
 		return err
 	}
 	if _, err := os.Stat(media); err == nil {
-		m.step(2, "working", "Verifying the saved installer…")
-		if err = verifyFile(ctx, media, m.sys.mediaSHA1, m.sys.mediaSize); err == nil {
+		m.step(2, "working", "Verifying the saved "+m.mediaNoun()+"…")
+		if err = m.verifyMedia(ctx, media); err == nil {
 			return nil
 		}
 		if ctx.Err() != nil {
@@ -739,9 +765,9 @@ func (m *Manager) download(ctx context.Context) error {
 			return err
 		}
 	}
-	m.step(1, "done", "Installer downloaded.")
-	m.step(2, "working", "Checking the installer against its published checksum…")
-	if err := verifyFile(ctx, tmp, m.sys.mediaSHA1, m.sys.mediaSize); err != nil {
+	m.step(1, "done", upper(m.mediaNoun())+" downloaded.")
+	m.step(2, "working", "Checking the "+m.mediaNoun()+" against its published checksum…")
+	if err := m.verifyMedia(ctx, tmp); err != nil {
 		if ctx.Err() == nil {
 			os.Remove(tmp) // a wrong file is not what the next try goes on from
 		}
@@ -761,7 +787,7 @@ func (m *Manager) fetch(ctx context.Context, tmp string, have int64) error {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("Installer download failed: %w", err)
+		return fmt.Errorf("%s download failed: %w", upper(m.mediaNoun()), err)
 	}
 	defer resp.Body.Close()
 	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
@@ -771,7 +797,7 @@ func (m *Manager) fetch(ctx context.Context, tmp string, have int64) error {
 		// The whole file, also from a server that does not answer ranges.
 		have, flags = 0, os.O_CREATE|os.O_WRONLY|os.O_TRUNC
 	default:
-		return fmt.Errorf("Installer download returned HTTP %d. Continue to retry.", resp.StatusCode)
+		return fmt.Errorf("%s download returned HTTP %d. Continue to retry.", upper(m.mediaNoun()), resp.StatusCode)
 	}
 	f, err := os.OpenFile(tmp, flags, 0600)
 	if err != nil {
@@ -787,7 +813,7 @@ func (m *Manager) fetch(ctx context.Context, tmp string, have int64) error {
 			if count > m.sys.mediaSize {
 				f.Close()
 				os.Remove(tmp)
-				return errors.New("Installer exceeds its expected size.")
+				return errors.New(upper(m.mediaNoun()) + " exceeds its expected size.")
 			}
 			if _, err = f.Write(buf[:n]); err != nil {
 				f.Close()
@@ -811,6 +837,30 @@ func (m *Manager) fetch(ctx context.Context, tmp string, have int64) error {
 	}
 	return f.Close()
 }
+
+// mediaNoun is what setup calls its download: the installer of a Mac, the
+// disk image of a system that comes installed (system.diskEntry).
+func (m *Manager) mediaNoun() string {
+	if m.sys.diskEntry != "" {
+		return "disk image"
+	}
+	return "installer"
+}
+
+func upper(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
+
+func (m *Manager) verifyMedia(ctx context.Context, path string) error {
+	if err := verifyFile(ctx, path, m.sys.mediaSHA1, m.sys.mediaSize); err != nil {
+		if errors.Is(err, errChecksum) {
+			return errors.New(upper(m.mediaNoun()) + " checksum failed. Continue to download it again.")
+		}
+		return err
+	}
+	return nil
+}
+
+var errChecksum = errors.New("Installer checksum failed. Continue to download it again.")
+
 func verifyFile(ctx context.Context, path, digest string, size int64) error {
 	f, err := os.Open(path)
 	if err != nil {
@@ -837,13 +887,16 @@ func verifyFile(ctx context.Context, path, digest string, size int64) error {
 		}
 	}
 	if count != size || hex.EncodeToString(h.Sum(nil)) != digest {
-		return errors.New("Installer checksum failed. Continue to download it again.")
+		return errChecksum
 	}
 	return nil
 }
 func (m *Manager) launchArgs(installer bool) []string {
 	if m.sys.x86 {
 		return m.intelLaunchArgs(installer)
+	}
+	if m.sys.sparc {
+		return m.sparcLaunchArgs()
 	}
 	args := append([]string{"-L", m.path("firmware"), "-name", m.sys.process}, m.sys.machine(installer)...)
 	args = append(args, "-drive", "file="+strings.ReplaceAll(m.path(m.sys.disk), ",", ",,")+",format=qcow2,media=disk", "-display", "none", "-vnc", "unix:"+m.path("vnc.sock"), "-qmp", "unix:"+m.path("qmp.sock")+",server=on,wait=off", "-monitor", "none", "-serial", "file:"+m.path("serial.log"), "-pidfile", m.path("qemu.pid"), "-daemonize")
@@ -964,7 +1017,7 @@ func (m *Manager) pickPorts(installer bool) (map[string]int, error) {
 			l, err = net.Listen("tcp", "127.0.0.1:0")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("No free port on this computer for the Mac's %s: %w", f.name, err)
+			return nil, fmt.Errorf("No free port on this computer for the %s's %s: %w", m.noun(), f.name, err)
 		}
 		ports[f.name] = l.Addr().(*net.TCPAddr).Port
 		l.Close()

@@ -508,18 +508,18 @@ body.mobile #cstrip { z-index: 5; }
    "display" in its app.json), fitted as an emulated Mac's window is; such a
    window has no edges to drag, the screen gives it its size. */
 .window.fits-display > .win-edge { display: none; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen {
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris, .fits-display).display-fullscreen {
   position: fixed; inset: 0 !important; width: auto !important; height: auto !important;
   min-width: 0; margin: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal) !important;
   border: 0; box-shadow: none; background: #333; z-index: 6000 !important;
   display: flex; flex-direction: column;
 }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen::before { display: none; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen > .titlebar { display: none; }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen > .win-frame {
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris, .fits-display).display-fullscreen::before { display: none; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris, .fits-display).display-fullscreen > .titlebar { display: none; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris, .fits-display).display-fullscreen > .win-frame {
   display: flex; flex: 1; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none;
 }
-#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, .fits-display).display-fullscreen .app-frame { flex: 1; min-height: 0; height: 100% !important; }
+#desktop :is(#win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris, .fits-display).display-fullscreen .app-frame { flex: 1; min-height: 0; height: 100% !important; }
 /* ---- OS 9 grow box corner, a small framework any window can reuse ----
    Add class "grow" to a .window and put a 15×15 grow tile at the frame's
    bottom-right: desktop windows drop in a class="grow-box" SVG (see the
@@ -2105,6 +2105,7 @@ body.mobile th.sorted {
   <div class="dd-item" data-act="macos9">Mac OS 9</div>
   <div class="dd-item" data-act="macosx">Mac OS X</div>
   <div class="dd-item" data-act="macosxintel" id="dd-mac-intel" hidden>Mac OS X Intel</div>
+  <div class="dd-item" data-act="solaris">Solaris</div>
   <div class="dd-sep"></div>
   <div class="dd-item" data-act="join">Node Sync…</div>
   <div class="dd-item" data-act="hubjoin">Join a Hub…</div>
@@ -5025,6 +5026,7 @@ const ACTIONS = {
   macos9: () => openAppWin("macos9"),
   macosx: () => openAppWin("macosx"),
   macosxintel: () => openAppWin("macosxintel"),
+  solaris: () => openAppWin("solaris"),
   cfstatus: () => sumOpen(),
   cfwizard: () => wizOpen(false),
   join: () => joinOpen(),
@@ -5516,6 +5518,7 @@ const DOCS_ICONS = {
   "mac-os-9": DOCS_APP("macos9"),
   "mac-os-x": DOCS_APP("macosx"),
   "mac-os-x-intel": DOCS_APP("macosxintel"),
+  "solaris": DOCS_APP("solaris"),
   "virtual-machines": () => macIcon("running", 16),
   "ssh-from-your-own-terminal": () => KEY_ICON,
   "the-coding-agent": () => $("#chat-icon svg").outerHTML,
@@ -6777,7 +6780,9 @@ function appFrameSrc(name, args) {
 // standard state). An app not listed yet (a window the layout opened
 // before the list came) is not known to be one, and an emulated Mac is
 // not: its window is fitted to the guest's display (fitMacOS9Window).
-const MAC_APPS = ["macos9", "macosx", "macosxintel"]; // the Mac OS 9 app, the Mac OS X app and its Intel one
+// the emulated machines: the Mac OS 9 app, the Mac OS X app and its Intel
+// one, and the Solaris app's SPARCstation
+const MAC_APPS = ["macos9", "macosx", "macosxintel", "solaris"];
 const isMacWin = w => MAC_APPS.some(name => w.id === "win-app-" + name);
 // An app that shows a screen of a size of its own says "display": true in
 // its app.json's window (the VNC app, a disk bundle): its window is fitted

@@ -200,6 +200,9 @@ export default class RFB extends EventTargetMixin {
         this._mouseLastMoveTime = 0;
         this.pointerTrim = 0; // exe: see pointerTarget
         this.swapButtons = false; // exe: see _sendMouse
+        this.relativeMotion = false; // exe: see _relativeMouse
+        this._serverRelative = false; // exe: the server said its pointer moves by steps
+        this._rel = null; // exe: the arrow's place, and the places still to send it to
         // exe: update requests kept in flight. A server that answers each request (exe's
         // QEMU counts them) then sends the next frame while this one is on the way, so a
         // network round trip no longer allows only one frame; to any other server the
@@ -648,6 +651,7 @@ export default class RFB extends EventTargetMixin {
         this._canvas.removeEventListener(this._mouseEvents[0], this._eventHandlers.focusCanvas);
         this._canvas.removeEventListener("touchstart", this._eventHandlers.focusCanvas);
         this._resizeObserver.disconnect();
+        this._relativeStop(); // exe
         this._keyboard.ungrab();
         this._gestures.detach();
         this._sock.close();
@@ -1261,6 +1265,11 @@ export default class RFB extends EventTargetMixin {
             throw new Error("Illegal mouse button mask (mask: " + mask + ")");
         }
 
+        if (this.relativeMotion && this._serverRelative) {
+            this._relativeMouse(this._display.absX(x), this._display.absY(y), mask);
+            return;
+        }
+
         // exe: Apple's own server (Mac OS X 10.4.11) takes the protocol's
         // second button as the Mac's right one and its third as the Mac's
         // middle one, the other way round from every other server. For such
@@ -1276,6 +1285,133 @@ export default class RFB extends EventTargetMixin {
             RFB.messages.extendedPointerEvent(this._sock, px, py, mask);
         } else {
             RFB.messages.pointerEvent(this._sock, px, py, mask);
+        }
+    }
+
+    // exe: a guest whose mouse moves by steps, as QEMU's Sun mouse for Solaris's
+    // SPARCstation does: it can be told how far to go, never where. The app
+    // sets relativeMotion, and when the server says its pointer is relative
+    // (pseudo-encoding -257) each pointer message is a step, sent as 0x7FFF
+    // plus the step, which QEMU passes on as it is. The arrow is put where the
+    // browser's pointer is:
+    // - Homed: steps of 120 up and to the left, enough to cross the screen
+    //   even unaccelerated, put it in the top left corner, where the guest
+    //   stops it. 120, not 127: the mouse's protocol takes a byte of
+    //   0x80–0x87 (-128 to -121) for the start of a packet. Solaris's X
+    //   keeps an arrow stopped at an edge one pixel beyond it: from the
+    //   corner the next step counts from (-1, -1), as xev in the guest shows
+    //   (and from the bottom right one from (width, height)).
+    // - Then steps of at most 4 pixels on each axis, which X takes as they are
+    //   (its default acceleration doubles only steps above a threshold of 4).
+    // - Paced: the guest's serial port queues 256 bytes for the mouse, 5 a
+    //   step, and drops what does not fit, so at most 8 steps go each 16 ms
+    //   (the arrow travels some 2000 pixels a second); the daemon's relay
+    //   spaces them 2 ms apart again (internal/vncpace PointerGap).
+    // The app homes it again (homePointer) whenever the pointer comes onto the
+    // screen, as the guest may have moved it meanwhile, and checks it on the
+    // screen when the pointer rests (relativePointer, relativeNudge,
+    // relativeFound): Solaris now and then applies a step otherwise than it
+    // came, though every byte of it arrives. Buttons change only once the
+    // arrow is where they were pressed.
+    _relativeMouse(x, y, mask) {
+        const r = this._rel || (this._rel = { x: 0, y: 0, mask: 0, home: true, queue: [], timer: null, sent: 0 });
+        x = Math.max(0, Math.min(this._fbWidth - 1, x));
+        y = Math.max(0, Math.min(this._fbHeight - 1, y));
+        mask &= 0x7f;
+        const last = r.queue[r.queue.length - 1];
+        if (last && last.mask === mask) {
+            last.x = x; last.y = y; // a later place for the same buttons replaces the one not reached yet
+        } else {
+            r.queue.push({ x, y, mask });
+        }
+        this._relativePump();
+    }
+
+    homePointer() {
+        if (this._rel) {
+            this._rel.home = true;
+        }
+    }
+
+    // exe: where this viewer believes the arrow is, once every step toward it
+    // has gone and the guest has had time to draw it; null meanwhile.
+    relativePointer() {
+        const r = this._rel;
+        if (!this._serverRelative || !r || r.home || r.queue.length || r.timer || Date.now() - r.sent < 250) {
+            return null;
+        }
+        return { x: r.x, y: r.y, mask: r.mask };
+    }
+
+    // exe: one step and no more, for the app to see which arrow on the screen
+    // moves with it.
+    relativeNudge(dx, dy) {
+        const r = this._rel;
+        if (!r || r.home || r.queue.length || r.timer || this._rfbConnectionState !== 'connected') {
+            return false;
+        }
+        RFB.messages.pointerEvent(this._sock, 0x7FFF + dx, 0x7FFF + dy, r.mask);
+        r.x += dx; r.y += dy; r.sent = Date.now();
+        return true;
+    }
+
+    // exe: the arrow is at (x, y) after all, not where this viewer believed:
+    // take that as its place and bring it to (toX, toY), where the browser's
+    // pointer is.
+    relativeFound(x, y, toX, toY) {
+        const r = this._rel;
+        if (!r || r.home || r.mask || r.queue.length) {
+            return;
+        }
+        r.x = x; r.y = y;
+        this._relativeMouse(toX, toY, 0);
+    }
+
+    _relativeStop() {
+        if (this._rel) {
+            clearTimeout(this._rel.timer);
+        }
+        this._rel = null;
+    }
+
+    _relativePump() {
+        const r = this._rel;
+        if (!r || r.timer || this._rfbConnectionState !== 'connected') {
+            return;
+        }
+        const step = (dx, dy, mask) => RFB.messages.pointerEvent(this._sock, 0x7FFF + dx, 0x7FFF + dy, mask);
+        let budget = 8;
+        while (budget > 0 && r.queue.length) {
+            const w = r.queue[0];
+            if (r.home && r.mask === 0 && w.mask === 0) {
+                const n = Math.ceil(Math.max(this._fbWidth, this._fbHeight) / 120) + 1;
+                for (let i = 0; i < n; i++) {
+                    step(-120, -120, 0);
+                }
+                budget -= n;
+                r.x = r.y = -1;
+                r.home = false;
+                continue;
+            }
+            const dx = Math.max(-4, Math.min(4, w.x - r.x));
+            const dy = Math.max(-4, Math.min(4, w.y - r.y));
+            if (dx || dy) {
+                step(dx, dy, r.mask);
+                r.x += dx; r.y += dy;
+                budget--;
+            } else if (w.mask !== r.mask) {
+                step(0, 0, w.mask);
+                r.mask = w.mask;
+                budget--;
+            } else {
+                r.queue.shift();
+            }
+        }
+        if (budget < 8) {
+            r.sent = Date.now();
+        }
+        if (r.queue.length) {
+            r.timer = setTimeout(() => { r.timer = null; this._relativePump(); }, 16);
         }
     }
 
@@ -2341,6 +2477,11 @@ export default class RFB extends EventTargetMixin {
             encs.push(encodings.pseudoEncodingVMwareCursor);
             encs.push(encodings.pseudoEncodingCursor);
         }
+        // exe: QEMU then says whether the guest's pointer is absolute or moves
+        // by steps, and takes steps as they are (see _relativeMouse)
+        if (this.relativeMotion) {
+            encs.push(encodings.pseudoEncodingQEMUPointerMotionChange);
+        }
 
         RFB.messages.clientEncodings(this._sock, encs);
     }
@@ -2762,6 +2903,13 @@ export default class RFB extends EventTargetMixin {
 
             case encodings.pseudoEncodingQEMUExtendedKeyEvent:
                 this._qemuExtKeyEventSupported = true;
+                return true;
+
+            case encodings.pseudoEncodingQEMUPointerMotionChange:
+                // exe: x is 1 for an absolute pointer, 0 for one that moves
+                // by steps. Where the arrow is, is not known yet.
+                this._serverRelative = this._FBU.x === 0;
+                this._relativeStop();
                 return true;
 
             case encodings.pseudoEncodingQEMUAudio:

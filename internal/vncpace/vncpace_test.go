@@ -290,3 +290,48 @@ func TestRelaySignedInBeginsAtClientInit(t *testing.T) {
 		t.Fatalf("the second request %v, want incremental and the whole screen", r)
 	}
 }
+
+// Once the server says its pointer moves by steps (QEMU's Sun mouse), the viewer's pointer
+// messages reach it PointerGap apart, however bunched they arrive: QEMU queues only 256 bytes
+// for that mouse. An absolute pointer's are not held back.
+func TestRelaySpacesTheStepsOfARelativePointer(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		absolute uint16
+	}{{"relative", 0}, {"absolute", 1}} {
+		t.Run(c.name, func(t *testing.T) {
+			v, s, _ := startPair(t)
+			s.handshake()
+			viewerHandshake(t, v)
+			mustWrite(t, v, []byte{3, 0, 0, 0, 0, 0, 0x03, 0x20, 0x02, 0x58})
+			expectRequest(t, s)
+			u := update(rect(c.absolute, 0, 800, 600, encPointerChange))
+			go s.conn.Write(u)
+			mustRead(t, v, len(u))
+			const n = 30
+			var steps []byte
+			for i := 0; i < n; i++ {
+				steps = append(steps, 5, 0, 0x80, 0x03, 0x7f, 0xff) // 4 to the right: 0x7FFF+4, 0x7FFF
+			}
+			start := time.Now()
+			go v.Write(steps)
+			for i := 0; i < n; i++ {
+				select {
+				case m := <-s.msgs:
+					if m[0] != 5 {
+						t.Fatalf("message %v, want a pointer event", m)
+					}
+				case <-time.After(2 * time.Second):
+					t.Fatalf("%d of %d pointer events reached the server", i, n)
+				}
+			}
+			took := time.Since(start)
+			if c.absolute == 0 && took < (n-1)*PointerGap {
+				t.Fatalf("%d steps in %v, want them %v apart", n, took, PointerGap)
+			}
+			if c.absolute == 1 && took > (n-1)*PointerGap/2 {
+				t.Fatalf("an absolute pointer's %d events took %v", n, took)
+			}
+		})
+	}
+}

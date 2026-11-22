@@ -35,11 +35,19 @@ func (s *Server) macIntelManager() *macos9.Manager {
 	return s.macIntel
 }
 
-// mac is the Mac a request names: the apps have the same API, under
-// /v1/macos9, /v1/macosx and /v1/macosxintel.
+// The Solaris app's SPARCstation has its root, and runtime, of its own.
+func (s *Server) solarisManager() *macos9.Manager {
+	s.sunOnce.Do(func() { s.solaris = macos9.NewSolaris(filepath.Join(s.StateDir, "solaris")) })
+	return s.solaris
+}
+
+// mac is the machine a request names: the apps have the same API, under
+// /v1/macos9, /v1/macosx, /v1/macosxintel and /v1/solaris.
 func (s *Server) mac(r *http.Request) *macos9.Manager {
 	under := func(prefix string) bool { return r.URL.Path == prefix || strings.HasPrefix(r.URL.Path, prefix+"/") }
 	switch {
+	case under("/v1/solaris"):
+		return s.solarisManager()
 	case under("/v1/macosxintel"):
 		return s.macIntelManager()
 	case under("/v1/macosx"):

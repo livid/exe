@@ -2,16 +2,20 @@ import RFB from './core/rfb.js';
 import MacAudio from './audio.js';
 import initCD from './cd.js';
 const $ = s => document.querySelector(s);
-// This script runs both Macs. The page says which one it shows: the API its
-// Mac answers on and the few words that differ (<body data-…>).
+// This script runs the Macs and the Solaris app's SPARCstation. The page
+// says which one it shows: the API it answers on and the few words that
+// differ (<body data-…>): what to call the machine (data-noun) and the Start
+// button (data-start, data-set-up).
 const mac = document.body.dataset;
+const noun = mac.noun || 'Mac', startLabel = mac.start || 'Start Mac';
 const token = new URLSearchParams(location.search).get('token') || '';
 let status, rfb, pending = false, connected = false, nextConnect = 0;
 let errorSource = '', apiOffline = false, connectTimer;
 const audio = new MacAudio();
-const cd = initCD({api: mac.api + '/cd', maxGiB: +mac.cdGib, token, modal:(open, restore) => dialog(open, '#cd-veil', '#cd', '#cd-close', restore)});
+const cd = initCD({api: mac.api + '/cd', maxGiB: +mac.cdGib, token, noun, note: mac.cdNote, modal:(open, restore) => dialog(open, '#cd-veil', '#cd', '#cd-close', restore)});
 let soundWanted = false, soundError = '', soundAttempt = 0;
 function updateSound() {
+  if (!$('#sound')) return; // a machine without sound has no button
   const available = connected && !!rfb?.capabilities.audio;
   $('#sound').hidden = !status?.running;
   $('#sound').disabled = !available;
@@ -37,7 +41,7 @@ async function startSound() {
   } catch (e) { if (attempt === soundAttempt) { soundError = e.message; audio.stop(); } }
   if (attempt === soundAttempt) updateSound();
 }
-$('#sound').onclick = () => {
+if ($('#sound')) $('#sound').onclick = () => {
   soundError = '';
   if (audio.enabled) { soundWanted = false; stopSound(); }
   else { soundWanted = true; startSound(); }
@@ -107,14 +111,14 @@ function fitWindow(canvas) {
   // (a 1px border is one device pixel), and a long guide wraps to any height:
   // sum what is laid out, not each offsetHeight's rounding, and round the
   // total up, or the screen comes out a fraction short of a whole pixel scale.
-  const chromeHeight = Math.ceil(['#bar', '#status', '#guide', '#error'].reduce((sum, selector) => {
+  const chromeHeight = Math.ceil(['#bar', '#status', '#guide', '#error'].filter(s => $(s)).reduce((sum, selector) => {
     const el = $(selector), css = getComputedStyle(el);
     return sum + (el.hidden ? 0 : el.getBoundingClientRect().height + parseFloat(css.marginTop || 0) + parseFloat(css.marginBottom || 0));
   }, parseFloat(getComputedStyle($('main')).borderTopWidth) || 0) - 1e-6);
   // With the setup guide open the window keeps a width the guide reads at.
   // Fitted to a display that had to shrink, a narrower window made the guide
   // longer, which shrank the display again: down to a Mac 200 pixels wide.
-  const guide = $('#guide'), minWidth = !guide.hidden && guide.open ? 640 : 0;
+  const guide = $('#guide'), minWidth = guide && !guide.hidden && guide.open ? 640 : 0;
   const key = [canvas.width, canvas.height, chromeHeight, minWidth, screen.clientWidth, screen.clientHeight, devicePixelRatio].join(':');
   if (key === lastWindowSize) return;
   lastWindowSize = key;
@@ -182,13 +186,16 @@ function setTrim(value, tell) {
   if (tell) fetch(mac.api + '/pointer', {method: 'POST', cache: 'no-store', body: JSON.stringify({trim}),
     headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {})}}).catch(() => {});
 }
-function arrowAt(ctx, x, y) {
+function arrowAt(ctx, x, y, arrow = ARROW) {
   if (x < 1 || y < 1 || x + 10 > ctx.canvas.width || y + 15 > ctx.canvas.height) return false;
-  const px = ctx.getImageData(x - 1, y - 1, 11, 16).data;
+  return arrowIn(ctx.getImageData(x - 1, y - 1, 11, 16).data, 11, 1, 1, arrow);
+}
+// the arrow with its tip at (x, y) of a picture w pixels wide, three pixels allowed wrong
+function arrowIn(px, w, x, y, arrow) {
   let wrong = 0;
-  for (let r = 0; r < ARROW.length; r++) for (let c = 0; c < ARROW[r].length; c++) {
-    const want = ARROW[r][c]; if (want === ' ') continue;
-    const i = (r * 11 + c) * 4, lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]);
+  for (let r = 0; r < arrow.length; r++) for (let c = 0; c < arrow[r].length; c++) {
+    const want = arrow[r][c]; if (want === ' ') continue;
+    const i = ((y - 1 + r) * w + x - 1 + c) * 4, lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]);
     if ((want === 'B' ? hi > 80 : lo < 176) && ++wrong > 3) return false;
   }
   return true;
@@ -210,6 +217,66 @@ function lookForArrow() {
   if (other !== trimVoted) { trimVoted = other; trimVotes = 0; }
   if (++trimVotes >= 3) setTrim(other, true);
 }
+// A mouse that moves by steps cannot be told where to go, only how far, so
+// the viewer's idea of where the arrow is can go stale: when somebody else
+// moved it, the guest put it back in the middle (X restarts after a
+// logout), or Solaris applied a step otherwise than it came (it does, now
+// and then, though every byte arrives). Each time the pointer comes onto
+// the screen with no button held, the arrow is sent to the corner and
+// brought from there. And when the pointer rests, the viewer looks for X's
+// arrow under it on the screen it shows; found elsewhere instead, and moving
+// there with a step of three pixels (a picture of an arrow does not), that
+// is where the arrow is, and it is brought back under the pointer. Over
+// text, a window's edge or while X is busy its arrow has another shape, and
+// the viewer leaves it alone.
+const X_ARROW = [ // X's left_ptr, the SPARCstation's arrow, the same way
+  'WW', 'WBW', 'WBBW', 'WBBBW', 'WBBBBW', 'WBBBBBW', 'WBBBBBBW', 'WBBBBBBBW', 'WBBBBBBBBW', 'WBBBBBWWWW',
+  'WBBWBBW', 'WBW WBBW', 'WW  WBBW', '     WBBW', '     WBBW', '      WW'];
+// every X arrow on the screen, by its tip
+function xArrows(ctx) {
+  const w = ctx.canvas.width, h = ctx.canvas.height, px = ctx.getImageData(0, 0, w, h).data, found = [];
+  for (let y = 1; y + 15 <= h; y++) for (let x = 1; x + 10 <= w; x++) {
+    const tip = (y * w + x) * 4, over = ((y - 1) * w + x - 1) * 4;
+    if (Math.max(px[tip], px[tip + 1], px[tip + 2]) > 80 || Math.min(px[over], px[over + 1], px[over + 2]) < 176) continue;
+    if (arrowIn(px, w, x, y, X_ARROW)) found.push({x, y});
+    if (found.length > 8) break;
+  }
+  return found;
+}
+let checkTimer, checking = false;
+const notArrows = new Set(); // pictures of an arrow, found not to move
+async function checkXArrow(tries = 4) {
+  const client = rfb, canvas = display.querySelector('canvas');
+  if (checking || !connected || !client || !canvas?.width) return;
+  const at = client.relativePointer();
+  if (!at) { if (tries > 0) checkTimer = setTimeout(() => checkXArrow(tries - 1), 300); return; } // steps still going
+  if (at.mask) return;
+  const ctx = canvas.getContext('2d');
+  if (arrowAt(ctx, at.x, at.y, X_ARROW)) return;
+  const seen = xArrows(ctx).filter(p => !notArrows.has(p.x + ',' + p.y) && (p.x !== at.x || p.y !== at.y));
+  if (!seen.length) return;
+  checking = true;
+  try {
+    const d = at.x + 14 < canvas.width && at.y + 19 < canvas.height ? 3 : -3;
+    if (!client.relativeNudge(d, d)) return;
+    let moved;
+    for (let i = 0; i < 10 && !moved && rfb === client; i++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      moved = seen.find(p => arrowAt(ctx, p.x + d, p.y + d, X_ARROW) && !arrowAt(ctx, p.x, p.y, X_ARROW));
+    }
+    if (rfb !== client) return;
+    if (moved) { notArrows.clear(); client.relativeFound(moved.x + d, moved.y + d, at.x, at.y); return; }
+    for (const p of seen) notArrows.add(p.x + ',' + p.y);
+    client.relativeFound(at.x + d, at.y + d, at.x, at.y); // back where it was
+  } finally { checking = false; }
+}
+if (mac.pointer === 'relative') {
+  display.addEventListener('pointerenter', e => { if (!e.buttons) rfb?.homePointer(); });
+  display.addEventListener('pointermove', e => {
+    clearTimeout(checkTimer);
+    if (!e.buttons) checkTimer = setTimeout(checkXArrow, 400);
+  }, true);
+}
 if (trims.length > 1) display.addEventListener('pointermove', e => {
   clearTimeout(restTimer);
   if (!e.buttons) restTimer = setTimeout(lookForArrow, 350);
@@ -222,6 +289,9 @@ function connect() {
   const client = new RFB(display, url.href, {wsProtocols: ['binary']});
   rfb = client; client.scaleViewport = true; client.resizeSession = false; client.background = 'transparent'; // #screen's own ground shows, by day and by night (mac.css)
   client.pointerTrim = trim;
+  // A machine whose mouse moves by steps (the SPARCstation's): the viewer
+  // keeps the arrow under the browser's pointer itself (core/rfb.js).
+  client.relativeMotion = mac.pointer === 'relative';
   // three update requests in flight: exe's QEMU answers each, so frames keep coming while
   // the last one crosses the network (core/rfb.js framesInFlight)
   client.framesInFlight = 3;
@@ -256,7 +326,7 @@ function connect() {
     $('#lamp').classList.remove('on'); $('#mac-keys').disabled = true;
   });
   client.addEventListener('securityfailure', e => {
-    if (rfb === client) error(new Error(e.detail.reason || 'The Mac display connection was refused.'), 'display');
+    if (rfb === client) error(new Error(e.detail.reason || `The ${noun} display connection was refused.`), 'display');
   });
 }
 // A first setup begins as the app opens, unless the page says what it will
@@ -274,7 +344,7 @@ function render(s) {
   for (const el of document.querySelectorAll('[id^="port-"]')) el.textContent = s.ports?.[el.id.slice(5)] || '—';
   renderAgent(s);
   $('#start').hidden = s.active || s.running;
-  $('#start').textContent = s.installed ? 'Start Mac' : s.phase === 'installing' ? 'Resume installer' : asks(s) ? 'Set up Mac' : 'Continue setup';
+  $('#start').textContent = s.installed ? startLabel : s.phase === 'installing' ? 'Resume installer' : asks(s) ? (mac.setUp || 'Set up Mac') : 'Continue setup';
   $('#start').disabled = pending;
   $('#cancel').hidden = !s.active; $('#cancel').disabled = pending;
   $('#setup-loading').hidden = true;
@@ -289,8 +359,10 @@ function render(s) {
   const downloading = s.active && s.total > 0 && s.steps[1].state === 'working';
   $('#download-progress').hidden = !downloading; $('#progress').max = s.total || 1; $('#progress').value = s.bytes;
   $('#transfer').textContent = downloading ? `${(s.bytes / 1048576).toFixed(1)} / ${(s.total / 1048576).toFixed(1)} MiB` : '';
-  $('#guide').hidden = s.installed || (!s.running && s.phase !== 'installing');
-  $('#finish').disabled = s.running || s.active || pending;
+  if ($('#guide')) { // a machine with an installer to guide
+    $('#guide').hidden = s.installed || (!s.running && s.phase !== 'installing');
+    $('#finish').disabled = s.running || s.active || pending;
+  }
   $('#screen').hidden = !s.running;
   $('#bar-help').hidden = !s.running;
   $('#mac-keys-popup').hidden = !s.running; $('#full').hidden = !s.running;
@@ -299,9 +371,9 @@ function render(s) {
   cd.update(s.running);
   $('#cd-group').hidden = !s.running;
   $('#empty').hidden = s.running;
-  $('#empty-text').textContent = s.active ? 'Your Mac is being set up. Open Setup details to follow its progress.' :
+  $('#empty-text').textContent = s.active ? `Your ${noun} is being set up. Open Setup details to follow its progress.` :
     s.phase === 'installing' ? mac.afterInstall :
-    s.installed ? 'Your Mac is shut down. Its files are saved. Click Start Mac to return to the desktop.' :
+    s.installed ? `Your ${noun} is shut down. Its files are saved. Click ${startLabel} to return to the desktop.` :
     asks(s) ? mac.beforeSetup :
     'Open Setup details to review progress, or choose Continue setup to resume.';
   if (s.phase === 'error' || s.phase === 'interrupted') error(new Error(s.message), 'setup');
@@ -398,7 +470,7 @@ $('#start').onclick = async () => {
   if (first && status?.active) setupDetails(true);
 };
 $('#cancel').onclick = () => action('/cancel');
-$('#finish').onclick = async () => {
+if ($('#finish')) $('#finish').onclick = async () => {
   if (pending) return;
   pending = true; clearError();
   try { await api('/finish', 'POST'); render(await api('/start', 'POST')); } catch (e) { error(e); }
@@ -459,8 +531,12 @@ $('#mac-keys').onchange = async e => {
   // A shortcut is its keys by name, joined with "+": the modifiers below, or
   // a letter. A Shift tap alone wakes Energy Saver without typing or running
   // a command; USB tablet movement alone does not wake this guest.
+  // The Sun keyboard's own keys (the Solaris page) go by name too.
   const named = {cmd: [0xffeb, 'MetaLeft'], opt: [0xffe9, 'AltLeft'], shift: [0xffe1, 'ShiftLeft'],
-    esc: [0xff1b, 'Escape'], tab: [0xff09, 'Tab'], space: [0x20, 'Space']};
+    esc: [0xff1b, 'Escape'], tab: [0xff09, 'Tab'], space: [0x20, 'Space'],
+    help: [0xff6a, 'Help'], open: [0x1008ff6b, 'Open'], props: [0x1005ff70, 'Props'], undo: [0xff65, 'Undo'],
+    again: [0xff66, 'Again'], copy: [0x1008ff57, 'Copy'], paste: [0x1008ff6d, 'Paste'], cut: [0x1008ff58, 'Cut'],
+    find: [0xff68, 'Find']};
   const keys = key.split('+').map(k => named[k] || [k.charCodeAt(0), 'Key' + k.toUpperCase()]);
   // Classic Mac OS polls keyboard state; keep each key down long enough.
   for (const [symbol, code] of keys) {

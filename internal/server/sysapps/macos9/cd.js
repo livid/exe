@@ -1,6 +1,6 @@
 // Disc images are node-local. Always display the drive's reported state so
 // ejecting in Finder or changing media from another viewer stays visible.
-export default function initCD({api, maxGiB, token, modal}) {
+export default function initCD({api, maxGiB, token, modal, noun = 'Mac', note = 'Images stay on this computer for your next visit.'}) {
  const $ = s => document.querySelector(s);
  let state = null, busy = false, loading = false, upload = null, generation = 0;
  let nextCheck = 0, macRunning = false, failure = '', library = '';
@@ -28,7 +28,7 @@ export default function initCD({api, maxGiB, token, modal}) {
   $('#cd-images').disabled = busy || !state?.images.length;
   $('#cd-upload').textContent = upload ? 'Cancel upload' : 'Upload image…';
   $('#cd-upload').disabled = busy && !upload;
-  $('#cd-note').textContent = !macRunning ? 'Start the Mac to mount an image.' : 'Images stay on this computer for your next visit.';
+  $('#cd-note').textContent = !macRunning ? `Start the ${noun} to mount an image.` : note;
  }
  function apply(data, selected) {
   state = data; failure = '';

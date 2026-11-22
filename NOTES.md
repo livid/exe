@@ -12,4 +12,4 @@ before it said is kept in CHANGELOG.md.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
 - **Solana**: SPCX and ANT, tokenized shares, and on-chain volume. Drag the ticker menu's rows to reorder.
 - **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.
-- **Activity Monitor**: the CPU's power, a month's cost at SCE's rates, and fans that turn at the card's pace.
+- **Solaris**: Solaris 9 and its CDE desktop on an emulated SPARCstation 5. Choose **Special → Solaris**.

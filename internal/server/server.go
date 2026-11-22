@@ -52,6 +52,8 @@ type Server struct {
 	macOSX     *macos9.Manager
 	intelOnce  sync.Once
 	macIntel   *macos9.Manager
+	sunOnce    sync.Once
+	solaris    *macos9.Manager
 	VMs        vmm.Manager
 	Proxy      *proxy.Proxy
 	KeyPath    string
@@ -347,10 +349,10 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc(m+" /v1/svc/{name}", s.handleServiceRelay)
 		mux.HandleFunc(m+" /v1/svc/{name}/{path...}", s.handleServiceRelay)
 	}
-	// The Mac OS 9 app's Mac, the Mac OS X app's and, on a computer that
-	// can run it, the Mac OS X Intel app's: one API, a root each (s.mac
-	// picks the Mac by the path).
-	macs := []string{"/v1/macos9", "/v1/macosx"}
+	// The Mac OS 9 app's Mac, the Mac OS X app's, on a computer that can
+	// run it the Mac OS X Intel app's, and the Solaris app's SPARCstation:
+	// one API, a root each (s.mac picks the machine by the path).
+	macs := []string{"/v1/macos9", "/v1/macosx", "/v1/solaris"}
 	if macos9.IntelMacHere() {
 		macs = append(macs, "/v1/macosxintel")
 	}

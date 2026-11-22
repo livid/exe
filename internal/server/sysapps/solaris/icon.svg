@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- A SPARCstation 5: its monitor showing CDE's purple backdrop, a window
+       and the Front Panel, on the flat pizza-box case with its floppy slot
+       and lamp. -->
+  <rect x="3.5" y="1.5" width="25" height="19" fill="#ccc" stroke="#000"/>
+  <path fill="#eee" d="M4 2h24v1H4zM4 3h1v17H4z"/>
+  <path fill="#888" d="M5 19h23v1H5zM27 3h1v16h-1z"/>
+  <rect x="6.5" y="4.5" width="19" height="13" fill="#6666be" stroke="#000"/>
+  <path fill="#9a9af4" d="M7 5h18v1H7z"/>
+  <rect x="9.5" y="7.5" width="9" height="6" fill="#eee" stroke="#000"/>
+  <path fill="#9a9af4" d="M10 8h8v1h-8z"/>
+  <path fill="#000" d="M7 14h18v1H7z"/>
+  <path fill="#aaa" d="M7 15h18v2H7z"/>
+  <path fill="#9a9af4" d="M14 15h4v1h-4z"/>
+  <path fill="#000" d="M12 21h1v2h-1zM19 21h1v2h-1z"/>
+  <path fill="#888" d="M13 21h6v2h-6z"/>
+  <rect x="1.5" y="23.5" width="29" height="5" fill="#ccc" stroke="#000"/>
+  <path fill="#eee" d="M2 24h28v1H2z"/>
+  <path fill="#000" d="M19 26h8v1h-8z"/>
+  <path fill="#77bb77" d="M4 26h2v1H4z"/>
+</svg>

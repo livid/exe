@@ -23,6 +23,7 @@ export const encodings = {
     pseudoEncodingDesktopSize: -223,
     pseudoEncodingLastRect: -224,
     pseudoEncodingCursor: -239,
+    pseudoEncodingQEMUPointerMotionChange: -257,
     pseudoEncodingQEMUExtendedKeyEvent: -258,
     pseudoEncodingQEMUAudio: -259,
     pseudoEncodingQEMULedEvent: -261,

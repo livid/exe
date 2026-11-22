@@ -60,6 +60,23 @@ type system struct {
 	// forward. One Mac has the Chat; another with Remote Login has the
 	// forward and no agent.
 	agent bool
+
+	// noun is what the words of setup and status call the machine: "Mac"
+	// when empty, "SPARCstation" for Solaris's (solaris.go).
+	noun string
+	// sparc: a Sun SPARCstation, QEMU's sun4m board emulated in software
+	// (solaris.go), with a runtime of its own.
+	sparc bool
+	// diskEntry: the download is a disk that comes installed, packed in a
+	// zip: this file of the zip, of diskEntrySize bytes, becomes the hard
+	// disk, and there is no installer to boot and no Finish to wait for.
+	diskEntry     string
+	diskEntrySize int64
+	// The titles of setup's fourth and sixth steps where they are not the
+	// Macs' ("Prepare your hard disk", "Install " + name).
+	diskStep, lastStep string
+	// cdLocked: what a refused eject says, where it is not the Macs' words.
+	cdLocked string
 }
 
 // The PowerPC Macs' common parts: exe's own emulator, a Power Mac G4, and

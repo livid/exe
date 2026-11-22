@@ -32,7 +32,7 @@
 (() => {
   const R = document.documentElement;
   const KEY = "exe-cde-desk";
-  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel";
+  const NOT_FRAMED = ".sticky-window, .fits-display, .modal, #win-app-macos9, #win-app-macosx, #win-app-macosxintel, #win-app-solaris";
   const WS = () => [L("One"), L("Two"), L("Three"), L("Four")];
   // the four backdrops, 8 by 8, in colour sets 8, 5, 6 and 7 (the mockup's)
   const TILES = [
@@ -301,6 +301,8 @@
     trash: "trash", "trash-full": "trash-full", window: "window", deskmenu: "menu", sshkey: "key",
     publish: "publish", join: "join", config: "config", cloudflare: "cloudflare", tailscale: "tailscale",
     solana: "solana", search: "search",
+    // the ticker's coins (PX_ICON's keys); SOL's is the Solana icon above
+    pump: "pump", meteora: "meteora", seeker: "seeker", spcx: "spcx", ant: "ant",
     "mon-cpu": "cpu", "mon-mem": "memory", "mon-gpu": "gpu", "mon-net": "network", "mon-disk": "harddisk",
   };
   // an app's icon by its name (any case, no spaces); an app with no drawing
@@ -522,14 +524,16 @@
     return col;
   }
   // a strip control's icon in CDE's art, its lamp in the state the tile's
-  // shows (the desk's own tables); Solana's control keeps the coin of the
-  // token whose price it shows
+  // shows (the desk's own tables); Solana's control shows the coin of the
+  // token whose price it shows, at the size the others have (the tile's
+  // is 16)
   function stripIcon(id) {
     if (!dressing()) return null;
     if (id === "cs-cf") return cdeIcon("cloudflare", 32, CF_LAMP[!cfLast ? "off" : cfLast.status === "ok" ? "ok" : "warn"][0]);
     if (id === "cs-ts") return cdeIcon("tailscale", 32, TS_LAMP[tsLampState()][0]);
     if (id === "cs-mon") return cdeIcon("activity", 32);
     if (id === "cs-ai") return cdeIcon("agentusage", 32);
+    if (id === "cs-sol") return cdeIcon(CDE_FOR_KEY[PX_ICON[pxShown]] || "solana", 32);
     return null;
   }
   // the controls show what the strip's tiles show, as they change
