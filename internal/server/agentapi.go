@@ -238,7 +238,10 @@ func (s *Server) handleAgentSessionPrompt(w http.ResponseWriter, r *http.Request
 	// would load its text over this one's buffer, or land inside its line
 	s.agentPromptMu.Lock()
 	defer s.agentPromptMu.Unlock()
-	load := tmuxCmd("load-buffer", "-b", "exe-prompt", "-")
+	// a buffer is its server's own: the load and the paste go to the
+	// server that has the session
+	socket := tmuxSocketOf(name)
+	load := tmuxOn(socket, "load-buffer", "-b", "exe-prompt", "-")
 	if load == nil {
 		writeErr(w, http.StatusInternalServerError, errors.New("sessions need tmux on this host"))
 		return
@@ -252,18 +255,18 @@ func (s *Server) handleAgentSessionPrompt(w http.ResponseWriter, r *http.Request
 	// not a pane ("can't find pane"), "=name:" is its current window's
 	pane := "=" + name + ":"
 	if say != "" {
-		if out, err := tmuxCmd("send-keys", "-t", pane, "-l", "--", say+" ").CombinedOutput(); err != nil {
+		if out, err := tmuxOn(socket, "send-keys", "-t", pane, "-l", "--", say+" ").CombinedOutput(); err != nil {
 			writeErr(w, http.StatusNotFound, fmt.Errorf("tmux send-keys: %s", strings.TrimSpace(string(out))))
 			return
 		}
 		time.Sleep(300 * time.Millisecond) // the keys are read as typing before the paste begins
 	}
-	if out, err := tmuxCmd("paste-buffer", "-p", "-d", "-b", "exe-prompt", "-t", pane).CombinedOutput(); err != nil {
+	if out, err := tmuxOn(socket, "paste-buffer", "-p", "-d", "-b", "exe-prompt", "-t", pane).CombinedOutput(); err != nil {
 		writeErr(w, http.StatusNotFound, fmt.Errorf("tmux paste-buffer: %s", strings.TrimSpace(string(out))))
 		return
 	}
 	time.Sleep(400 * time.Millisecond) // the CLI takes the paste in before Return lands
-	if out, err := tmuxCmd("send-keys", "-t", pane, "Enter").CombinedOutput(); err != nil {
+	if out, err := tmuxOn(socket, "send-keys", "-t", pane, "Enter").CombinedOutput(); err != nil {
 		writeErr(w, http.StatusInternalServerError, fmt.Errorf("tmux send-keys: %s", strings.TrimSpace(string(out))))
 		return
 	}
@@ -284,7 +287,7 @@ func (s *Server) handleAgentSessionDelete(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusOK, archiveFigures{}) // a stopped session: nothing ran, nothing is freed
 		return
 	}
-	cmd := tmuxCmd("kill-session", "-t", "="+name)
+	cmd := tmuxFor(name, "kill-session", "-t", "="+name)
 	if cmd == nil {
 		writeErr(w, http.StatusInternalServerError, errors.New("sessions need tmux on this host"))
 		return

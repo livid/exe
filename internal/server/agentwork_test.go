@@ -350,7 +350,7 @@ func TestHeldRollout(t *testing.T) {
 func TestHandleAgentWork(t *testing.T) {
 	// a tmux server of the test's own, which is none: no session is listed
 	tmuxSocket = fmt.Sprintf("exe-test-work-%d", os.Getpid())
-	defer func() { tmuxSocket = "" }()
+	defer func() { tmuxSocket = testTmuxNone }()
 	s := &Server{StateDir: t.TempDir()}
 	w := httptest.NewRecorder()
 	s.handleAgentWork(w, httptest.NewRequest("GET", "/v1/agents/work", nil))

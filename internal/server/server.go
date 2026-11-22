@@ -1151,7 +1151,7 @@ func (s *Server) handleHostInfo(w http.ResponseWriter, r *http.Request) {
 	agents := map[string]any{}
 	for app, a := range hostAgents {
 		if agentPath(a) != "" {
-			agents[app] = map[string]any{"dir": s.agentProjectDir(), "sessions": tmuxCmd("-V") != nil, "tasks": true, "ask": true}
+			agents[app] = map[string]any{"dir": s.agentProjectDir(), "sessions": tmuxHere(), "tasks": true, "ask": true}
 		}
 	}
 	mem, disk, build := hostinfo.Mem(), hostinfo.DiskUsage(s.StateDir), hostinfo.BuildInfo()

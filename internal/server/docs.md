@@ -1062,6 +1062,11 @@ the whole machine today.
 
 On a machine with tmux, the column down the window's left lists the agent's
 sessions, one row for each tmux session. Each is a conversation of its own.
+The sessions run on a tmux server of exe's own, so a `tmux kill-server`
+meant for another server cannot end them: that server refuses the command.
+`tmux -L exe attach -t exe-claude-2` picks a session up over SSH. A session
+an earlier exe started stays on tmux's default server until it ends or is
+put away, and is listed with the rest meanwhile.
 
 - **Switch.** Click a row and the window moves to that session.
 - **Start another.** **New…**, under the list, starts another conversation
@@ -1521,8 +1526,8 @@ Nothing is uploaded twice.
 
 On a machine with tmux a Terminal window keeps its shell the way an agent
 window keeps its sessions. Each Terminal is a tmux session of its own, named
-`exe-term-1`, `exe-term-2` and so on, and `tmux attach -t exe-term-2` picks
-one up over SSH.
+`exe-term-1`, `exe-term-2` and so on, on exe's own tmux server, and
+`tmux -L exe attach -t exe-term-2` picks one up over SSH.
 
 - **The shell outlives the window's link.** Reloading the page, closing the
   browser by accident, the laptop sleeping or the daemon restarting only

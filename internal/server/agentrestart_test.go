@@ -68,7 +68,7 @@ func TestHostRestartLive(t *testing.T) {
 			c.Run()
 		}
 	}
-	defer func() { killServer(); tmuxSocket = "" }()
+	defer func() { killServer(); tmuxSocket = testTmuxNone }()
 
 	home := t.TempDir()
 	t.Setenv("CLAUDE_CONFIG_DIR", home)
@@ -150,7 +150,7 @@ func TestHostRestartLive(t *testing.T) {
 	if st := s.stoppedSessions(a); len(st) != 0 {
 		t.Fatalf("a daemon restart stopped %+v", st)
 	}
-	if n := readNote(); n.Server == "" || len(n.Sessions["fake"]) != 2 {
+	if n := readNote(); n.Servers[tmuxSocket] == "" || len(n.Sessions["fake"]) != 2 {
 		t.Fatalf("the note after a daemon restart = %+v, want its server and both sessions", n)
 	}
 
@@ -268,7 +268,7 @@ func TestTmuxServerLostLive(t *testing.T) {
 			c.Run()
 		}
 	}
-	defer func() { killServer(); tmuxSocket = "" }()
+	defer func() { killServer(); tmuxSocket = testTmuxNone }()
 
 	home := t.TempDir()
 	t.Setenv("CLAUDE_CONFIG_DIR", home)
@@ -317,7 +317,7 @@ func TestTmuxServerLostLive(t *testing.T) {
 	last := s.noteAgentSessions(agents, boot, nil)
 	var first agentLiveNote
 	json.Unmarshal(last, &first)
-	if first.Server == "" || len(first.Sessions["fake"]) != 2 {
+	if first.Servers[tmuxSocket] == "" || len(first.Sessions["fake"]) != 2 {
 		t.Fatalf("note %+v, want the server and both sessions", first)
 	}
 
@@ -340,7 +340,7 @@ func TestTmuxServerLostLive(t *testing.T) {
 		}
 	}
 	var note agentLiveNote
-	if json.Unmarshal(last, &note) != nil || note.Server == "" || note.Server == first.Server ||
+	if json.Unmarshal(last, &note) != nil || note.Servers[tmuxSocket] == "" || note.Servers[tmuxSocket] == first.Servers[tmuxSocket] ||
 		len(note.Sessions["fake"]) != 1 || note.Sessions["fake"][0].Name != "exe-fake-5" {
 		t.Fatalf("the note after the loss = %+v, want the new server and session 5 alone", note)
 	}
@@ -431,7 +431,7 @@ func TestPutAwayLive(t *testing.T) {
 			c.Run()
 		}
 	}
-	defer func() { killServer(); tmuxSocket = "" }()
+	defer func() { killServer(); tmuxSocket = testTmuxNone }()
 
 	home := t.TempDir()
 	t.Setenv("CLAUDE_CONFIG_DIR", home)

@@ -5,13 +5,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -48,23 +52,160 @@ var (
 	termPongWait  = 15 * time.Second
 )
 
-// tmuxSocket names the tmux server the agent sessions live on: "" for
-// the user's default server, a -L socket name in tests so they never
-// touch it.
-var tmuxSocket string
+// tmuxSocket names the tmux server the agent and Terminal sessions start
+// on, as tmux's -L does: "exe", a server of exe's own; another name in
+// tests, so they never touch it. Until 2026-11-22 the sessions ran on
+// the user's default server, and any tmux command that missed its own
+// server landed there: twice a scratch script's `TMUX_TMPDIR=<missing
+// folder> tmux kill-server` ended every session at once.
+var tmuxSocket = "exe"
 
-// tmuxCmd is a tmux command on that server, nil without tmux on PATH.
-func tmuxCmd(args ...string) *exec.Cmd {
+// tmuxOldSocket names the server the sessions ran on before exe had one
+// of its own — the user's default — and "" where there is none to ask
+// (tests). A session started there keeps running there, listed with the
+// rest and reached on its own server (tmuxSocketOf), until it ends or is
+// put away; continued, it starts on tmuxSocket. tmuxOldDone is set once
+// that server holds none of exe's sessions (checkOldTmux): from then on
+// it is not asked at all.
+var (
+	tmuxOldSocket = "default"
+	tmuxOldDone   atomic.Bool
+)
+
+// tmuxGuard makes the server tmuxSocket names refuse kill-server, set as
+// each session starts there (tmuxGuardArgs) — on the server in /tmp
+// alone, with no TMUX_TMPDIR: that is the one a tmux command that misses
+// its own server falls back to. A scratch daemon, given a TMUX_TMPDIR of
+// its own, keeps a server its cleanup can end. Off in tests, which end
+// their own servers.
+var tmuxGuard = true
+
+// tmuxRefusal is what kill-server, and the abbreviations tmux would take
+// for it, run instead on exe's server: has-session on a name no session
+// has, so the command fails with this as its message. A target holds no
+// colon or full stop.
+const tmuxRefusal = "has-session -t '=REFUSED kill-server on the exe tmux server - it holds every agent and Terminal session'"
+
+// tmuxGuardArgs are the commands that set the refusal, to follow a
+// new-session on exe's server: tmux keeps them for the life of the
+// server, and only this daemon starts it.
+func tmuxGuardArgs() []string {
+	var args []string
+	for i, name := range []string{"kill-server", "kill-serve", "kill-serv", "kill-ser"} {
+		args = append(args, ";", "set-option", "-s", fmt.Sprintf("command-alias[%d]", 90+i), name+"="+tmuxRefusal)
+	}
+	return args
+}
+
+// tmuxTmpdirWarn says once that TMUX_TMPDIR names no folder.
+var tmuxTmpdirWarn sync.Once
+
+// tmuxOn is a tmux command on the server socket names (-L), nil without
+// tmux on PATH — or with a TMUX_TMPDIR that names no folder: tmux would
+// quietly use /tmp then, which is where the real sessions are, and a
+// scratch daemon started that way would take them for its own. No name
+// is no server: the user's default server is "default", said outright.
+// A new-session on exe's server sets the kill-server refusal too.
+func tmuxOn(socket string, args ...string) *exec.Cmd {
+	if socket == "" {
+		return nil
+	}
 	tmux, err := exec.LookPath("tmux")
 	if err != nil {
 		return nil
 	}
-	if tmuxSocket != "" {
-		args = append([]string{"-L", tmuxSocket}, args...)
+	if dir := os.Getenv("TMUX_TMPDIR"); dir != "" {
+		if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+			tmuxTmpdirWarn.Do(func() {
+				log.Printf("tmux: TMUX_TMPDIR=%s is not a folder; sessions are off, as tmux would use the one in /tmp instead", dir)
+			})
+			return nil
+		}
 	}
-	cmd := exec.Command(tmux, args...)
+	if tmuxGuard && socket == tmuxSocket && os.Getenv("TMUX_TMPDIR") == "" && len(args) > 0 && args[0] == "new-session" {
+		args = append(args, tmuxGuardArgs()...)
+	}
+	cmd := exec.Command(tmux, append([]string{"-L", socket}, args...)...)
 	cmd.Env = withoutTMUX(os.Environ())
 	return cmd
+}
+
+// tmuxCmd is a tmux command on exe's server (tmuxSocket), where every
+// session starts; nil without tmux (tmuxOn).
+func tmuxCmd(args ...string) *exec.Cmd {
+	return tmuxOn(tmuxSocket, args...)
+}
+
+// tmuxHere says whether sessions can run on this host: tmux is on PATH,
+// and TMUX_TMPDIR names a folder when it is set.
+func tmuxHere() bool { return tmuxCmd() != nil }
+
+// tmuxSockets is the servers the sessions may be on: exe's own, and the
+// old one while it may still hold some.
+func tmuxSockets() []string {
+	if tmuxOldAsked() {
+		return []string{tmuxSocket, tmuxOldSocket}
+	}
+	return []string{tmuxSocket}
+}
+
+// tmuxOldAsked says whether the old server may still hold sessions.
+func tmuxOldAsked() bool {
+	return tmuxOldSocket != "" && tmuxOldSocket != tmuxSocket && !tmuxOldDone.Load()
+}
+
+// tmuxHasOn says whether the server socket names has the session.
+func tmuxHasOn(socket, name string) bool {
+	cmd := tmuxOn(socket, "has-session", "-t", "="+name)
+	return cmd != nil && cmd.Run() == nil
+}
+
+// tmuxHas says whether any of the sessions' servers has the session.
+func tmuxHas(name string) bool {
+	return slices.ContainsFunc(tmuxSockets(), func(socket string) bool { return tmuxHasOn(socket, name) })
+}
+
+// tmuxSocketOf names the server that has the session: the old one for a
+// session still running there, else exe's own, where it would start.
+func tmuxSocketOf(name string) string {
+	if tmuxOldAsked() && !tmuxHasOn(tmuxSocket, name) && tmuxHasOn(tmuxOldSocket, name) {
+		return tmuxOldSocket
+	}
+	return tmuxSocket
+}
+
+// tmuxFor is a tmux command on the server that has the session.
+func tmuxFor(name string, args ...string) *exec.Cmd {
+	return tmuxOn(tmuxSocketOf(name), args...)
+}
+
+// tmuxEach runs one listing on each of the sessions' servers and joins
+// what they print; an error only when none answered, which is also how
+// it looks with no server running.
+func tmuxEach(args ...string) (string, error) {
+	var out strings.Builder
+	var last error = errNoTmux
+	answered := false
+	for _, socket := range tmuxSockets() {
+		cmd := tmuxOn(socket, args...)
+		if cmd == nil {
+			return "", errNoTmux
+		}
+		b, err := cmd.Output()
+		if err != nil {
+			last = err
+			continue
+		}
+		answered = true
+		out.Write(b)
+		if len(b) > 0 && b[len(b)-1] != '\n' {
+			out.WriteByte('\n')
+		}
+	}
+	if !answered {
+		return "", last
+	}
+	return out.String(), nil
 }
 
 // withoutTMUX is env less TMUX and TMUX_PANE. A daemon started inside

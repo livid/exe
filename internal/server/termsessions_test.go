@@ -72,7 +72,7 @@ func TestTermSessionsLive(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("HOME", t.TempDir()) // no profile of the user's runs in the test's shells
@@ -265,7 +265,7 @@ func TestTermTitleLive(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("HOME", t.TempDir()) // no profile of the user's runs in the test's shell

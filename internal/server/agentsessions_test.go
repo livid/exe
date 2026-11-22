@@ -174,7 +174,7 @@ func TestAgentSessionsLive(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	s := &Server{StateDir: t.TempDir()}
 	a := hostAgent{app: "sh", bin: "sh", title: "Shell", session: "exe-test-sh"}
@@ -496,7 +496,7 @@ func TestScrollAlternateScreenLive(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	s := &Server{StateDir: t.TempDir()}
 	for _, c := range []struct {
@@ -578,7 +578,7 @@ func TestAgentSessionPromptLive(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	dir := t.TempDir()
 	if out, err := tmuxCmd("new-session", "-d", "-s", "exe-claude-2", "-x", "80", "-y", "24", "sh").CombinedOutput(); err != nil {
@@ -642,7 +642,7 @@ func TestAgentSessionPromptOverlap(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	dir := t.TempDir()
 	for _, name := range []string{"exe-claude-2", "exe-claude-3"} {

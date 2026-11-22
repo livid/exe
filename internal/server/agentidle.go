@@ -55,16 +55,15 @@ type sessionClock struct {
 // tmuxSessionClocks reads every session's clock; an error without tmux,
 // or without a server running.
 func tmuxSessionClocks() (map[string]sessionClock, error) {
-	cmd := tmuxCmd("list-sessions", "-F", "#{session_name}:#{session_activity}:#{session_last_attached}:#{session_attached}")
-	if cmd == nil {
+	if !tmuxHere() {
 		return nil, fmt.Errorf("no tmux on this host")
 	}
-	out, err := cmd.Output()
+	out, err := tmuxEach("list-sessions", "-F", "#{session_name}:#{session_activity}:#{session_last_attached}:#{session_attached}")
 	if err != nil {
 		return nil, err
 	}
 	clocks := map[string]sessionClock{}
-	for _, line := range strings.Split(string(out), "\n") {
+	for _, line := range strings.Split(out, "\n") {
 		f := strings.Split(line, ":")
 		if len(f) != 4 {
 			continue

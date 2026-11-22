@@ -384,7 +384,7 @@ func codexRolloutPath(home, id string) string {
 // over. Where /proc does not say (macOS), "": the session is known from
 // its second turn on.
 func codexHeldRollout(session, home string) string {
-	cmd := tmuxCmd("display-message", "-p", "-t", "="+session+":", "#{pane_pid}")
+	cmd := tmuxFor(session, "display-message", "-p", "-t", "="+session+":", "#{pane_pid}")
 	if cmd == nil || home == "" {
 		return ""
 	}

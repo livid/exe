@@ -149,7 +149,7 @@ func (s *Server) handleAgentCLI(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"os": runtime.GOOS, "arch": runtime.GOARCH,
-		"tmux":         tmuxCmd("-V") != nil,
+		"tmux":         tmuxHere(),
 		"tmux_install": tmuxInstall(runtime.GOOS, os.Geteuid(), cliPath),
 		"tools":        tools,
 		"agents":       agents,

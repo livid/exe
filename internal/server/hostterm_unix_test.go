@@ -36,7 +36,7 @@ func TestTerminalForegroundScrollLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	tmuxSocket = fmt.Sprintf("exe-test-terminal-wheel-%d", os.Getpid())
-	defer func() { tmuxCmd("kill-server").Run(); tmuxSocket = "" }()
+	defer func() { tmuxCmd("kill-server").Run(); tmuxSocket = testTmuxNone }()
 	t.Setenv("HOME", dir)
 	t.Setenv("SHELL", "/bin/sh")
 	s := &Server{StateDir: t.TempDir()}
@@ -159,7 +159,7 @@ func TestAgentIssueLaunch(t *testing.T) {
 		t.Skip("no tmux")
 	}
 	tmuxSocket = fmt.Sprintf("exe-test-issue-%d", os.Getpid())
-	defer func() { tmuxCmd("kill-server").Run(); tmuxSocket = "" }()
+	defer func() { tmuxCmd("kill-server").Run(); tmuxSocket = testTmuxNone }()
 	piece := "It's an issue: $(touch injected); `touch injected`; \\'\"; \\n 中文\n"
 	head := "--do not parse as flags\n"
 	var b strings.Builder

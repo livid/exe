@@ -46,7 +46,7 @@ const archiveSettle = 5 * time.Second
 // pane's process and every descendant, read before the session is
 // killed. Nothing where tmux or /proc does not tell.
 func sessionProcs(session string) []int {
-	cmd := tmuxCmd("list-panes", "-s", "-t", "="+session, "-F", "#{pane_pid}")
+	cmd := tmuxFor(session, "list-panes", "-s", "-t", "="+session, "-F", "#{pane_pid}")
 	if cmd == nil {
 		return nil
 	}

@@ -104,7 +104,8 @@ func TestCodexColumnInteractionOrder(t *testing.T) {
 			writeLines(t, path, codexUser(stamp, "check this"))
 		}
 	}
-	script := "#!/bin/sh\nif [ \"$1\" = list-panes ]; then\ncat <<'ROWS'\n" + strings.Join(panes, "\n") + "\nROWS\nelse\nexit 1\nfi\n"
+	// the daemon names its server first (-L exe)
+	script := "#!/bin/sh\nif [ \"$1\" = -L ]; then shift 2; fi\nif [ \"$1\" = list-panes ]; then\ncat <<'ROWS'\n" + strings.Join(panes, "\n") + "\nROWS\nelse\nexit 1\nfi\n"
 	// Use an absolute cat path since PATH is deliberately isolated.
 	script = strings.Replace(script, "cat <<", "/bin/cat <<", 1)
 	if err := os.WriteFile(filepath.Join(bin, "tmux"), []byte(script), 0o755); err != nil {

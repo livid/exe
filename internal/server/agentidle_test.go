@@ -75,7 +75,7 @@ func TestPutAwayIdleLive(t *testing.T) {
 			c.Run()
 		}
 	}
-	defer func() { killServer(); tmuxSocket = "" }()
+	defer func() { killServer(); tmuxSocket = testTmuxNone }()
 
 	home := t.TempDir()
 	t.Setenv("CLAUDE_CONFIG_DIR", home)

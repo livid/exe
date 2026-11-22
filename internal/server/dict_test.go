@@ -25,8 +25,16 @@ func TestMain(m *testing.M) {
 		fakeCodexAppServer(dir)
 		os.Exit(0)
 	}
+	// no test reaches a real tmux server, exe's or the user's default: a
+	// test that wants one names its own (-L), and ends it with kill-server
+	testTmuxNone = "exe-test-none-" + strconv.Itoa(os.Getpid())
+	tmuxSocket, tmuxOldSocket, tmuxGuard = testTmuxNone, "", false
 	os.Exit(m.Run())
 }
+
+// testTmuxNone is a tmux server no test starts: where tmuxSocket points
+// between the tests that run servers of their own.
+var testTmuxNone string
 
 // fakeDictCodex points the dictionary at the stand-in: a script that runs
 // this test binary as a Codex app server working in dir, whose answer is

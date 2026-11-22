@@ -26,6 +26,22 @@ type unixShell struct {
 	tty   string // the pty's tmux client tty once known (clientTTY)
 	wheel int    // the agent's lines per wheel report (hostAgent.wheel)
 	owed  int    // wheel lines not yet a whole report (Scroll)
+
+	sockMu sync.Mutex
+	sock   string // the tmux server the client is on (-L), "" for no tmux client
+}
+
+// socket is the tmux server the pty's client is on.
+func (s *unixShell) socket() string {
+	s.sockMu.Lock()
+	defer s.sockMu.Unlock()
+	return s.sock
+}
+
+func (s *unixShell) setSocket(socket string) {
+	s.sockMu.Lock()
+	s.sock = socket
+	s.sockMu.Unlock()
 }
 
 func (s *unixShell) Read(p []byte) (int, error)  { return s.f.Read(p) }
@@ -101,7 +117,8 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	}
 	session := a.session
 	cmd := exec.Command(bin, args...)
-	if has := tmuxCmd("has-session", "-t", "="+a.session); has != nil {
+	socket := ""
+	if tmuxHere() {
 		// sessions a lost tmux server took are stopped ones first, so
 		// the window lands where it was rather than on an older row
 		s.noteLostSessions(agentsWith(a), hostBootID(), true)
@@ -111,13 +128,15 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 		}
 		if last != "" {
 			session = last
-			cmd = tmuxCmd("attach-session", "-t", "="+last)
+			socket = tmuxSocketOf(last)
+			cmd = tmuxOn(socket, "attach-session", "-t", "="+last)
 		} else {
-			if has.Run() != nil {
+			if !tmuxHas(a.session) {
 				os.Remove(file)
 				os.Remove(stateFileOf(file))
 			}
-			cmd = tmuxCmd("new-session", "-A", "-s", a.session, "-c", dir, line)
+			socket = tmuxSocketOf(a.session) // the old server, for an icon's session still running there
+			cmd = tmuxOn(socket, "new-session", "-A", "-s", a.session, "-c", dir, line)
 		}
 	} else {
 		os.Remove(file)
@@ -129,7 +148,7 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	if err != nil {
 		return nil, "", err
 	}
-	return &unixShell{f: f, cmd: cmd, wheel: a.wheel}, session, nil
+	return &unixShell{f: f, cmd: cmd, wheel: a.wheel, sock: socket}, session, nil
 }
 
 // agentCommand is the CLI's launch inside a tmux session: the arguments
@@ -232,6 +251,10 @@ func (s *Server) newAgentTaskSession(a hostAgent, name, dir, task string, extra 
 		}
 		line += ` -- "$(cat ` + shQuote(tf) + `; rm -f ` + shQuote(tf) + `)"`
 	}
+	if tmuxOldAsked() && tmuxHasOn(tmuxOldSocket, name) {
+		// still running on the old server: one name, one session
+		return fmt.Errorf("tmux new-session: duplicate session: %s", name)
+	}
 	os.Remove(file)
 	os.Remove(stateFileOf(file))
 	cmd := tmuxCmd("new-session", "-d", "-s", name, "-c", dir, line)
@@ -248,21 +271,33 @@ func (s *Server) newAgentTaskSession(a hostAgent, name, dir, task string, extra 
 
 // tmuxClient finds the pty's tmux client — the one whose pid is the
 // command on the pty — and the session it shows; "" for a pty that is no
-// tmux client (a Terminal window, or an agent run without tmux). Colons
-// separate the fields: neither a tty path nor a session name holds one.
+// tmux client (a Terminal window, or an agent run without tmux). It asks
+// the server the client was last seen on first, then the others, and
+// notes where it found it. Colons separate the fields: neither a tty
+// path nor a session name holds one.
 func (s *unixShell) tmuxClient() (tty, session string) {
-	cmd := tmuxCmd("list-clients", "-F", "#{client_pid}:#{client_tty}:#{client_session}")
-	if cmd == nil {
-		return "", ""
-	}
-	out, err := cmd.Output()
-	if err != nil {
-		return "", ""
-	}
 	pid := strconv.Itoa(s.cmd.Process.Pid)
-	for _, line := range strings.Split(string(out), "\n") {
-		if f := strings.Split(line, ":"); len(f) == 3 && f[0] == pid {
-			return f[1], f[2]
+	last := s.socket()
+	sockets := tmuxSockets()
+	if last != "" {
+		sockets = append([]string{last}, slices.DeleteFunc(sockets, func(x string) bool { return x == last })...)
+	}
+	for _, socket := range sockets {
+		cmd := tmuxOn(socket, "list-clients", "-F", "#{client_pid}:#{client_tty}:#{client_session}")
+		if cmd == nil {
+			return "", ""
+		}
+		out, err := cmd.Output()
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			if f := strings.Split(line, ":"); len(f) == 3 && f[0] == pid {
+				if socket != last {
+					s.setSocket(socket)
+				}
+				return f[1], f[2]
+			}
 		}
 	}
 	return "", ""
@@ -318,7 +353,8 @@ func (s *unixShell) Scroll(lines int) error {
 	if tty == "" {
 		return nil // no tmux client: the browser terminal scrolls itself
 	}
-	out, err := tmuxCmd("display-message", "-p", "-t", tty, "#{alternate_on} #{pane_in_mode} #{pane_width} #{pane_height} #{pane_current_command}").Output()
+	on := s.socket()
+	out, err := tmuxOn(on, "display-message", "-p", "-t", tty, "#{alternate_on} #{pane_in_mode} #{pane_width} #{pane_height} #{pane_current_command}").Output()
 	if err != nil {
 		return fmt.Errorf("tmux display-message: %w", err)
 	}
@@ -343,7 +379,7 @@ func (s *unixShell) Scroll(lines int) error {
 		if !mode {
 			return nil
 		}
-		cmd = tmuxCmd("send-keys", "-t", tty, "-X", "cancel")
+		cmd = tmuxOn(on, "send-keys", "-t", tty, "-X", "cancel")
 	case alt && !mode && wheel > 0:
 		s.mu.Lock()
 		s.owed += lines
@@ -360,19 +396,19 @@ func (s *unixShell) Scroll(lines int) error {
 		cols, _ := strconv.Atoi(f[2])
 		rows, _ := strconv.Atoi(f[3])
 		report := fmt.Sprintf("\x1b[<%d;%d;%dM", button, max(cols/2, 1), max(rows/3, 2))
-		cmd = tmuxCmd("send-keys", "-t", tty, "-l", "-N", strconv.Itoa(reports), report)
+		cmd = tmuxOn(on, "send-keys", "-t", tty, "-l", "-N", strconv.Itoa(reports), report)
 	case alt && !mode:
 		key := "Up"
 		if lines < 0 {
 			key = "Down"
 		}
-		cmd = tmuxCmd("send-keys", "-t", tty, "-N", count, key)
+		cmd = tmuxOn(on, "send-keys", "-t", tty, "-N", count, key)
 	case lines > 0 && mode:
-		cmd = tmuxCmd("send-keys", "-t", tty, "-X", "-N", count, "scroll-up")
+		cmd = tmuxOn(on, "send-keys", "-t", tty, "-X", "-N", count, "scroll-up")
 	case lines > 0:
-		cmd = tmuxCmd("copy-mode", "-e", "-t", tty, ";", "send-keys", "-t", tty, "-X", "-N", count, "scroll-up")
+		cmd = tmuxOn(on, "copy-mode", "-e", "-t", tty, ";", "send-keys", "-t", tty, "-X", "-N", count, "scroll-up")
 	case mode:
-		cmd = tmuxCmd("send-keys", "-t", tty, "-X", "-N", count, "scroll-down")
+		cmd = tmuxOn(on, "send-keys", "-t", tty, "-X", "-N", count, "scroll-down")
 	default:
 		return nil // forward with nothing scrolled back: already live
 	}
@@ -383,18 +419,49 @@ func (s *unixShell) Scroll(lines int) error {
 }
 
 // Switch moves the pty's tmux client to another session; the pty keeps
-// its size and tmux lays the session out for it.
+// its size and tmux lays the session out for it. A session on the other
+// server — the old one, while sessions still run there — is out of
+// switch-client's reach: the client is detached with -E instead, which
+// makes it run, in its own process on the same pty, a client of the
+// other server attached to the session. The window sees the screen
+// drawn again; its link and its tty stay as they were.
 func (s *unixShell) Switch(session string) error {
 	tty := s.clientTTY()
 	if tty == "" {
 		return fmt.Errorf("this window is not a tmux client")
 	}
-	out, err := tmuxCmd("switch-client", "-c", tty, "-t", "="+session).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("switch-client: %s", strings.TrimSpace(string(out)))
+	from, to := s.socket(), tmuxSocketOf(session)
+	if from == to {
+		out, err := tmuxOn(from, "switch-client", "-c", tty, "-t", "="+session).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("switch-client: %s", strings.TrimSpace(string(out)))
+		}
+		s.Scroll(0) // the session comes up live, not where a wheel once left it
+		return nil
 	}
-	s.Scroll(0) // the session comes up live, not where a wheel once left it
-	return nil
+	s.Scroll(0) // a view scrolled back on the server it leaves
+	tmux, err := exec.LookPath("tmux")
+	if err != nil {
+		return err
+	}
+	client := "exec " + shQuote(tmux) + " -L " + shQuote(to) + " attach-session -t " + shQuote("="+session)
+	cmd := tmuxOn(from, "detach-client", "-t", tty, "-E", client)
+	if cmd == nil {
+		return errNoTmux
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("detach-client: %s", strings.TrimSpace(string(out)))
+	}
+	pid := strconv.Itoa(s.cmd.Process.Pid)
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		out, err := tmuxOn(to, "list-clients", "-F", "#{client_pid}:#{client_session}").Output()
+		if err == nil && slices.Contains(strings.Split(string(out), "\n"), pid+":"+session) {
+			s.setSocket(to)
+			s.Scroll(0)
+			return nil
+		}
+	}
+	return fmt.Errorf("the window did not reach %s", session)
 }
 
 // loginShell is the user's shell: $SHELL, else the system's default.
@@ -463,7 +530,8 @@ const termTitleFormat = "#{?#{==:#{pane_title},#{host}},,#{pane_title}}"
 // by a daemon that did not ask for titles sends them too.
 func startTermClient(name string, cols, rows int) (hostShell, error) {
 	sess := "=" + name + ":" // an option's target is a pane: the colon makes the name a session's
-	cmd := tmuxCmd("set-option", "-t", sess, "set-titles", "on",
+	socket := tmuxSocketOf(name)
+	cmd := tmuxOn(socket, "set-option", "-t", sess, "set-titles", "on",
 		";", "set-option", "-t", sess, "set-titles-string", termTitleFormat,
 		";", "attach-session", "-t", "="+name)
 	if cmd == nil {
@@ -477,7 +545,7 @@ func startTermClient(name string, cols, rows int) (hostShell, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &unixShell{f: f, cmd: cmd}, nil
+	return &unixShell{f: f, cmd: cmd, sock: socket}, nil
 }
 
 // startHostShell starts the user's login shell on a pty; a non-empty command

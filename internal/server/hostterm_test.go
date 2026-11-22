@@ -98,7 +98,7 @@ func TestHostTerminalLink(t *testing.T) {
 		if c := tmuxCmd("kill-server"); c != nil {
 			c.Run()
 		}
-		tmuxSocket = ""
+		tmuxSocket = testTmuxNone
 	}()
 	a := hostAgent{app: "testsh", bin: "sh", title: "Shell", session: "exe-test-sh"}
 	hostAgents[a.app] = a

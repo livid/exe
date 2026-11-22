@@ -44,8 +44,11 @@ import (
 // or by a script, as one that missed its own socket did on 2026-11-21,
 // taking every session in every column with it — and the boot id alone
 // would never tell. So the note names the server it was taken on too
-// (tmuxServerID), and a note whose server is no longer the one running
-// is taken in the same way (noteLostSessions): at the daemon's start, and
+// (tmuxServerIDOn) — each server, since exe runs its sessions on one of
+// its own and those an earlier exe started stay on the default one
+// (tmuxSockets), and each session's — and a note whose server is no
+// longer the one running is taken in the same way (noteLostSessions),
+// that server's sessions alone: at the daemon's start, and
 // before a window opens on no session or the column numbers a new one
 // (whatever else they did would land on an old row, or take a lost
 // session's number); and by RunAgentNotes once another server runs. Not
@@ -64,31 +67,94 @@ import (
 // (agentidle.go).
 
 // agentNote is one live session as the note keeps it: enough to show its
-// row again.
+// row again, and the tmux server it runs on (tmuxSockets).
 type agentNote struct {
 	Name         string `json:"name"`
 	Number       int    `json:"number"`
 	Title        string `json:"title,omitempty"`
 	Created      int64  `json:"created"`
 	LastAttached int64  `json:"last_attached,omitempty"`
+	Socket       string `json:"socket,omitempty"`
 }
 
-// agentLiveNote is agents/live.json: the boot it was written in, the
-// tmux server it was taken on ("" for none, and in a note from before
-// servers were named), and each agent's live sessions, by app.
+// agentLiveNote is agents/live.json: the boot it was written in, each
+// tmux server the sessions were on, by -L name, with what it was when
+// the note was taken (tmuxServerIDOn), and each agent's live sessions,
+// by app. Server is the one server a note from before exe had a server
+// of its own names: the user's default server (readLiveNote).
 type agentLiveNote struct {
 	Boot     string                 `json:"boot"`
 	Server   string                 `json:"server,omitempty"`
+	Servers  map[string]string      `json:"servers,omitempty"`
 	Sessions map[string][]agentNote `json:"sessions"`
 }
 
-// tmuxServerID names the agents' tmux server as it runs now — its pid
-// and start time, which no later server shares — or "" when tmux says
-// none runs; false when tmux could not say (no tmux, or another error),
-// which must never pass for a server gone: every live session would be
-// taken in as a lost one.
-func tmuxServerID() (string, bool) {
-	cmd := tmuxCmd("display-message", "-p", "#{pid}:#{start_time}")
+// readLiveNote reads a note. One written before exe had a tmux server of
+// its own names a single server, the default one its sessions were on:
+// it is read as that server's, and so is each session in it — so the
+// restart that brings in exe's server finds nothing lost.
+func readLiveNote(b []byte) (agentLiveNote, bool) {
+	var note agentLiveNote
+	if json.Unmarshal(b, &note) != nil {
+		return note, false
+	}
+	old := tmuxOldSocket
+	if old == "" {
+		old = tmuxSocket
+	}
+	if note.Servers == nil && note.Server != "" {
+		note.Servers = map[string]string{old: note.Server}
+	}
+	note.Server = ""
+	for app, list := range note.Sessions {
+		for i := range list {
+			if list[i].Socket == "" {
+				list[i].Socket = old
+			}
+		}
+		note.Sessions[app] = list
+	}
+	return note, true
+}
+
+// carryNote keeps in note what prev had on a server that no longer runs
+// at all, under the id prev had for it: no server is also how a host
+// going down looks, and a pass then must not drop those sessions from
+// the note. They stay until a pass takes them in as stopped ones
+// (noteLostSessions) — another server under that name, or no server
+// there when the daemon starts or a window opens.
+func carryNote(note *agentLiveNote, prev agentLiveNote) {
+	if prev.Boot != note.Boot {
+		return
+	}
+	for socket, id := range prev.Servers {
+		if id == "" || note.Servers[socket] != "" {
+			continue
+		}
+		if note.Servers == nil {
+			note.Servers = map[string]string{}
+		}
+		note.Servers[socket] = id
+		for app, list := range prev.Sessions {
+			for _, n := range list {
+				if n.Socket == socket {
+					note.Sessions[app] = append(note.Sessions[app], n)
+				}
+			}
+		}
+	}
+}
+
+// tmuxServerID is tmuxServerIDOn for exe's own server.
+func tmuxServerID() (string, bool) { return tmuxServerIDOn(tmuxSocket) }
+
+// tmuxServerIDOn names the tmux server socket names as it runs now — its
+// pid and start time, which no later server shares — or "" when tmux
+// says none runs; false when tmux could not say (no tmux, or another
+// error), which must never pass for a server gone: every live session
+// would be taken in as a lost one.
+func tmuxServerIDOn(socket string) (string, bool) {
+	cmd := tmuxOn(socket, "display-message", "-p", "#{pid}:#{start_time}")
 	if cmd == nil {
 		return "", false
 	}
@@ -165,52 +231,72 @@ func agentList() []hostAgent {
 }
 
 // agentNoteNow is the note of the agents' live sessions under boot, from
-// one listing so every agent's is from the same moment; false when there
-// is no tmux server to ask — the host going down can take it before the
+// one listing of each server (tmuxSockets), so every agent's is from the
+// same moment, each session noted with its server; false when no tmux
+// server runs at all — the host going down can take them before the
 // daemon, and a note written then would say nothing was running — or
-// when the server changed while it was asked.
+// when tmux could not say, or a server changed while it was asked.
 func (s *Server) agentNoteNow(agents []hostAgent, boot string) (agentLiveNote, bool) {
-	note := agentLiveNote{Boot: boot, Sessions: map[string][]agentNote{}}
-	server, _ := tmuxServerID()
-	if server == "" {
-		return note, false
-	}
-	out, untitled, err := s.agentPanes()
-	if again, _ := tmuxServerID(); err != nil || again != server {
-		return note, false
-	}
-	note.Server = server
+	note := agentLiveNote{Boot: boot, Servers: map[string]string{}, Sessions: map[string][]agentNote{}}
 	now := time.Now().Unix()
-	for _, a := range agents {
-		for _, l := range parseAgentSessions(a, out, untitled, now) {
-			note.Sessions[a.app] = append(note.Sessions[a.app], agentNote{Name: l.Name, Number: l.Number,
-				Title: l.Title, Created: l.Created, LastAttached: l.lastAttached})
+	for _, socket := range tmuxSockets() {
+		server, known := tmuxServerIDOn(socket)
+		if !known {
+			return note, false
 		}
+		if server == "" {
+			continue
+		}
+		out, untitled, err := s.agentPanesOn(socket)
+		if again, _ := tmuxServerIDOn(socket); err != nil || again != server {
+			return note, false
+		}
+		note.Servers[socket] = server
+		for _, a := range agents {
+			for _, l := range parseAgentSessions(a, out, untitled, now) {
+				note.Sessions[a.app] = append(note.Sessions[a.app], agentNote{Name: l.Name, Number: l.Number,
+					Title: l.Title, Created: l.Created, LastAttached: l.lastAttached, Socket: socket})
+			}
+		}
+	}
+	if len(note.Servers) == 0 {
+		return note, false
 	}
 	return note, true
 }
 
 // noteAgentSessions writes the note when it differs from last, the one
-// written before, and returns what is in the file now.
+// written before, and returns what is in the file now. The sessions of a
+// server that no longer runs at all stay in it (carryNote) — carried from
+// the file, not from last: a loss taken in since (noteLostSessions), or
+// an Archive, rewrote the file, and what it let go must stay gone.
 func (s *Server) noteAgentSessions(agents []hostAgent, boot string, last []byte) []byte {
 	note, ok := s.agentNoteNow(agents, boot)
 	if !ok {
 		return last
 	}
+	// read, carried and written under the lock: a loss a window takes in
+	// meanwhile is never carried back
+	s.agentStoppedMu.Lock()
+	prev, _ := os.ReadFile(s.agentLiveFile())
+	if was, ok := readLiveNote(prev); ok && was.Boot == boot {
+		for socket, id := range was.Servers {
+			if now := note.Servers[socket]; id != "" && now != "" && now != id {
+				// another server runs: what the last one held is taken
+				// in before the note moves on to the new one
+				s.agentStoppedMu.Unlock()
+				s.noteLostSessions(agents, boot, false)
+				b, _ := os.ReadFile(s.agentLiveFile())
+				return b
+			}
+		}
+		carryNote(&note, was)
+	}
+	defer s.agentStoppedMu.Unlock()
 	b, _ := json.Marshal(note)
 	if bytes.Equal(b, last) {
 		return last
 	}
-	var was agentLiveNote
-	if json.Unmarshal(last, &was) == nil && was.Boot == boot && was.Server != "" && was.Server != note.Server {
-		// another server runs: what the last one held is taken in
-		// before the note moves on to the new one
-		s.noteLostSessions(agents, boot, false)
-		b, _ := os.ReadFile(s.agentLiveFile())
-		return b
-	}
-	s.agentStoppedMu.Lock()
-	defer s.agentStoppedMu.Unlock()
 	if s.writeAgentFile(s.agentLiveFile(), b) != nil {
 		return last
 	}
@@ -229,6 +315,7 @@ func (s *Server) RunAgentNotes(ctx context.Context) {
 	defer t.Stop()
 	for {
 		last = s.noteAgentSessions(agents, boot, last)
+		s.checkOldTmux(agents)
 		select {
 		case <-ctx.Done():
 			return
@@ -280,23 +367,38 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 	if err != nil {
 		return
 	}
-	var note agentLiveNote
-	if json.Unmarshal(b, &note) != nil || note.Boot == "" {
+	note, ok := readLiveNote(b)
+	if !ok || note.Boot == "" {
 		return
 	}
-	server, known := tmuxServerID()
-	if !known {
-		return // tmux could not say what runs: the next call asks again
+	ids := map[string]string{}
+	running := false
+	for _, socket := range tmuxSockets() {
+		id, known := tmuxServerIDOn(socket)
+		if !known {
+			return // tmux could not say what runs: the next call asks again
+		}
+		ids[socket] = id
+		running = running || id != ""
 	}
 	why, cause := "host restarted", ""
+	var lost map[string]bool // the servers whose sessions are taken in; nil for every one
 	if note.Boot == boot {
-		if note.Server == "" || server == note.Server || server == "" && !absent {
+		lost = map[string]bool{}
+		for socket, id := range note.Servers {
+			cur, asked := ids[socket]
+			if !asked || id == "" || cur == id || cur == "" && !absent {
+				continue
+			}
+			lost[socket] = true
+		}
+		if len(lost) == 0 {
 			return
 		}
 		why, cause = "tmux server ended", stoppedTmux
 	}
 	now, listed := s.agentNoteNow(agents, boot) // after a restart there is normally no server at all
-	if server != "" && !listed {
+	if running && !listed {
 		return // a server runs that could not be listed: nothing is known lost yet
 	}
 	live := map[string]bool{}
@@ -310,7 +412,7 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 	added := 0
 	for _, a := range agents {
 		for _, n := range note.Sessions[a.app] {
-			if live[n.Name] || agentSessionNumber(a, n.Name) != n.Number {
+			if lost != nil && !lost[n.Socket] || live[n.Name] || agentSessionNumber(a, n.Name) != n.Number {
 				continue
 			}
 			id := s.agentConversation(a, n.Name)
@@ -326,8 +428,56 @@ func (s *Server) noteLostSessions(agents []hostAgent, boot string, absent bool) 
 		s.saveStoppedLocked()
 		log.Printf("%s: %d agent sessions stopped, to be continued from their columns", why, added)
 	}
+	if lost != nil {
+		// a server not lost that runs no more keeps its sessions noted
+		for socket := range lost {
+			delete(note.Servers, socket)
+		}
+		carryNote(&now, note)
+	}
 	nb, _ := json.Marshal(now)
 	s.writeAgentFile(s.agentLiveFile(), nb)
+}
+
+// checkOldTmux stops asking the old tmux server (tmuxOldSocket) once it
+// holds none of exe's sessions — agents' or Terminals' — and the note
+// keeps none there: each one ended, was put away, or was taken in as a
+// stopped one. Asked again after a restart of the daemon, once.
+func (s *Server) checkOldTmux(agents []hostAgent) {
+	if !tmuxOldAsked() {
+		return
+	}
+	cmd := tmuxOn(tmuxOldSocket, "list-sessions", "-F", "#{session_name}")
+	if cmd == nil {
+		return
+	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil && !tmuxNoServer(stderr.String()) {
+		return
+	}
+	for _, name := range strings.Fields(string(out)) {
+		if termSessionNumber(name) != 0 {
+			return
+		}
+		for _, a := range agents {
+			if agentSessionNumber(a, name) != 0 {
+				return
+			}
+		}
+	}
+	if b, err := os.ReadFile(s.agentLiveFile()); err == nil {
+		if note, ok := readLiveNote(b); ok {
+			for _, list := range note.Sessions {
+				if slices.ContainsFunc(list, func(n agentNote) bool { return n.Socket == tmuxOldSocket }) {
+					return
+				}
+			}
+		}
+	}
+	tmuxOldDone.Store(true)
+	log.Printf("tmux: the %s server holds no session of exe's any more, and is no longer asked", tmuxOldSocket)
 }
 
 // agentConversation is the conversation a session carried, as a resume
@@ -360,8 +510,8 @@ func (s *Server) unnoteAgentSessionLocked(a hostAgent, name string) {
 	if err != nil {
 		return
 	}
-	var note agentLiveNote
-	if json.Unmarshal(b, &note) != nil {
+	note, ok := readLiveNote(b)
+	if !ok {
 		return
 	}
 	list := note.Sessions[a.app]
@@ -460,7 +610,7 @@ func (s *Server) wakeAgentSession(a hostAgent, name string) (bool, error) {
 		s.agentStopped[a.app] = slices.Delete(s.agentStopped[a.app], i, i+1)
 		s.saveStoppedLocked()
 	}
-	if has := tmuxCmd("has-session", "-t", "="+name); has != nil && has.Run() == nil {
+	if tmuxHas(name) {
 		drop()
 		return false, nil
 	}
@@ -559,7 +709,7 @@ func (s *Server) putAwayAgentSession(a hostAgent, name string) (archiveMeasure, 
 	if id == "" {
 		return none, fmt.Errorf("%s has no conversation yet, so there is nothing to continue later", name)
 	}
-	cmd := tmuxCmd("kill-session", "-t", "="+name)
+	cmd := tmuxFor(name, "kill-session", "-t", "="+name)
 	if cmd == nil {
 		return none, errors.New("sessions need tmux on this host")
 	}
@@ -596,7 +746,7 @@ func (s *Server) forgetStopped(a hostAgent, name string) bool {
 	}
 	s.agentStopped[a.app] = slices.Delete(s.agentStopped[a.app], i, i+1)
 	s.saveStoppedLocked()
-	if has := tmuxCmd("has-session", "-t", "="+name); has != nil && has.Run() == nil {
+	if tmuxHas(name) {
 		return false // a live session holds the name again: the status files and the Archive are its
 	}
 	os.Remove(s.agentStatusFile(a, name))

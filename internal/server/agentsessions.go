@@ -197,12 +197,25 @@ func (s *Server) orderSessionColumn(a hostAgent, list []agentSession) {
 	sortAgentSessions(list)
 }
 
-// agentPanes is every pane on the agents' tmux server in
+// agentPanes is every pane on the agents' tmux servers — exe's own and,
+// while sessions still run there, the old one (tmuxSockets) — in
 // tmuxSessionFormat, and what counts as no title there
 // (parseAgentSessions); an error without tmux, or without a server
 // running.
 func (s *Server) agentPanes() (out string, untitled []string, err error) {
-	cmd := tmuxCmd("list-panes", "-a", "-F", tmuxSessionFormat)
+	if !tmuxHere() {
+		return "", nil, errors.New("no tmux on this host")
+	}
+	out, err = tmuxEach("list-panes", "-a", "-F", tmuxSessionFormat)
+	if err != nil {
+		return "", nil, err
+	}
+	return out, s.agentUntitled(), nil
+}
+
+// agentPanesOn is agentPanes on one server.
+func (s *Server) agentPanesOn(socket string) (out string, untitled []string, err error) {
+	cmd := tmuxOn(socket, "list-panes", "-a", "-F", tmuxSessionFormat)
 	if cmd == nil {
 		return "", nil, errors.New("no tmux on this host")
 	}
@@ -210,8 +223,13 @@ func (s *Server) agentPanes() (out string, untitled []string, err error) {
 	if err != nil {
 		return "", nil, err
 	}
+	return string(b), s.agentUntitled(), nil
+}
+
+// agentUntitled is what counts as no title in a pane (parseAgentSessions).
+func (s *Server) agentUntitled() []string {
 	host, _ := os.Hostname()
-	return string(b), []string{host, filepath.Base(s.agentProjectDir())}, nil
+	return []string{host, filepath.Base(s.agentProjectDir())}
 }
 
 // agentSessions lists an agent's sessions on this host's tmux server —
@@ -452,7 +470,7 @@ func (c *agentColumn) archive(name string) error {
 			}
 		}
 	}
-	cmd := tmuxCmd("kill-session", "-t", "="+name)
+	cmd := tmuxFor(name, "kill-session", "-t", "="+name)
 	if cmd == nil {
 		return fmt.Errorf("sessions need tmux on this host")
 	}

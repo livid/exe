@@ -89,24 +89,23 @@ func parseTermSessions(out string) []termSession {
 	return list
 }
 
-// termSessions lists the live Terminal sessions — none without tmux, or
-// without a tmux server running.
+// termSessions lists the live Terminal sessions, on exe's tmux server
+// and the old one (tmuxSockets) — none without tmux, or without a tmux
+// server running.
 func (s *Server) termSessions() []termSession {
-	cmd := tmuxCmd("list-sessions", "-F", tmuxTermFormat)
-	if cmd == nil {
+	if !tmuxHere() {
 		return []termSession{}
 	}
-	out, err := cmd.Output()
+	out, err := tmuxEach("list-sessions", "-F", tmuxTermFormat)
 	if err != nil {
 		return []termSession{}
 	}
-	return parseTermSessions(string(out))
+	return parseTermSessions(out)
 }
 
 // termAlive says whether the named session exists.
 func (s *Server) termAlive(name string) bool {
-	cmd := tmuxCmd("has-session", "-t", "="+name)
-	return cmd != nil && cmd.Run() == nil
+	return tmuxHere() && tmuxHas(name)
 }
 
 // termEndReason is why a window's link to the named session ended, or
@@ -135,7 +134,7 @@ func (s *Server) endTermSession(name string) error {
 	}
 	s.termClosed[name] = true
 	s.termMu.Unlock()
-	cmd := tmuxCmd("kill-session", "-t", "="+name)
+	cmd := tmuxFor(name, "kill-session", "-t", "="+name)
 	if cmd == nil {
 		return errNoTmux
 	}
