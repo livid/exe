@@ -546,6 +546,20 @@ with the others), it is not in the Windows subpanel, and its windows
 closing them would close them on every desk sharing the layout. Back in
 Platinum it is as it was. Checked with `~/tools/exe-skins/ie-check.js`.
 
+## Step 8: the frame's notches where dtwm has them (2026-11-22)
+
+Livid saw the corners of a CDE window not line up (at 150%). Two faults:
+the notches stood at a fixed 22px from the corner, while dtwm's corner
+pieces are as long as the frame and the title bar together, so a notch
+carries on the window-menu button's edge (27px in) on the top and the
+title bar's bottom edge on the sides; and they were background gradients,
+which smear between device pixels at a fractional ratio and ran a pixel
+into the inner line (and broke the rule that a 1px line is a border on a
+box of its own). Now cde.js puts eight small boxes in each window that can
+be resized (`winResizable`; dtwm gives a fixed window no corner pieces),
+each a dark border beside a light one, 3px across the frame up to its
+inner line, placed by cde.css. Looked at zoomed at 1, 1.5 and 2.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:

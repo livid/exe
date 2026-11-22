@@ -84,9 +84,18 @@
   const css = n => getComputedStyle(R).getPropertyValue(n).trim();
 
   // ---- keeping the windows, their icons and the front in step ----
+  // the frame's eight notches, on a window that can be resized (dtwm gives
+  // a window it cannot resize no corner pieces); cde.css places them
+  const NOTCHES = ["n-tl", "n-tr", "n-bl", "n-br", "n-lt", "n-lb", "n-rt", "n-rb"];
+  function notch(w) {
+    const want = framed(w) && winResizable(w), has = w.querySelector(":scope > .cde-notch");
+    if (want && !has) w.append(...NOTCHES.map(k => el("i", { class: "cde-notch " + k, "aria-hidden": "true" })));
+    else if (!want && has) w.querySelectorAll(":scope > .cde-notch").forEach(n => n.remove());
+  }
   function reconcile() {
     if (!on) return;
     for (const w of deskWins()) {
+      notch(w);
       if (!w.hidden && st.at[w.id] === undefined && framed(w)) st.at[w.id] = st.ws;
       const away = !w.hidden && isAway(w), iconic = !w.hidden && isIconic(w);
       w.classList.toggle("cde-away", away);
@@ -600,6 +609,7 @@
     if (fp) { fp.remove(); fp = null; }
     if (iconBox) { iconBox.remove(); iconBox = null; }
     document.querySelectorAll("#desktop .window.cde-away, #desktop .window.cde-iconic").forEach(w => w.classList.remove("cde-away", "cde-iconic"));
+    document.querySelectorAll("#desktop .window > .cde-notch").forEach(n => n.remove());
     document.body.style.removeProperty("--cde-fph");
     document.body.style.removeProperty("--cde-backdrop");
     on = false;

@@ -153,29 +153,34 @@
   background-color: var(--bg); color: var(--fg);
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
   box-shadow: none; padding: 5px;
-  /* the eight notches, 22px from each corner: a dark line and a light one */
-  background-image:
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts)),
-    linear-gradient(var(--bs), var(--bs)), linear-gradient(var(--ts), var(--ts));
-  background-repeat: no-repeat;
-  background-size: 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px, 1px 4px,
-    4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px, 4px 1px;
-  background-position:
-    left 21px top 0, left 22px top 0, right 22px top 0, right 21px top 0,
-    left 21px bottom 0, left 22px bottom 0, right 22px bottom 0, right 21px bottom 0,
-    left 0 top 21px, left 0 top 22px, right 0 top 21px, right 0 top 22px,
-    left 0 bottom 22px, left 0 bottom 21px, right 0 bottom 22px, right 0 bottom 21px;
 }
 :root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel)::before {
   inset: 3px; box-shadow: none; border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs);
 }
 :root[data-skin="cde"] body:not(.mobile) .window:not(.sticky-window, .fits-display, #win-app-macos9, #win-app-macosx, #win-app-macosxintel).shaded { padding-bottom: 5px; }
+/* the eight notches of a window that can be resized (cde.js puts them in):
+   where dtwm's corner pieces end. A corner piece is as long as the frame
+   and the title bar together, so each notch carries an edge on across the
+   frame: on the top and bottom edges the window-menu button's and the
+   maximize button's (27px in from the corner), on the sides the title
+   bar's bottom edge. Each is a groove, a dark border beside a light one,
+   3px across the frame up to its inner line. Borders on boxes of their
+   own, so a notch lands on whole pixels at any ratio. */
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch { position: absolute; z-index: 5; pointer-events: none; box-sizing: content-box; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch:is(.n-tl, .n-tr, .n-bl, .n-br) {
+  width: 0; height: 3px; border-left: 1px solid var(--bs); border-right: 1px solid var(--ts); }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch:is(.n-lt, .n-lb, .n-rt, .n-rb) {
+  width: 3px; height: 0; border-top: 1px solid var(--bs); border-bottom: 1px solid var(--ts); }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-tl { top: 0; left: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-tr { top: 0; right: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-bl { bottom: 0; left: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-br { bottom: 0; right: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-lt { left: 0; top: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-rt { right: 0; top: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-lb { left: 0; bottom: 25px; }
+:root[data-skin="cde"] body.cde-desk .window > .cde-notch.n-rb { right: 0; bottom: 25px; }
+/* a window rolled up to its title bar has no room for the lower side ones */
+:root[data-skin="cde"] body.cde-desk .window.shaded > .cde-notch:is(.n-lb, .n-rb) { display: none; }
 
 /* the title bar: window menu button, title, minimize, maximize, each a
    raised box. The boxes keep their jobs: the left one closes, minimize
