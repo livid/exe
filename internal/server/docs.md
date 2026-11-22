@@ -3838,6 +3838,13 @@ For you:
   writing is a column in its middle. The toolbar goes away while you type
   and comes back when you move the pointer. Press the button again, or
   Escape, to put the window back. Phones do not have the button.
+- **A picture behind the writing.** In full screen, the row of small
+  squares at the bottom right chooses what lies behind the note: its own
+  paper, or one of eight pictures (Ink, Snowfield, Sea, Glade, Dunes,
+  Maple, Mist and Wash). Each picture has a light version by day and a
+  dark one by night, and keeps the writing easy to read. The row goes
+  away with the toolbar while you type. Every desk that syncs uses your
+  choice.
 - **Data that stays yours.** Each app keeps its data in private storage
   on this machine, and joined desks sync it.
 - **Windows that keep up.** When an app's files change, its open windows
