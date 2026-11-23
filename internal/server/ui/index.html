@@ -10334,6 +10334,9 @@ function newTerm() {
     linkHandler: { activate: (e, uri) => openTermLink(uri) },
   });
   liveTerms.add(term);
+  // and leaves the set as it goes: a closed window's terminal is not kept
+  const dispose = term.dispose;
+  term.dispose = function () { liveTerms.delete(term); return dispose.apply(this, arguments); };
   if (!termSymbols) termSymbolsReady.then(() => {
     if (termSymbols) try { term.options.fontFamily = TERM_FONT + TERM_SYMBOLS; } catch (e) {} // a terminal already closed
   });
