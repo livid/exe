@@ -14517,13 +14517,20 @@ function cfStatsVisible() { return !IS_MOBILE && !cstrip.classList.contains("col
 // one tile once it holds more than it shows.
 const cstrip = $("#cstrip"), csTab = $("#cs-tab"), csCF = $("#cs-cf");
 const CF_LAMP = { ok: ["#33cc33", "#99ee99"], warn: ["#ffdd30", "#fff3a0"], off: ["#aaaaaa", "#dddddd"] };
+// a strip tile's icon, written only when it is another: the painters run
+// every few seconds (Activity's every two), and the same art written again
+// is a new tree for the page to style and draw
+function csArt(id, art) {
+  const ico = $("#" + id + " .cs-ico");
+  if (ico && ico._art !== art) { ico.innerHTML = art; ico._art = art; }
+}
 function cfStripPaint() {
   const [lamp, glint] = CF_LAMP[!cfLast ? "off" : cfLast.status === "ok" ? "ok" : "warn"];
-  $("#cs-cf .cs-ico").innerHTML = iconCurrent("cloudflare").replace(/#33cc33/gi, lamp).replace(/#99ee99/gi, glint);
+  csArt("cs-cf", iconCurrent("cloudflare").replace(/#33cc33/gi, lamp).replace(/#99ee99/gi, glint));
   // the figure is what this node's connector is sending out: its answers,
   // what visitors download; a dash until two samples five seconds apart
-  const sent = cfLiveValues().sent, fig = $("#cs-cf .cs-txt");
-  if (fig) fig.textContent = sent === L("Sampling…") ? "—" : sent;
+  const sent = cfLiveValues().sent, fig = $("#cs-cf .cs-txt"), say = sent === L("Sampling…") ? "—" : sent;
+  if (fig && fig.textContent !== say) fig.textContent = say;
   // no browser tooltip on the tile: its menu says all of it
 }
 let csMenuClosedAt = 0;
@@ -14680,7 +14687,7 @@ function pxLine(tok) {
   return tok + " " + pxUSD(q.spot).join("") + (c ? " (" + c + ")" : "") + (k ? " = " + pxSOL(k.spot).join("") : "");
 }
 function pxStripPaint() {
-  $("#cs-sol .cs-ico").innerHTML = iconCurrent(PX_ICON[pxShown]);
+  csArt("cs-sol", iconCurrent(PX_ICON[pxShown]));
   const q = pxQuote(pxShown + "-USD");
   $("#cs-sol .cs-txt").replaceChildren(...(q ? pxUSD(q.spot, true) : ["—"]));
   csSol.title = pxLast ? pxOrder().map(pxLine).join("\n") + "\n" + pxHead() : L("Solana prices — checking…");
@@ -14816,7 +14823,7 @@ const lookNow = () => window.exeScheme ? exeScheme() : "auto";
 const lookName = k => k === "light" ? L("Light") : k === "dark" ? L("Dark") : L("Auto");
 function lookPaint() {
   const k = lookNow();
-  $("#cs-look .cs-ico").innerHTML = iconCurrent("look-" + k);
+  csArt("cs-look", iconCurrent("look-" + k));
   csLook.title = L`Appearance: ${lookName(k)}`;
 }
 function lookStripMenu() {
@@ -14915,7 +14922,7 @@ function auStripPaint() {
   const any = auLast ? auLast.agents.some(a => a.installed) : auSeen === "1";
   csAI.hidden = !any;
   const a = auAgent();
-  $("#cs-ai .cs-ico").innerHTML = iconCurrent(AU_ICON[a ? a.id : auShown]);
+  csArt("cs-ai", iconCurrent(AU_ICON[a ? a.id : auShown]));
   let txt = "—";
   if (a && !auLast.scanning) {
     const w = auFullest(a);
@@ -15163,7 +15170,7 @@ function monFit() {
 }
 function monStripPaint() {
   csMon.hidden = !(monInfo ? true : monSeen === "1");
-  $("#cs-mon .cs-ico").innerHTML = iconCurrent(monSpec(monKind()).icon);
+  csArt("cs-mon", iconCurrent(monSpec(monKind()).icon));
   $("#cs-mon .cs-txt").textContent = monFigure(monKind(), monNow());
   monDraw($("#cs-mon .cs-chart canvas"), monKind());
   if (monLive) {
@@ -15286,7 +15293,7 @@ function tsHead() {
 function tsStripPaint() {
   csTS.hidden = !(tsLast ? tsLast.installed : tsSeen === "1");
   const [lamp, glint] = TS_LAMP[tsLampState()];
-  $("#cs-ts .cs-ico").innerHTML = iconCurrent("tailscale").replace(/#c8dcf8/gi, lamp).replace(/#f0f6ff/gi, glint);
+  csArt("cs-ts", iconCurrent("tailscale").replace(/#c8dcf8/gi, lamp).replace(/#f0f6ff/gi, glint));
   const lines = [tsHead()];
   if (tsLast && tsLast.self) {
     if (tsLast.self.ip) lines.push(tsLast.self.ip);
