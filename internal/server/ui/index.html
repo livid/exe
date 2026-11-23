@@ -16087,10 +16087,21 @@ function appFramesAgain() {
 // A workspace change landed — a peer's file synced in, or another window on
 // this node wrote one. Refresh every open Workspace window, plus any editor
 // (unless it holds unsaved typing) or picture viewer on the changed file.
+// a change reads again the folder windows it can have changed: the one on
+// its folder and each above it (a list shows the folders' dates, and its
+// open folders' items), and each at it or under it (a folder deleted or
+// moved). A window on another folder keeps its listing, and its free
+// space until it reads again.
+const wsWithin = (p, dir) => !dir || p === dir || p.startsWith(dir + "/");
 function workspaceChanged(path, deleted, client) {
   if (client && client === WIN_CLIENT) return; // our own write; already refreshed
+  path = String(path || "").replace(/^\/+|\/+$/g, "");
   if (path === ".Trash" || path.startsWith(".Trash/")) trashLoad();
-  document.querySelectorAll('[id^="win-ws-"]').forEach(w => { if (!w.hidden) loadFinder(w); });
+  const up = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+  document.querySelectorAll('[id^="win-ws-"]').forEach(w => {
+    const dir = w.dataset.path || "";
+    if (!w.hidden && (!path || wsWithin(up, dir) || wsWithin(dir, path))) loadFinder(w);
+  });
   const ed = document.getElementById("win-ed-" + encodeURIComponent(path));
   if (ed && !ed.hidden && !deleted) loadEditor(ed);
   const iv = document.getElementById("win-iv-" + encodeURIComponent(path));
