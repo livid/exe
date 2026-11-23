@@ -15919,11 +15919,12 @@ async function stickiesLoad() {
   stickiesBusy = (async () => {
     let notes;
     try {
-      const r = await api("/v1/apps/" + encodeURIComponent(STICKY_APP) + "/data/notes.json", { cache: "no-store" });
+      // only the notes on the desk, as much of each as a sticky shows
+      // (stickies.go): the whole document is every note, whole
+      const r = await api("/v1/stickies", { cache: "no-store" });
       notes = ((await r.json()) || {}).notes;
     } catch (e) {
-      if (!/\b404\b|not found/i.test(e.message || "")) return; // a line that carries nothing: as it was
-      notes = [];
+      return; // a line that carries nothing, or a document that will not read: as it was
     }
     if (!Array.isArray(notes)) return;
     const up = new Set();

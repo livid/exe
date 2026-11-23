@@ -376,6 +376,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/apps/{app}/data/{path...}", s.handleAppDataGet)
 	mux.HandleFunc("PUT /v1/apps/{app}/data/{path...}", s.handleAppDataPut)
 	mux.HandleFunc("DELETE /v1/apps/{app}/data/{path...}", s.handleAppDataDelete)
+	mux.HandleFunc("GET /v1/stickies", s.handleStickies)
 	mux.HandleFunc("GET /v1/agents/usage", s.handleAgentUsage)
 	mux.HandleFunc("GET /v1/agents/work", s.handleAgentWork)
 	mux.HandleFunc("GET /v1/agents/cli", s.handleAgentCLI)
