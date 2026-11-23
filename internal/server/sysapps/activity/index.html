@@ -1519,27 +1519,45 @@ function drawFan(c, f, angle, blades) {
 // at about a fiftieth of that; nine blades at the real speed would only
 // flicker.) A new reading is reached over about a second, as a rotor does.
 // The die's lit cells move about and a port's activity lamp blinks ten
-// times a second, as before. It stops while the window is hidden or out
+// times a second, as before. Only a turning fan needs every frame: with
+// none turning (a card without a fan, a fan at 0, a port), the picture
+// changes each tenth and is drawn each tenth, on a timer, and the page
+// has nothing to do between. It stops while the window is hidden or out
 // of sight (rolled up, minimized, on another workspace); with less motion
 // one settled frame is drawn.
 const FAN_TOP = 1.2 * 2 * Math.PI; // radians a second at 100 percent
 const FAN_EASE = 0.5;              // seconds to close most of a change in speed
-let anim = 0, animT = 0, tick = 0;
+let anim = 0, animSlow = false, animT = 0, tick = 0;
+function animStop() {
+  if (animSlow) clearTimeout(anim); else cancelAnimationFrame(anim);
+  anim = 0; animSlow = false;
+}
 function animate() {
   const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !st.unseen && !document.hidden && st.state === "ok";
   if (want && !anim) { animT = 0; anim = requestAnimationFrame(frame); }
-  if (!want && anim) { cancelAnimationFrame(anim); anim = 0; }
+  if (!want && anim) animStop();
 }
-function frame(t) {
-  anim = requestAnimationFrame(frame);
+// a turning fan asks for the next frame; else the next tenth comes by the
+// timer, and the frame it asks for is drawn as a tenth
+function frame(t, timed) {
+  let turning = false;
+  try { turning = draw(t, timed); }
+  finally {
+    if (turning) { animSlow = false; anim = requestAnimationFrame(t => frame(t)); }
+    else { animSlow = true; anim = setTimeout(() => { animSlow = false; anim = requestAnimationFrame(t => frame(t, true)); }, 100); }
+  }
+}
+function draw(t, timed) {
   // a frame that came late still turns the fan by the time that passed,
   // up to a quarter second: past that the window was not being drawn
   const dt = animT ? Math.min(0.25, Math.max(0, (t - animT) / 1000)) : 0;
   animT = t;
   tick += dt;
-  const tenth = tick >= 0.1;
-  if (tenth) tick = tick >= 0.2 ? 0 : tick - 0.1;
+  const tenth = timed || tick >= 0.1;
+  if (timed) tick = 0;
+  else if (tenth) tick = tick >= 0.2 ? 0 : tick - 0.1;
   const s = last();
+  let turning = false;
   for (const k of V.cards) {
     const c = s && s.cards ? s.cards[k.i] : null;
     if (!c) continue;
@@ -1550,6 +1568,7 @@ function frame(t) {
       k.spin += (want - k.spin) * (1 - Math.exp(-dt / FAN_EASE));
       if (Math.abs(want - k.spin) < 0.005) k.spin = want;
       k.angle = (k.angle + k.spin * dt) % (2 * Math.PI);
+      if (k.spin > 0) turning = true;
     }
     if (!tenth) {
       if (g.fan && k.spin > 0) drawFan(k.art.getContext("2d"), g.fan, k.angle, true);
@@ -1568,6 +1587,7 @@ function frame(t) {
     drawCard(k, c, s);
   }
   if (tenth && V.net) { V.net.frame++; drawPanel(s); } // the activity lamps blink, the waves pulse
+  return turning;
 }
 REDUCED.addEventListener?.("change", () => { animate(); render(); });
 
