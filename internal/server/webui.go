@@ -16,6 +16,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -59,10 +60,7 @@ var uiAppsHTML []byte
 // each opening in the tab. Like the desk it holds no data; it asks
 // /v1/apps with the desk's token.
 func handleAppsIndex(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("ETag", uiETags["apps.html"])
-	http.ServeContent(w, r, "apps.html", time.Time{}, bytes.NewReader(themed(uiAppsHTML, false)))
+	serveText(w, r, "text/html; charset=utf-8", strings.Trim(uiETags["apps.html"], `"`), themed(uiAppsHTML, false))
 }
 
 //go:embed all:ui
@@ -179,6 +177,15 @@ func buildHeader(next http.Handler) http.Handler {
 	})
 }
 
+// uiTextTypes are the /ui/ files that go out through serveText: text,
+// which gzip packs, and served as it is (a page is themed, so not here).
+var uiTextTypes = map[string]string{
+	".js":   "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
+	".json": "application/json",
+	".svg":  "image/svg+xml",
+}
+
 // uiStatic serves the vendored UI assets (xterm.js etc.) at /ui/.
 var uiStatic = func() http.Handler {
 	sub, err := fs.Sub(uiFS, "ui")
@@ -194,6 +201,14 @@ var uiStatic = func() http.Handler {
 			return
 		}
 		if tag, ok := uiETags[rel]; ok {
+			// a script, a sheet or data goes out gzipped to a browser that
+			// takes it (xterm.js: 284 KB, 66 gzipped), tagged as the rest
+			if ctype, ok := uiTextTypes[strings.ToLower(path.Ext(rel))]; ok {
+				if b, err := fs.ReadFile(sub, rel); err == nil {
+					serveText(w, r, ctype, strings.Trim(tag, `"`), b)
+					return
+				}
+			}
 			// embedded files carry no modtime, so the ETag is what lets
 			// ServeContent answer If-None-Match with a 304; no-cache makes
 			// every use revalidate — the files change with a deploy
@@ -224,10 +239,7 @@ func (s *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 	if ic.ID != defaultNodeIcon {
 		tag += "-" + ic.ID
 	}
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("ETag", `"`+tag+`"`)
-	http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(nodeIconPage(uiPages[lang], lang, ic)))
+	serveText(w, r, "text/html; charset=utf-8", tag, nodeIconPage(uiPages[lang], lang, ic))
 }
 
 // handleServiceWorker serves the desktop's service worker from the root so

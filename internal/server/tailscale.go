@@ -559,7 +559,9 @@ var tsWarm = func(addr string) {
 // button reads them) and stay.
 func (s *Server) handleTailscale(w http.ResponseWriter, r *http.Request) {
 	res := s.tailscaleStatus(r.Context(), r.URL.Query().Get("force") != "")
-	writeJSON(w, http.StatusOK, s.tsDecorate(res, r))
+	// gzipped to a browser that takes it: a desk asks every 30 s, and a
+	// tailnet's peers make it 10 KB. Not tagged: checked_at changes each time
+	writeMonitorJSON(w, r, s.tsDecorate(res, r))
 }
 
 // POST /v1/tailscale/set {action: up|down|login|set|serve_desk, key, value}

@@ -330,7 +330,14 @@ func (s *Server) loadAppMeta(root, name string) (*appMeta, error) {
 }
 
 func (s *Server) handleApps(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.listApps(true))
+	// tagged, so a desk asking again (each wake, each stream reopened) is
+	// answered 304 while no app has changed
+	b, err := json.Marshal(s.listApps(true))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	serveText(w, r, "application/json", "", b)
 }
 
 // listApps is every app the desk can open, with its code's version; quiet
@@ -420,6 +427,11 @@ func (s *Server) appStatic() http.Handler {
 		w.Header().Set("Cache-Control", "no-cache")
 		// an app's page and its stylesheets go out with a night (themed.go)
 		if serveThemedApp(w, r, files, strings.TrimPrefix(r.URL.Path, "/apps/")) {
+			return
+		}
+		// and a script or data file tagged and gzipped (serveText): a
+		// system app's files are embedded and carry no date to be asked by
+		if serveAppText(w, r, files, strings.TrimPrefix(r.URL.Path, "/apps/")) {
 			return
 		}
 		http.StripPrefix("/apps/", http.FileServerFS(files)).ServeHTTP(w, r)

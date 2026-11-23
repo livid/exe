@@ -2,8 +2,6 @@
 package server
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/ecdsa"
 	"crypto/sha256"
@@ -1325,19 +1323,13 @@ var checkboxCSS string
 //go:embed platinum/cde.css
 var cdeCSS string
 
-// cdeCSSTag and cdeCSSGz: every themed page links cde.css, in either look
+// cdeCSSTag: every themed page links cde.css, in either look
 // (theme/page.go), and asks for it again at each load (no-cache). The
 // sheet changes only with the binary, so its hash is its tag and a page
 // whose copy is current is answered 304; a full copy goes out gzipped to
-// a browser that takes it, about a fifth of its size.
-var cdeCSSTag = func() string { s := sha256.Sum256([]byte(cdeCSS)); return hex.EncodeToString(s[:8]) }()
-var cdeCSSGz = func() []byte {
-	var z bytes.Buffer
-	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
-	w.Write([]byte(cdeCSS))
-	w.Close()
-	return z.Bytes()
-}()
+// a browser that takes it, about a fifth of its size (serveText).
+var cdeCSSBytes = []byte(cdeCSS)
+var cdeCSSTag = func() string { s := sha256.Sum256(cdeCSSBytes); return hex.EncodeToString(s[:8]) }()
 
 // cdeFonts are the CDE look's faces, Go and Go Mono by Bigelow & Holmes
 // (platinum/fonts/LICENSE), served at /platinum/<name>. Only cde.css names
@@ -1401,16 +1393,7 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 	case "tokens.css":
 		css = tokensCSS
 	case "cde.css":
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Header().Add("Vary", "Accept-Encoding")
-		body, tag := []byte(cdeCSS), `"`+cdeCSSTag+`"`
-		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-			body, tag = cdeCSSGz, `"`+cdeCSSTag+`-gz"`
-			w.Header().Set("Content-Encoding", "gzip")
-		}
-		w.Header().Set("ETag", tag)
-		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+		serveText(w, r, "text/css; charset=utf-8", cdeCSSTag, cdeCSSBytes)
 		return
 	case "go-regular.woff2", "go-bold.woff2", "go-mono.woff2", "go-mono-bold.woff2":
 		font := map[string][]byte{"go-regular.woff2": cdeFontRegular, "go-bold.woff2": cdeFontBold, "go-mono.woff2": cdeFontMono, "go-mono-bold.woff2": cdeFontMonoBold}[r.PathValue("file")]
@@ -1424,16 +1407,13 @@ func handlePlatinum(w http.ResponseWriter, r *http.Request) {
 		if r.PathValue("file") == "dialog.js" {
 			js = dialogJS
 		}
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Write([]byte(js))
+		serveText(w, r, "text/javascript; charset=utf-8", "", []byte(js))
 		return
 	default:
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
-	// with a night: the block's variables defined at its head (themed.go)
-	w.Write(themed([]byte(css), true))
+	// with a night: the block's variables defined at its head (themed.go);
+	// tagged by what goes out, so a new night is a new copy
+	serveText(w, r, "text/css; charset=utf-8", "", themed([]byte(css), true))
 }

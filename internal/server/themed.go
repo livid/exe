@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"io/fs"
@@ -9,7 +8,6 @@ import (
 	"path"
 	"strings"
 	"sync"
-	"time"
 
 	"exe/internal/theme"
 )
@@ -62,14 +60,37 @@ func serveThemedApp(w http.ResponseWriter, r *http.Request, files fs.FS, p strin
 	if err != nil {
 		return false
 	}
-	out := themed(src, ext == ".css")
-	sum := sha256.Sum256(out)
-	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:8])+`"`)
+	ctype := "text/html; charset=utf-8"
 	if ext == ".css" {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	} else {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		ctype = "text/css; charset=utf-8"
 	}
-	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(out))
+	// tagged by what goes out, the page with its night (serveText)
+	serveText(w, r, ctype, "", themed(src, ext == ".css"))
 	return true
 }
+
+// serveAppText answers a request for an app's script, data or picture in
+// text (uiTextTypes) through serveText, and says whether it did. p is as
+// for serveThemedApp. A file past appTextMost is left to the file server,
+// which reads it in pieces.
+func serveAppText(w http.ResponseWriter, r *http.Request, files fs.FS, p string) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	ctype, ok := uiTextTypes[strings.ToLower(path.Ext(p))]
+	if !ok {
+		return false
+	}
+	name := strings.TrimPrefix(path.Clean("/"+p), "/")
+	if st, err := fs.Stat(files, name); err != nil || !st.Mode().IsRegular() || st.Size() > appTextMost {
+		return false
+	}
+	b, err := fs.ReadFile(files, name)
+	if err != nil {
+		return false
+	}
+	serveText(w, r, ctype, "", b)
+	return true
+}
+
+const appTextMost = 8 << 20
