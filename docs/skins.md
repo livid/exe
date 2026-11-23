@@ -938,8 +938,42 @@ after on scratch daemons:
 Not done: Activity Monitor and the strip both poll the monitor every
 2 s while Activity is open (the strip without `detail`, Activity with,
 and Activity can show a peer); sharing one poll would save 30 small
-requests a minute. The busiest state left is a visible Terminal at
-work, 2.5–6 s of renderer CPU a minute in xterm's DOM renderer.
+requests a minute.
+
+**xterm's WebGL renderer, tried: a browser's own switch, off.** The
+busiest state left is a visible Terminal at work, 2.5–6 s of renderer
+CPU a minute in xterm's DOM renderer. `xterm-addon-webgl` 0.16.0, the
+release made with xterm 5.3.0 (vendored byte for byte under a header
+that names its integrity), draws the cells on a canvas instead.
+`?termgl=1` on the desk's address turns it on in that browser
+(localStorage `exe-term-webgl`) and `?termgl=0` off; only then is the
+addon fetched. At most 12 terminals draw so (past 16 contexts Chrome
+takes the oldest), a lost context falls back to DOM rows at once, a
+software WebGL (SwiftShader, llvmpipe, WARP) is refused, and a face
+that lands late has the glyph texture drawn again. Measured headless on
+the GB10 (ANGLE on GL-EGL, ratio 1, three runs each), per minute:
+
+| Turn | Renderer CPU s, DOM → WebGL | Renderer + GPU s | Style + layout ms |
+|---|---|---|---|
+| Platinum, agent redraw | 2.93 → 2.44 | 4.71 → 5.35 | 525 → 213 |
+| Platinum, scrolling | 5.68 → 2.87 | 9.29 → 8.05 | 832 → 20 |
+| CDE, agent redraw | 3.12 → 2.13 | 4.96 → 4.57 | 512 → 192 |
+| CDE, scrolling | 5.67 → 2.81 | 8.76 → 6.47 | 893 → 26 |
+
+The renderer's part halves while scrolling, but the GPU process takes
+most of it back: the sums overlap in every pairing. And the look moves.
+WebGL's cells are whole device pixels, so at 150 % a cell is 6.67 px
+where DOM rows give 7.22 (an 820 px window 108 → 117 columns): the
+glyphs crowd, text carries LCD colour fringes, an underline is one
+device pixel, and turning the switch on resizes Terminal windows. Each
+desk holds a session's cols × rows in its own cells, so two desks on
+one Terminal, one on each renderer, settle at once (one layout write a
+drag, tmux unmoved). `termfont-check` at 1.5 with it on fails on the
+6.67 cell. So it stays off and unoffered until it is measured in a real
+browser (Chrome on Windows at 150 %, Safari). With it off the desk is as
+before: no request for the addon, the font gates pass at 1, 1.5 and 2,
+and the Platinum desk and title bars are identical (18 pictures, 783
+checks). Untested: the VM console, Safari and iPad, Firefox.
 
 ## Next
 

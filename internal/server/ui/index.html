@@ -22,6 +22,11 @@
 <script src="/ui/vendor/xterm.js"></script>
 <script src="/ui/vendor/xterm-addon-fit.js"></script>
 <script src="/ui/vendor/xterm-addon-web-links.js"></script>
+<!-- the terminals' WebGL drawing (termGL, by newTerm), this browser's
+     choice: ?termgl=1 on the desk's address turns it on and ?termgl=0
+     off. Its addon is fetched only where it is on, and here, before any
+     terminal is made -->
+<script>try{const K="exe-term-webgl",q=new URLSearchParams(location.search).get("termgl");if(q==="1")localStorage.setItem(K,"1");else if(q==="0")localStorage.removeItem(K);if(localStorage.getItem(K)==="1")document.write('<script src="/ui/vendor/xterm-addon-webgl.js"><\/script>')}catch(e){}</script>
 <script src="/ui/vendor/marked.min.js"></script>
 <script src="/ui/vendor/purify.min.js"></script>
 <style>
@@ -4364,6 +4369,10 @@ async function shotWindow(w) {
   const into = (at, size, room) => Math.max(0, Math.min(at, room - size)) - at;
   clip.dx = into(x, clip.w, window.innerWidth); clip.dy = into(y, clip.h, window.innerHeight);
   clip.x += clip.dx; clip.y += clip.dy;
+  // a terminal drawn with WebGL (termGL) holds its picture only until the
+  // frame it drew in is shown: it draws again now, in the frame shotDraw
+  // reads the canvases in
+  for (const t of liveTerms) if (t._gl && t.element && w.contains(t.element)) t.refresh(0, t.rows - 1);
   const cv = await shotDraw(ctx, document, w, clip);
   const png = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error(L("the picture could not be made"))), "image/png"));
   return shotDensity(await png.arrayBuffer(), ctx.scale);
@@ -10316,6 +10325,70 @@ const termSymbolsReady = (document.fonts ? document.fonts.load('12px "exe Termin
 // (ui/cde.js), and a window the page restores as it loads makes its
 // terminal before that script has run
 const liveTerms = new Set();
+// ---- WebGL drawing, where this browser has it on ----
+// xterm draws a terminal as DOM rows, which the browser lays out and
+// paints again with every change; its WebGL addon draws the cells on a
+// canvas from a texture of glyphs instead. The GPU is this device's, so
+// the choice is this browser's (localStorage "exe-term-webgl", set by
+// ?termgl=1 and cleared by ?termgl=0, the head script, which fetches
+// the addon only then), not a setting the desk syncs. A page keeps only
+// so many live WebGL contexts (Chrome 16, and past that the oldest is
+// lost), so at most TERM_GL_MOST terminals draw so at once; the others,
+// all of them on a browser without WebGL2, and one whose context is lost
+// anyway draw as DOM rows, as every terminal always has. So does every
+// terminal where WebGL is drawn in software (SwiftShader, llvmpipe,
+// Windows' WARP): the CPU draws the canvas then, at many times the cost
+// of the rows. A terminal that changes renderer while open is fitted
+// again: WebGL's cells are whole device pixels wide, DOM rows' the
+// font's own width.
+const TERM_GL_MOST = 12;
+const termGLHere = typeof WebglAddon !== "undefined" && (() => {
+  try { // asked once, and the context let go at once: it would take a place
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const soft = !!info && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    const x = gl.getExtension("WEBGL_lose_context");
+    if (x) x.loseContext();
+    return !soft;
+  } catch (e) { return false; }
+})();
+let termGLs = 0;
+function termGL(term) {
+  if (!termGLHere || term._gl || termGLs >= TERM_GL_MOST || !term.element) return;
+  let gl = null;
+  try { gl = new WebglAddon.WebglAddon(); term.loadAddon(gl); }
+  catch (e) { try { if (gl) gl.dispose(); } catch (e2) {} return; }
+  term._gl = gl; termGLs++;
+  // its context, to give back when the terminal goes (termGLOff): the
+  // browser counts a context until it is collected, closed window or not
+  const cv = [...term.element.querySelectorAll(".xterm-screen canvas")].find(c => c.getContext("webgl2"));
+  const ctx = term._glCtx = cv ? cv.getContext("webgl2") : null;
+  // the browser took the context (too many, or the GPU went away): DOM
+  // rows from here on, at once. A lost context's canvas shows white, and
+  // the addon itself would wait 3 s for one given back before it says so
+  const lost = () => { if (term._gl === gl) { termGLOff(term); termRefit(term); } };
+  if (cv) cv.addEventListener("webglcontextlost", lost);
+  gl.onContextLoss(lost);
+}
+function termGLOff(term) {
+  const gl = term._gl, ctx = term._glCtx;
+  if (!gl) return;
+  term._gl = term._glCtx = null; termGLs--;
+  try { gl.dispose(); } catch (e) {}
+  try { const x = ctx && !ctx.isContextLost() && ctx.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) {}
+}
+function termRefit(t) {
+  const w = t.element && t.element.closest(".window");
+  if (w && w._fit) w._fit(); else window.dispatchEvent(new Event("resize"));
+}
+// a glyph is drawn into the texture once, in the face the browser had
+// then: a face that arrives later (Go Mono Bold under CDE comes with the
+// first bold text) would leave it drawn in the one before. Every font
+// that lands has the textures drawn again
+if (termGLHere && document.fonts) document.fonts.addEventListener("loadingdone", () => {
+  for (const t of liveTerms) if (t._gl) try { t._gl.clearTextureAtlas(); } catch (e) {}
+});
 // ---- every terminal (VM console, Terminal and agent windows) comes
 // from here so they look and behave alike. Links: an http(s) URL in the
 // text — across wrapped lines too — underlines under the pointer and a
@@ -10338,7 +10411,13 @@ function newTerm() {
   liveTerms.add(term);
   // and leaves the set as it goes: a closed window's terminal is not kept
   const dispose = term.dispose;
-  term.dispose = function () { liveTerms.delete(term); return dispose.apply(this, arguments); };
+  term.dispose = function () { liveTerms.delete(term); termGLOff(term); return dispose.apply(this, arguments); };
+  // WebGL, where it is on (termGL), from the moment the terminal is open
+  // in its box: before the first fit, so the cells fitted are its own
+  if (termGLHere) {
+    const open = term.open;
+    term.open = function () { const r = open.apply(this, arguments); termGL(term); return r; };
+  }
   if (!termSymbols) termSymbolsReady.then(() => {
     if (termSymbols) try { term.options.fontFamily = TERM_FONT + TERM_SYMBOLS; } catch (e) {} // a terminal already closed
   });
