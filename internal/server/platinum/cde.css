@@ -430,6 +430,13 @@
 :root[data-skin="cde"] body.cde-desk #desktop .window:is(.cde-away, .cde-iconic) * {
   visibility: hidden !important; pointer-events: none !important;
 }
+/* and off the screen, to the left: a hidden window still stands in view
+   to the page, so a Terminal in it went on drawing its output; out of
+   view, xterm rests until the window comes back. translate, not left:
+   the window's place (style, offsets) is left as it is */
+:root[data-skin="cde"] body.cde-desk #desktop .window:is(.cde-away, .cde-iconic) {
+  translate: calc(-100vw - 100%) 0 !important;
+}
 
 /* the Front Panel: set 8, raised, centred on the bottom edge */
 :root[data-skin="cde"] #cde-fp {
