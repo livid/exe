@@ -861,6 +861,12 @@ Livid picked D, standing on the Front Panel's left end as C did.
   pixel, and says it again (with `--cde-fph`, which was said once) when
   the panel's size or the window's changes: a ResizeObserver on the panel
   and the window's resize event.
+- **A fold measured again as the look changes.** A folded notice keeps
+  the height it had open, measured as it folded, and the two looks draw
+  a notice at two heights (a title-only one is 29px folded in Platinum,
+  46px in CDE). cde.js draws the notices again when the CDE desk turns on
+  and off, so a fold made in one look, or saved in this browser, fits the
+  other.
 
 Checked on scratch daemons (`check.js`, kept with the mockups in
 `~/tools/exe-skins/notice-mockups/`): at ratios 1, 1.5 and 2 and widths
@@ -869,7 +875,10 @@ and the notices' edge is the panel's edge, in the panel's top-shadow
 colour; so after the panel widens, the window is resized and the look goes
 to Platinum and back. Real clicks fold, unfold, close (a DELETE) and open
 Solana from the PUMP notice's words. Under Platinum the notices are the
-same pixels as before at 1, 1.5 and 2. `cde-desk-test.js`: 60 of 61 on
+same pixels as before at 1, 1.5 and 2. `fold.js` (kept beside it): a
+reload with folds saved in either look, and folds carried from CDE to
+Platinum and from Platinum to CDE, at 1, 1.5 and 2, each the height of a
+fold made in that look. `cde-desk-test.js`: 60 of 61 on
 this build and on the one before; the same one fails on both (the Mac
 OS 9 window does not stay in sight in workspace Three).
 

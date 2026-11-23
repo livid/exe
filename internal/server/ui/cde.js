@@ -711,6 +711,13 @@
     document.body.style.setProperty("--cde-fph", fp.offsetHeight + "px");
   }
 
+  // A folded notice keeps the height it had open, measured as it folded,
+  // and a CDE notice is not a Platinum one's height: drawn again as the
+  // look changes, each fold is measured again in the new look.
+  function redrawNotices() {
+    if (typeof noticesDraw === "function" && typeof noticesShown !== "undefined") noticesDraw(noticesShown);
+  }
+
   // ---- on and off ----
   function activate() {
     if (on) { reconcile(); return; }
@@ -800,12 +807,14 @@
       document.body.classList.add("cde-desk");
       // and a window fitted to its screen stops above the Front Panel
       if (window.refitDisplays) refitDisplays();
+      redrawNotices();
     } catch (err) {
       console.error("CDE desk:", err);
       deactivate();
     }
   }
   function deactivate() {
+    const was = on;
     document.body.classList.remove("cde-desk");
     closeMenus();
     closeStyle();
@@ -840,6 +849,7 @@
     if (window.refitDisplays) setTimeout(refitDisplays, 0);
     document.body.style.removeProperty("--cde-backdrop");
     on = false;
+    if (was) redrawNotices();
     // the front window may have been one CDE kept out of sight: Platinum shows them all
   }
 
