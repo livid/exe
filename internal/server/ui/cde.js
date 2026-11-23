@@ -58,6 +58,7 @@
   const STRIP = [["cs-mon", () => L("Activity")], ["cs-cf", () => "Cloudflare"], ["cs-ts", () => "Tailscale"],
     ["cs-sol", () => "Solana"], ["cs-ai", () => L("Agent usage")]];
   let stripCols = new Map(), stripObs = null, ctxObs = null, menuFrom = null, menuClosedAt = 0, mirrorRaf = 0, stripT = 0;
+  let fpObs = null;
 
   const want = () => R.dataset.skin === "cde" && !IS_MOBILE;
   const load = () => {
@@ -694,6 +695,22 @@
   function setSwitch() { if (fp) fp.querySelectorAll(".wsb button").forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === st.ws))); }
   function onSkin() { load(); if (want()) activate(); else deactivate(); if (on) paintBackdrop(); }
 
+  // The Front Panel stands centred on a whole device pixel, and the
+  // notices on its left end (Livid's pick D, hub cdfca38e; platinum/cde.css).
+  // Centred by the sheet's translateX(-50%), an odd width put the panel's
+  // edge on half a pixel, where every line of it smeared over two at
+  // ratios 1 and 1.5. Said again whenever the panel's size (its controls'
+  // figures, a narrower screen's controls) or the window's changes.
+  function placePanel() {
+    if (!fp) return;
+    const d = devicePixelRatio, w = fp.getBoundingClientRect().width;
+    const x = Math.max(0, Math.round((document.documentElement.clientWidth - w) / 2 * d)) / d;
+    fp.style.left = x + "px";
+    fp.style.transform = "none";
+    document.body.style.setProperty("--cde-fpl", x + "px");
+    document.body.style.setProperty("--cde-fph", fp.offsetHeight + "px");
+  }
+
   // ---- on and off ----
   function activate() {
     if (on) { reconcile(); return; }
@@ -773,7 +790,10 @@
       });
       obs.observe(desk, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
       on = true;
-      document.body.style.setProperty("--cde-fph", panel.offsetHeight + "px");
+      placePanel();
+      fpObs = new ResizeObserver(placePanel);
+      fpObs.observe(panel);
+      addEventListener("resize", placePanel);
       paintBackdrop();
       reconcile();
       // last: the menu bar goes only once the Front Panel stands
@@ -791,6 +811,8 @@
     closeStyle();
     if (obs) { obs.disconnect(); obs = null; }
     if (stripObs) { stripObs.disconnect(); stripObs = null; }
+    if (fpObs) { fpObs.disconnect(); fpObs = null; }
+    removeEventListener("resize", placePanel);
     if (ctxObs) { ctxObs.disconnect(); ctxObs = null; }
     clearInterval(stripT);
     if (mirrorRaf) { cancelAnimationFrame(mirrorRaf); mirrorRaf = 0; }
@@ -814,6 +836,7 @@
     document.querySelectorAll("#desktop .window > .cde-notch").forEach(n => n.remove());
     document.querySelectorAll("#desktop .window > .titlebar[data-cde-title]").forEach(t => t.removeAttribute("data-cde-title"));
     document.body.style.removeProperty("--cde-fph");
+    document.body.style.removeProperty("--cde-fpl");
     if (window.refitDisplays) setTimeout(refitDisplays, 0);
     document.body.style.removeProperty("--cde-backdrop");
     on = false;

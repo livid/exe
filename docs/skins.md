@@ -835,6 +835,47 @@ icon at nine sizes), `dress-check.js` (the folders' art after repaints
 and switches, and the listings fetched), `sight-check.js`,
 `mirror-check.js` (the panel's chart is the strip's, and keeps up).
 
+## Step 16: notices, and the Front Panel on a whole pixel (2026-11-22)
+
+A notice kept Platinum's note under CDE: Kaleidoscope's yellow paper, its
+10px strip and its black frame. Four designers drew four directions (hub
+cdfca38e: A CDE Calendar's reminder window, B a Motif message box, C one
+"Notices" Front Panel subpanel, D the note's own parts drawn in Motif).
+Livid picked D, standing on the Front Panel's left end as C did.
+
+- **The note in Motif** (cde.css, under `body.cde-desk`): a raised panel
+  in set 8 with no outline or cast shadow; down its left dtwm's
+  window-menu button (one press closes), the Front Panel's grooved handle
+  (three `<i>` in `.nt-grip`, which `noticesDraw` now makes; empty under
+  Platinum) and dtwm's minimize button (it folds, and stays in while
+  folded); the words in a set-4 text area sunk into the panel. Folded, it
+  is the strip alone at its full height, as before. A phone keeps the
+  note, so no cde-keep entry goes.
+- **On the Front Panel's left end**: `#notices` takes `left:
+  var(--cde-fpl)`, which cde.js says.
+- **The Front Panel on a whole device pixel.** Centred by
+  `translateX(-50%)`, an odd width put the panel's edge on half a CSS
+  pixel, and at ratios 1 and 1.5 every line of the panel smeared over two
+  device pixels; nothing could line up with that edge. cde.js's
+  `placePanel` now gives the panel a left in px that is a whole device
+  pixel, and says it again (with `--cde-fph`, which was said once) when
+  the panel's size or the window's changes: a ResizeObserver on the panel
+  and the window's resize event.
+
+Checked on scratch daemons (`check.js`, kept with the mockups in
+`~/tools/exe-skins/notice-mockups/`): at ratios 1, 1.5 and 2 and widths
+1280, 1281, 1600 and 1103, the panel is centred on a whole device pixel
+and the notices' edge is the panel's edge, in the panel's top-shadow
+colour; so after the panel widens, the window is resized and the look goes
+to Platinum and back. Real clicks fold, unfold, close (a DELETE) and open
+Solana from the PUMP notice's words. Under Platinum the notices are the
+same pixels as before at 1, 1.5 and 2. `cde-desk-test.js`: 60 of 61 on
+this build and on the one before; the same one fails on both (the Mac
+OS 9 window does not stay in sight in workspace Three).
+
+The way back: `git show <sha> -- internal/server/platinum/cde.css
+internal/server/ui/cde.js internal/server/ui/index.html | git apply -R`.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:

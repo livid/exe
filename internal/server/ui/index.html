@@ -3260,9 +3260,11 @@ function noticesDraw(list) {
     const text = el("div", { class: "nt-text" + (px ? " nt-link" : "") }, el("b", {}, n.title || ""),
       ...(n.body || n.at ? [el("div", { class: "nt-body" }, [noticeAt(n), n.body].filter(Boolean).join(" · "))] : []));
     if (px) { text.title = L("Open in Solana"); text.addEventListener("click", () => openSolana(px[1].toUpperCase(), n.at)); }
+    // the grip's three <i> are the grooves of its CDE handle (platinum/cde.css);
+    // under Platinum they are empty and take no room
     const box = el("div", { class: "notice", role: "alert" },
       el("div", { class: "nt-frame" },
-        el("div", { class: "nt-strip" }, close, el("div", { class: "nt-grip" }), shade),
+        el("div", { class: "nt-strip" }, close, el("div", { class: "nt-grip" }, el("i"), el("i"), el("i")), shade),
         el("div", { class: "nt-well" }, text)));
     shade.addEventListener("click", () => noticeFold(box, n, !box.classList.contains("collapsed")));
     return [box, n];

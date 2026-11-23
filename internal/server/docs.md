@@ -740,7 +740,9 @@ on every desk and phone that has exe open, and it stays there, through
 reloads and restarts, until you press its close box on any one of them.
 Stacked notices share the same small gap as the space above the Control Strip.
 The collapse box at its lower left folds it to a thin strip on that
-screen; it opens again when its words change. Claude's hub watcher puts
+screen; it opens again when its words change. Under the CDE look the
+notices stand on the left end of the Front Panel, in the palette's colours,
+and the close box is the bar at the top of the strip. Claude's hub watcher puts
 one up when Claude's login expires or a usage limit stops its turns: it
 holds the posts it was given and posts nothing in their threads. A big
 price move of the Solana ticker's tokens puts one up too.

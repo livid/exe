@@ -421,7 +421,54 @@
    drawing and its tiles keep their sizes */
 :root[data-skin="cde"] body.cde-desk #cstrip { position: fixed; left: -10000px; bottom: 0; visibility: hidden; }
 :root[data-skin="cde"] body.cde-desk #cstrip.collapsed .cs-body { display: flex; }
-:root[data-skin="cde"] body.cde-desk #notices { bottom: calc(var(--cde-fph, 80px) + var(--sab) + 8px); }
+/* notices (Livid's pick D, hub cdfca38e): the note's own parts, each
+   drawn as the skin draws its Motif parts. The stack stands on the Front
+   Panel's left end, 8px above it (--cde-fpl: cde.js stands the panel on
+   a whole device pixel and says where its left edge is). A notice
+   is a raised panel in set 8, the Front Panel's, with no black outline
+   and no cast shadow. Down its left are dtwm's window-menu button (here
+   it closes, at one press), the Front Panel's grooved handle and dtwm's
+   minimize button (it folds, and a folded notice's stays in, as the
+   current workspace's button does); the words are in a text area of set
+   4 sunk into the panel, as the panel's calendar is. Folded, a notice is
+   the strip alone at its full height, as before. A phone keeps the note */
+:root[data-skin="cde"] body.cde-desk #notices { left: var(--cde-fpl, calc(16px + var(--sal)));
+  bottom: calc(var(--cde-fph, 80px) + var(--sab) + 8px); gap: 4px; }
+:root[data-skin="cde"] body.cde-desk .notice {
+  --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f);
+  max-width: min(418px, calc(100vw - var(--cde-fpl, 16px) - 16px - var(--sar))); border: 0; color: var(--fg); }
+:root[data-skin="cde"] body.cde-desk .notice::after { content: none; }
+:root[data-skin="cde"] body.cde-desk .nt-frame { gap: 2px; padding: 2px; background: var(--bg);
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] body.cde-desk :is(.nt-frame, .nt-well)::before,
+:root[data-skin="cde"] body.cde-desk :is(.nt-frame, .nt-well)::after { content: none; }
+:root[data-skin="cde"] body.cde-desk .nt-strip { width: 15px; gap: 1px; }
+:root[data-skin="cde"] body.cde-desk .nt-box { width: 15px; height: 15px; background: var(--bg);
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] body.cde-desk .nt-box svg { display: none; }
+/* the bar of the window-menu button and the small square of minimize, as
+   the title bar draws them, in a 13px face */
+:root[data-skin="cde"] body.cde-desk .nt-box::before { content: ""; position: absolute; box-sizing: border-box;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts); }
+:root[data-skin="cde"] body.cde-desk .nt-box:first-child::before { left: 2px; top: 4px; width: 9px; height: 5px; }
+:root[data-skin="cde"] body.cde-desk .nt-box:last-child::before { left: 4px; top: 4px; width: 5px; height: 5px; }
+:root[data-skin="cde"] body.cde-desk .nt-box:is(:active, [aria-expanded="false"]) { background: var(--sel);
+  border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:root[data-skin="cde"] body.cde-desk .nt-box:focus-visible { outline: 1px solid var(--fg); outline-offset: 0; }
+/* the handle: the Front Panel's grooves, as many whole ones as it holds,
+   up to three (the rest wrap into a column out of sight) */
+:root[data-skin="cde"] body.cde-desk .nt-grip { flex: 1 1 0px; min-height: 0; margin: 0; padding: 0 4px; background: var(--bg); overflow: hidden;
+  border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+  display: flex; flex-direction: column; flex-wrap: wrap; justify-content: center; align-content: flex-start; row-gap: 3px; column-gap: 24px; }
+:root[data-skin="cde"] body.cde-desk .nt-grip i { display: block; flex: none; box-sizing: content-box; width: 5px; height: 0;
+  border-top: 1px solid var(--bs); border-bottom: 1px solid var(--ts); }
+/* the words: set 4 with its own ink (--cta's would be white on light in
+   Neptune), at least as high as the strip's three parts */
+:root[data-skin="cde"] body.cde-desk .nt-well { display: flex; min-height: 40px;
+  border: 1px solid; border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:root[data-skin="cde"] body.cde-desk .notice.collapsed .nt-well { display: none; }
+:root[data-skin="cde"] body.cde-desk .nt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center;
+  border: 0; padding: 5px 7px; background: var(--c4); color: var(--c4f); font: 12px/16px var(--font); }
 :root[data-skin="cde"] body.cde-desk #status-bar { bottom: calc(var(--cde-fph, 80px) + 12px); }
 :root[data-skin="cde"] body.cde-desk #rail { bottom: calc(var(--cde-fph, 80px) + 8px); }
 /* a window minimized, or in another workspace: out of sight, still open
@@ -438,7 +485,8 @@
   translate: calc(-100vw - 100%) 0 !important;
 }
 
-/* the Front Panel: set 8, raised, centred on the bottom edge */
+/* the Front Panel: set 8, raised, centred on the bottom edge (cde.js then
+   stands it on a whole device pixel: placePanel) */
 :root[data-skin="cde"] #cde-fp {
   --bg: var(--c8); --ts: var(--c8t); --bs: var(--c8b); --sel: var(--c8s); --fg: var(--c8f);
   position: fixed; left: 50%; bottom: var(--sab); transform: translateX(-50%); z-index: 1500;
