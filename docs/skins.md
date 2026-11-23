@@ -885,6 +885,62 @@ OS 9 window does not stay in sight in workspace Three).
 The way back: `git show <sha> -- internal/server/platinum/cde.css
 internal/server/ui/cde.js internal/server/ui/index.html | git apply -R`.
 
+## Step 17: a second scan of the desk's cost (2026-11-22)
+
+A second investigation looked over the whole desk, both looks, after
+step 15: apps at rest and out of sight, polling, loads, busy apps, a
+12-minute soak, painters. Step 15's fixes held, and nothing came near
+the `:has()` restyle; the largest each cost about a second of renderer
+CPU a minute, and only in some states. Fixed, each measured before and
+after on scratch daemons:
+
+- **Under CDE a Terminal out of sight drew on.** A window minimized or
+  on another workspace is `visibility: hidden` (it keeps its size), and
+  xterm pauses only when its screen leaves the view, which a hidden
+  element does not. cde.css also moves such a window off the screen,
+  leftwards, by `translate` (style and offsets, what the layout and the
+  saved places read, stay); xterm rests, and comes back at the same
+  cols × rows and face, after a reload too. A busy Terminal with
+  Activity Monitor on workspace Two: 2.32 to 1.04 s of renderer CPU a
+  minute.
+- **Activity Monitor asked for 60 frames a second** to draw its die and
+  lamps each tenth; only a turning fan moves between tenths, and the
+  GB10 shows none. With no fan turning, the next tenth comes by a 100 ms
+  timer: the same 10.4 drawings a second, 9.9 frames asked for, 2.7–3.3
+  s to 1.7–2.0 s a minute. With a fan turning (an answer rewritten to
+  have one), 60 again. `sight-check.js` now counts the motion's
+  drawings (its `draw()`), not frames.
+- **The text went out whole and unzipped.** `serveText` (textserve.go)
+  tags what it sends and gzips it: the Platinum blocks (which had no
+  tag at all: every app window fetched 35–60 KB of them, and real
+  browsers fetched them 2,944 times in a day), the desk's page (953 KB,
+  284 gzipped), `/ui/` scripts, the apps' pages, sheets and scripts,
+  and `/v1/apps`; `/v1/tailscale` is gzipped, untagged (its
+  `checked_at` moves). A cold desk with two apps: 1.77 MB to 516 KB; a
+  reload: 173 to 36 KB (`TestTextServed`).
+- **Every Notes save had every desk read the whole document** to place
+  its stickies (213 KB with 300 notes). `GET /v1/stickies` is the notes
+  on the desk, with what a sticky shows: 222 KB to 263–351 bytes a save
+  (`TestStickies`).
+- **Any Workspace write re-listed every open folder.** A change now
+  reads the window on its folder and each above it, and each at or
+  under it (a folder moved or trashed). Twelve writes into Notes/ with a
+  400-file folder open: 833 ms of main thread and 428 KB to 181 ms and
+  37 KB.
+- **CDE kept every closed Terminal's xterm** (only a look switch pruned
+  `liveTerms`). A terminal leaves the set as it is disposed: forty
+  opened and closed leave none, heap and listeners flat.
+- **The strip's painters wrote the same icon every few seconds.**
+  `csArt` writes one only when it is another: 42 strip mutations in 20 s
+  to 12. Paint's marching-ants timer (exe-apps) runs only while a
+  selection stands.
+
+Not done: Activity Monitor and the strip both poll the monitor every
+2 s while Activity is open (the strip without `detail`, Activity with,
+and Activity can show a peer); sharing one poll would save 30 small
+requests a minute. The busiest state left is a visible Terminal at
+work, 2.5–6 s of renderer CPU a minute in xterm's DOM renderer.
+
 ## Next
 
 - **More of the same kind of cleanup**, each worth having without CDE:
