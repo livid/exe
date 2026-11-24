@@ -1370,6 +1370,14 @@ What that asks of every change:
   stand 20px in, under its date; a shut day wears its rows' black or
   green dot before the count. Every day is open by default; the browser
   keeps the days shut by hand (`exe_sessdays_claude`).
+- A terminal window's body never scrolls. Any other window's body stops
+  at the viewport less 130px and scrolls past it, but beside a terminal
+  that is a second scroll bar. When the terminal and the rows round it
+  (the prompt line, the Upload… row) stand taller than that, after a
+  saved or dragged height near the foot of the screen or a shorter
+  browser, the terminal gives up the difference and refits its rows. It
+  takes its own height back when there is room again
+  (`~/tools/playwright/exe-term-short-test.js`).
 
 - A terminal window's key row on a phone (`.keyrow`, `keyRowButtons`):
   the keys a phone's keyboard has not, in a row of their own under the

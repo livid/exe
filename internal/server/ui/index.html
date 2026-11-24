@@ -1421,6 +1421,18 @@ a.svc:hover { text-decoration: underline; }
 /* Terminal windows are edge to edge: the win-frame draws the outline and
    the viewport scrollbar is the .vflush 15px flush variant */
 .hostterm-box { border: 0; box-shadow: none; }
+/* a terminal window's body never scrolls. A window's body stops at the
+   viewport less 130px (.win-body) and scrolls past it; here that put a
+   second bar beside the terminal's own whenever the terminal and the
+   rows round it — the Claude Code window's prompt line, an agent
+   window's Upload… row — stood taller: a saved or dragged height near
+   the foot of the screen, or a browser made shorter. The terminal gives
+   the difference up instead (its rows refit on the browser's resize)
+   and has its own height again once there is room. The phone's
+   fullscreen window lays its body out itself */
+body:not(.mobile) .term-window .win-body { display: flex; flex-direction: column; overflow: clip; }
+body:not(.mobile) .term-window .win-body > .hostterm-box,
+body:not(.mobile) .term-window .agent-wrap { flex: 0 1 auto; min-height: 0; }
 /* an agent window's session column (agentsessions.go): the agent's tmux
    sessions down the left, the terminal on the right. A sunken white list
    like Chat's; its one seam with the terminal is the 1px line on its
@@ -1527,7 +1539,7 @@ a.svc:hover { text-decoration: underline; }
    grey; the 1px line under it is its one seam with the terminal, which
    has no top line of its own. A click opens Prompts (below) */
 .agent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.agent-main .hostterm-box { flex: none; }
+.agent-main .hostterm-box { flex: 0 1 auto; min-height: 0; } /* gives height up only to a capped body (above) */
 .sess-last { flex: none; box-sizing: border-box; height: 20px; display: flex; align-items: center; gap: 8px;
   padding: 0 8px; background: var(--g300); border-bottom: 1px solid var(--black); white-space: nowrap; }
 .sess-last .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
