@@ -9,48 +9,56 @@
    Two states, and both are drawn here: a bar with something to scroll
    (track, thumb with its ridges, raised arrows), and a bar with nothing to
    scroll (a flat strip, ghost arrows) — an always-on bar (overflow: scroll)
-   sits in that second state whenever its content fits. */
-::-webkit-scrollbar { width: 15px; height: 15px; }
-::-webkit-scrollbar-track:vertical { border-left: 1px solid var(--black, #262626);
+   sits in that second state whenever its content fits.
+
+   Platinum only. Each rule carries a guard on its scroller,
+   :where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *),
+   so under the CDE look none of them applies, and /platinum/cde.css draws
+   the whole bar. The guard adds no weight, and it names the root too, for
+   a page that scrolls its whole document. Written as an ancestor instead
+   (:where(:root…) X::…), it never matches a part with a state (:vertical,
+   :end, :disabled…) in Chromium or WebKit. */
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 15px; height: 15px; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-left: 1px solid var(--black, #262626);
   background: linear-gradient(to right, #777 0, #777 1px, #888 1px, #888 2px, #aaa 2px, #aaa 12px, #bbb 12px, #bbb 13px, #ccc 13px, #ccc 14px); }
-::-webkit-scrollbar-track:horizontal { border-top: 1px solid var(--black, #262626);
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal { border-top: 1px solid var(--black, #262626);
   background: linear-gradient(to bottom, #777 0, #777 1px, #888 1px, #888 2px, #aaa 2px, #aaa 12px, #bbb 12px, #bbb 13px, #ccc 13px, #ccc 14px); }
-::-webkit-scrollbar-thumb:vertical { border: 1px solid var(--black, #262626); border-right: 0;
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border: 1px solid var(--black, #262626); border-right: 0;
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" shape-rendering="crispEdges"><rect x="3" y="0" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="0" width="6" height="1" fill="%23ccccff"/><rect x="4" y="1" width="7" height="1" fill="%23333399"/><rect x="3" y="2" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="2" width="6" height="1" fill="%23ccccff"/><rect x="4" y="3" width="7" height="1" fill="%23333399"/><rect x="3" y="4" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="4" width="6" height="1" fill="%23ccccff"/><rect x="4" y="5" width="7" height="1" fill="%23333399"/><rect x="3" y="6" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="6" width="6" height="1" fill="%23ccccff"/><rect x="4" y="7" width="7" height="1" fill="%23333399"/></svg>') center no-repeat,
     linear-gradient(to right, #ccccff 0 1px, #9999ff 1px 13px, #6666cc 13px 14px);
   box-shadow: inset 0 1px 0 #ccccff, inset 0 -1px 0 #6666cc; }
-::-webkit-scrollbar-thumb:horizontal { border: 1px solid var(--black, #262626); border-bottom: 0;
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal { border: 1px solid var(--black, #262626); border-bottom: 0;
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" shape-rendering="crispEdges"><rect x="0" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="0" y="4" width="1" height="6" fill="%23ccccff"/><rect x="1" y="4" width="1" height="7" fill="%23333399"/><rect x="2" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="2" y="4" width="1" height="6" fill="%23ccccff"/><rect x="3" y="4" width="1" height="7" fill="%23333399"/><rect x="4" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="4" width="1" height="6" fill="%23ccccff"/><rect x="5" y="4" width="1" height="7" fill="%23333399"/><rect x="6" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="6" y="4" width="1" height="6" fill="%23ccccff"/><rect x="7" y="4" width="1" height="7" fill="%23333399"/></svg>') center no-repeat,
     linear-gradient(to bottom, #ccccff 0 1px, #9999ff 1px 13px, #6666cc 13px 14px);
   box-shadow: inset 1px 0 0 #ccccff, inset -1px 0 0 #6666cc; }
 /* dragged: every colour one step down the Platinum ramp */
-::-webkit-scrollbar-thumb:vertical:active {
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" shape-rendering="crispEdges"><rect x="3" y="0" width="1" height="1" fill="%23ccccff"/><rect x="4" y="0" width="6" height="1" fill="%239999ff"/><rect x="4" y="1" width="7" height="1" fill="%23000066"/><rect x="3" y="2" width="1" height="1" fill="%23ccccff"/><rect x="4" y="2" width="6" height="1" fill="%239999ff"/><rect x="4" y="3" width="7" height="1" fill="%23000066"/><rect x="3" y="4" width="1" height="1" fill="%23ccccff"/><rect x="4" y="4" width="6" height="1" fill="%239999ff"/><rect x="4" y="5" width="7" height="1" fill="%23000066"/><rect x="3" y="6" width="1" height="1" fill="%23ccccff"/><rect x="4" y="6" width="6" height="1" fill="%239999ff"/><rect x="4" y="7" width="7" height="1" fill="%23000066"/></svg>') center no-repeat,
     linear-gradient(to right, #9999ff 0 1px, #6666cc 1px 13px, #333399 13px 14px);
   box-shadow: inset 0 1px 0 #9999ff, inset 0 -1px 0 #333399; }
-::-webkit-scrollbar-thumb:horizontal:active {
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" shape-rendering="crispEdges"><rect x="0" y="3" width="1" height="1" fill="%23ccccff"/><rect x="0" y="4" width="1" height="6" fill="%239999ff"/><rect x="1" y="4" width="1" height="7" fill="%23000066"/><rect x="2" y="3" width="1" height="1" fill="%23ccccff"/><rect x="2" y="4" width="1" height="6" fill="%239999ff"/><rect x="3" y="4" width="1" height="7" fill="%23000066"/><rect x="4" y="3" width="1" height="1" fill="%23ccccff"/><rect x="4" y="4" width="1" height="6" fill="%239999ff"/><rect x="5" y="4" width="1" height="7" fill="%23000066"/><rect x="6" y="3" width="1" height="1" fill="%23ccccff"/><rect x="6" y="4" width="1" height="6" fill="%239999ff"/><rect x="7" y="4" width="1" height="7" fill="%23000066"/></svg>') center no-repeat,
     linear-gradient(to bottom, #9999ff 0 1px, #6666cc 1px 13px, #333399 13px 14px);
   box-shadow: inset 1px 0 0 #9999ff, inset -1px 0 0 #333399; }
 /* The thumb at its start: its black edge merges into the frame's line, the
    cap row right under it; .scrolled-y / .scrolled-x (set by the page's
    scroll listener once away from the start) give the black edge back. */
-:not(.scrolled-y)::-webkit-scrollbar-thumb:vertical {
+:not(.scrolled-y):where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical {
   border-top-color: #ccccff; box-shadow: inset 0 -1px 0 #6666cc; }
-:not(.scrolled-y)::-webkit-scrollbar-thumb:vertical:active {
+:not(.scrolled-y):where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   border-top-color: #9999ff; box-shadow: inset 0 -1px 0 #333399; }
-:not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal {
+:not(.scrolled-x):where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal {
   border-left-color: #ccccff; box-shadow: inset -1px 0 0 #6666cc; }
-:not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal:active {
+:not(.scrolled-x):where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   border-left-color: #9999ff; box-shadow: inset -1px 0 0 #333399; }
 /* the same merge at the far end, against the arrows (.at-y-end, .at-x-end) */
-.at-y-end::-webkit-scrollbar-thumb:vertical {
+.at-y-end:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical {
   border-bottom-color: #6666cc; box-shadow: inset 0 1px 0 #ccccff; }
-.at-y-end::-webkit-scrollbar-thumb:vertical:active {
+.at-y-end:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   border-bottom-color: #333399; box-shadow: inset 0 1px 0 #9999ff; }
-.at-x-end::-webkit-scrollbar-thumb:horizontal {
+.at-x-end:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal {
   border-right-color: #6666cc; box-shadow: inset 1px 0 0 #ccccff; }
-.at-x-end::-webkit-scrollbar-thumb:horizontal:active {
+.at-x-end:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   border-right-color: #333399; box-shadow: inset 1px 0 0 #9999ff; }
 /* Safari redraws a custom scroll bar only when its element's own style
    changes: each merge class sets a property of its own */
@@ -60,25 +68,25 @@
    face with a white and #bbb bevel and a black 8x4 triangle. The second of
    the pair is a 14px borderless cell: its top line is the first arrow's
    border, its far line the frame's. */
-::-webkit-scrollbar-button { display: block; width: 16px; height: 16px;
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button { display: block; width: 16px; height: 16px;
   background: #ddd; border: 1px solid var(--black, #262626);
   box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #bbb;
   background-position: center; background-repeat: no-repeat; }
-::-webkit-scrollbar-button:vertical { border-right: 0; }
-::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
-::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
-::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
-::-webkit-scrollbar-button:vertical:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
-::-webkit-scrollbar-button:vertical:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical { border-right: 0; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
 /* pressed: the face sinks to #777, the bevel a level darker */
-::-webkit-scrollbar-button:active { background-color: #777;
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:active { background-color: #777;
   box-shadow: inset 1px 1px 0 #555, inset -1px -1px 0 #999; }
-::-webkit-scrollbar-button:vertical:start:decrement,
-::-webkit-scrollbar-button:vertical:start:increment,
-::-webkit-scrollbar-button:horizontal:start:decrement,
-::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:start:decrement,
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:start:increment,
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:start:decrement,
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
 /* Nothing to scroll, sampled from OS 9: the strip goes flat #eee between
    the rails, the arrows ghost to #888 with no face or bevel, a 1px #888
    line between the two arrows and a #555 one where the pair meets the
@@ -86,16 +94,16 @@
    while there is something to scroll, and without these the arrows keep
    their faces and the second one its top and bottom lines, two lines where
    one should be. */
-::-webkit-scrollbar-track:disabled { background: #eee; }
-::-webkit-scrollbar-button:disabled { background-color: #eee; box-shadow: none; border: 0; }
-::-webkit-scrollbar-button:vertical:disabled { border-left: 1px solid var(--black, #262626); }
-::-webkit-scrollbar-button:horizontal:disabled { border-top: 1px solid var(--black, #262626); }
-::-webkit-scrollbar-button:vertical:end:increment:disabled { border-top: 1px solid #888; }
-::-webkit-scrollbar-button:horizontal:end:increment:disabled { border-left: 1px solid #888; }
-::-webkit-scrollbar-button:vertical:end:decrement:disabled { border-top: 1px solid #555; }
-::-webkit-scrollbar-button:horizontal:end:decrement:disabled { border-left: 1px solid #555; }
-::-webkit-scrollbar-button:vertical:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
-::-webkit-scrollbar-button:vertical:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
-::-webkit-scrollbar-corner { background: var(--g300, #ddd); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:disabled { background: #eee; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:disabled { background-color: #eee; box-shadow: none; border: 0; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-left: 1px solid var(--black, #262626); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled { border-top: 1px solid var(--black, #262626); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:disabled { border-top: 1px solid #888; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:disabled { border-left: 1px solid #888; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:decrement:disabled { border-top: 1px solid #555; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:decrement:disabled { border-left: 1px solid #555; }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
+:where(:root:not([data-skin="cde"]), :root:not([data-skin="cde"]) *)::-webkit-scrollbar-corner { background: var(--g300, #ddd); }

@@ -366,47 +366,44 @@
 :root[data-skin="cde"] .join-group .join-legend { background: var(--bg); font-weight: normal; }
 
 /* ---------- scroll bars (XmScrollBar): a sunken trough in the select
-   colour, a raised slider, an arrow at each end ---------- */
-:root[data-skin="cde"] ::-webkit-scrollbar { width: 15px; height: 15px; background: var(--sel); }
-:root[data-skin="cde"] ::-webkit-scrollbar-track,
-:root[data-skin="cde"] ::-webkit-scrollbar-track:vertical,
-:root[data-skin="cde"] ::-webkit-scrollbar-track:horizontal,
-:root[data-skin="cde"] ::-webkit-scrollbar-track:disabled {
+   colour, a raised slider, an arrow at each end. This sheet says the
+   whole bar: the desk's and /platinum/scrollbar.css's rules hold only
+   outside the skin. Each rule carries the skin on the scroller itself,
+   :where(:root[data-skin="cde"], :root[data-skin="cde"] *)::…. Written as an
+   ancestor (:root[data-skin="cde"] ::…:vertical), a rule never matches a
+   part with a state (:vertical, :start, :disabled, :active…) in Chromium
+   or WebKit: until 2026-11-24 every such rule here went unused, and the
+   bars wore Platinum's arrows, both at the end ---------- */
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar { width: 15px; height: 15px; background: var(--sel); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-track {
   background: var(--sel); border: 0; box-shadow: none; background-image: none;
 }
-:root[data-skin="cde"] ::-webkit-scrollbar-thumb,
-:root[data-skin="cde"] :not(.scrolled-y)::-webkit-scrollbar-thumb:vertical,
-:root[data-skin="cde"] :not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal,
-:root[data-skin="cde"] .at-y-end::-webkit-scrollbar-thumb:vertical,
-:root[data-skin="cde"] .at-x-end::-webkit-scrollbar-thumb:horizontal,
-:root[data-skin="cde"] ::-webkit-scrollbar-thumb:vertical,
-:root[data-skin="cde"] ::-webkit-scrollbar-thumb:horizontal {
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-thumb {
   background: var(--bg); background-image: none; box-shadow: none;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
 }
-:root[data-skin="cde"] ::-webkit-scrollbar-thumb:active,
-:root[data-skin="cde"] :not(.scrolled-y)::-webkit-scrollbar-thumb:vertical:active,
-:root[data-skin="cde"] :not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal:active,
-:root[data-skin="cde"] .at-y-end::-webkit-scrollbar-thumb:vertical:active,
-:root[data-skin="cde"] .at-x-end::-webkit-scrollbar-thumb:horizontal:active {
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-thumb:active {
   background: var(--bg); box-shadow: none; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
 }
-:root[data-skin="cde"] ::-webkit-scrollbar-button,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:disabled,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:disabled,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:disabled {
-  width: 15px; height: 15px; background-color: var(--bg); box-shadow: none;
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button {
+  display: block; width: 15px; height: 15px; background-color: var(--bg); box-shadow: none;
   border: 1px solid; border-color: var(--ts) var(--bs) var(--bs) var(--ts);
+  background-position: center; background-repeat: no-repeat;
 }
-:root[data-skin="cde"] ::-webkit-scrollbar-button:active { background-color: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:active { background-color: var(--sel); border-color: var(--bs) var(--ts) var(--ts) var(--bs); }
 /* Motif puts one arrow at each end: back at the start, forward at the end */
-:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:start:decrement,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:start:decrement { display: block; }
-:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:end:decrement,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:end:decrement,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:vertical:start:increment,
-:root[data-skin="cde"] ::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
-:root[data-skin="cde"] ::-webkit-scrollbar-corner { background: var(--bg); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:end:decrement,
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:start:increment { display: none; }
+/* the arrow: a black 8×4 triangle, grey when there is nothing to scroll */
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:vertical:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:vertical:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:horizontal:decrement { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:horizontal:increment { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:vertical:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:vertical:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:horizontal:decrement:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-button:horizontal:increment:disabled { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
+:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar-corner { background: var(--bg); }
 
 /* ---------- the CDE desk (ui/cde.js): body.cde-desk, a desk that is not a
    phone, once the Front Panel stands ---------- */

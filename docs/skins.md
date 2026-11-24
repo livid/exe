@@ -275,8 +275,9 @@ What is CDE in shape, what is only recoloured, what is untouched:
   `.fits-display` window and the Stickies (their frames stay Platinum in
   shape, for the pointer and the note; since 2026-11-22 they are CDE
   windows too, see the desk below); the phone; whatever an app draws
-  in its own CSS shapes. In apps the scroll arrows stay stacked at the
-  end: the app's scroll bar sheet wins there.
+  in its own CSS shapes. (This said the scroll arrows stayed stacked in
+  apps because the app's sheet won there. They stayed stacked everywhere,
+  the desk too, because CDE's arrow rules never matched: step 18.)
 - Untouched: a page that has its own night (`theme.Own`) gets no skin.
 - Behaviour is unchanged: the left box closes on one click (CDE's opens
   the window menu), minimize collapses the window to its title bar (CDE
@@ -974,6 +975,62 @@ browser (Chrome on Windows at 150 %, Safari). With it off the desk is as
 before: no request for the addon, the font gates pass at 1, 1.5 and 2,
 and the Platinum desk and title bars are identical (18 pictures, 783
 checks). Untested: the VM console, Safari and iPad, Firefox.
+
+## Step 18: scroll bars, each look its own (2026-11-24)
+
+Livid asked, after a doubled scroll bar line in a short Claude Code window,
+for the logic and the view of the two looks to be kept apart, so that
+neither affects the other. The scroll bars were the place where they did
+not.
+
+What was found:
+
+- **CDE's arrows never matched.** Every rule of the sheet's scroll bar
+  block was written `:root[data-skin="cde"] ::-webkit-scrollbar-…`. With
+  `:root` in an ancestor, a rule for a part in a state (`:vertical`,
+  `:start`, `:decrement`, `:disabled`, `:active`) matches nothing, in
+  Chromium and in WebKit. `html[data-skin="cde"] …` matches, and so does a
+  guard on the scroller itself. Only the plain part rules held: the
+  trough's colour, the slider, the buttons' faces. 24 selectors went
+  unused from the sheet's first day (6453ec9, 2026-11-21).
+- **So the bars were Platinum's in shape.** Under CDE the desk's and the
+  shared sheet's rules still applied wherever the skin did not outrank
+  them: both arrows stacked at the end, the borderless second arrow of
+  the flush bars, the #777 press, the #888 line of an empty bar. The
+  approved design (the CDE mockup's map, hub 61c480e0) says "Scroll bar,
+  one arrow at each end".
+
+What changed:
+
+- Every scroll bar rule of the desk's sheet and of
+  `/platinum/scrollbar.css`, and `.has-vbar`, carries a guard on its
+  scroller: `X:where(:root:not([data-skin="cde"]) *)` (the shared sheet's
+  also names the root, for a page that scrolls its document). The guard
+  adds no weight, so Platinum's cascade is as it was.
+- `cde.css` says the whole bar, with the skin on the scroller,
+  `:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar…`:
+  the trough, the slider, a button face, an arrow at each end, and the
+  black triangle it showed before (grey with nothing to scroll), now its
+  own picture. It no longer names Platinum's merge classes to outrank
+  them.
+- `TestCDESheetIsServedAsWritten` takes that form for a scroll bar part.
+  `TestScrollBarRulesCanMatch` fails a rule in either sheet or the desk's
+  page that puts `:root` before the scroller of a part in a state (it
+  finds the 24 in the old sheet).
+
+How it was checked, through `theme.Page` and the served sheets, by day at
+1, 1.5 and 2, each scroller at its start and end (Configuration's body, the
+Claude Code window's list and terminal, a two-way `.doc-scroll` with and
+without something to scroll, a `.listbox`, a `.log-pane`, Chat's list
+with `.has-vbar`, the Todo app): Platinum identical to the pixel, by night
+too; in CDE every changed pixel is in a scroll bar. The Todo app in
+WebKit: Platinum identical, CDE one arrow at each end. A look switched
+live draws the bars as a fresh load does.
+
+Still Platinum under CDE, in other repos: Planet (`#sites`), Easel
+(`#studios`, and `.scroller`'s borderless second arrow) and Projects
+(`#projects`) give a track a line of their own, by an id, which outranks
+`cde.css`.
 
 ## Next
 

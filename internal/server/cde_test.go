@@ -90,13 +90,16 @@ func TestCDEAnswersEveryColour(t *testing.T) {
 
 // TestCDESheetIsServedAsWritten: the CDE sheet has no night of its own (its
 // palette is its appearance) and holds no rule outside data-skin="cde", so
-// with the skin off it changes nothing.
+// with the skin off it changes nothing. A scroll bar's part carries the
+// skin on its scroller instead (cde.css, "scroll bars"): as an ancestor,
+// :root[data-skin="cde"] never matches a part with a state.
 func TestCDESheetIsServedAsWritten(t *testing.T) {
+	const onScroller = `:where(:root[data-skin="cde"], :root[data-skin="cde"] *)::-webkit-scrollbar`
 	ruleRE := regexp.MustCompile(`(?m)^([^\s/@*}][^{]*)\{`)
 	for _, m := range ruleRE.FindAllStringSubmatch(cdeCSS, -1) {
 		for _, sel := range splitTop(m[1]) {
 			sel = strings.TrimSpace(sel)
-			if sel != "" && !strings.HasPrefix(sel, `:root[data-skin="cde"]`) {
+			if sel != "" && !strings.HasPrefix(sel, `:root[data-skin="cde"]`) && !strings.HasPrefix(sel, onScroller) {
 				t.Errorf("platinum/cde.css has a rule outside the skin: %q", sel)
 			}
 		}

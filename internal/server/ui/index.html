@@ -573,17 +573,17 @@ body.mobile #cstrip { z-index: 5; }
    (:where(:root…) X) it never matches a scroll bar part with :vertical
    or :end in Chromium or WebKit, so the rule would be lost in both */
 .doc-scroll { overflow: scroll; }
-.doc-scroll::-webkit-scrollbar, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 15px; height: 15px; }
-.doc-scroll::-webkit-scrollbar-track:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-track:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-thumb:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-thumb:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled { border-bottom: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 15px; height: 15px; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-right: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal { border-bottom: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border-right: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal { border-bottom: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical { border-right: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
+.doc-scroll:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled { border-bottom: 0; }
 /* a body that scrolls both ways has the corner square under its last
    arrows, not a line: there the second arrow keeps its own far line */
 .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled:corner-present { height: 15px; border-bottom: 1px solid var(--black); }
@@ -592,12 +592,12 @@ body.mobile #cstrip { z-index: 5; }
    content runs edge to edge, so the 15px bar's trailing line is the
    win-frame border and the enabled end pair shares the statusbar's top
    line — every seam stays a single 1px line */
-.vflush::-webkit-scrollbar { width: 15px; }
-.vflush::-webkit-scrollbar-track:vertical { border-right: 0; }
-.vflush::-webkit-scrollbar-thumb:vertical { border-right: 0; }
-.vflush::-webkit-scrollbar-button:vertical { border-right: 0; }
-.vflush::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
-.vflush::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 15px; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-right: 0; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border-right: 0; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical { border-right: 0; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
+.vflush:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
 
 /* Workspace window: Finder icon view over ~/.exe/workspace */
 .finder-status { background: var(--g300); border-bottom: 1px solid var(--black);
@@ -1430,7 +1430,7 @@ a.svc:hover { text-decoration: underline; }
   box-shadow: -1px -1px 0 var(--g600), 1px 1px 0 #fff; overflow: clip; }
 /* enabled end arrows share lines too: borderless 14px second arrow rides
    the box's border-bottom (see the chat lists / CodeWarrior capture) */
-#term-box .xterm-viewport::-webkit-scrollbar-button:vertical:end:increment:enabled {
+#term-box .xterm-viewport:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled {
   height: 14px; border-top: 0; border-bottom: 0; }
 /* Terminal windows are edge to edge: the win-frame draws the outline and
    the viewport scrollbar is the .vflush 15px flush variant */
@@ -1705,14 +1705,14 @@ td .mono, td.mono { user-select: text; -webkit-user-select: text; }
    its own black edge is the line (a border would double it to 2px — the
    Todo-list fix), and when it is absent the border comes back. autoVBar()
    toggles the class as content and size change. */
-.has-vbar { border-right: 0; }
+.has-vbar:where(:root:not([data-skin="cde"]) *) { border-right: 0; }
 /* same shared-line rule at the bar's bottom end: the second arrow of the
    pair is a 14px borderless cell (real OS 9, CodeWarrior capture) — its
    top line is the first arrow's border, its bottom line is the frame's
    border-bottom, and the glyph stays integer-centered in the 14px face */
-.chat-msgs::-webkit-scrollbar-button:vertical:end:increment:enabled,
-.listbox::-webkit-scrollbar-button:vertical:end:increment:enabled,
-.log-pane::-webkit-scrollbar-button:vertical:end:increment:enabled {
+.chat-msgs:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled,
+.listbox:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled,
+.log-pane:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled {
   height: 14px; border-top: 0; border-bottom: 0; }
 .msg { margin: 0 0 10px; }
 .msg.user { background: var(--lav); border: 1px solid #99c; padding: 5px 9px; margin-left: 48px;
@@ -1862,27 +1862,31 @@ body.mobile .notice { width: auto; max-width: none; }
    Thumb: ccf | 99f*12 | 66c with black caps and 4 embossed ridges (7px
    333399 lines shadow-offset from eee/ccf highlights) centered.
    Buttons: ddd face, fff/bbb bevel, solid black 8x4 pixel triangle; both
-   arrows stacked at the end, as OS 9's default Smart Scrolling does. */
-::-webkit-scrollbar { width: 16px; height: 16px; }
-::-webkit-scrollbar-track:vertical { border-left: 1px solid var(--black); border-right: 1px solid var(--black);
+   arrows stacked at the end, as OS 9's default Smart Scrolling does.
+   Platinum only, as every scroll bar rule of this sheet: each carries the
+   guard :where(:root:not([data-skin="cde"]) *) on its scroller, so under
+   the CDE look /platinum/cde.css draws the whole bar (see the shared
+   /platinum/scrollbar.css for why the guard sits there) */
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 16px; height: 16px; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-left: 1px solid var(--black); border-right: 1px solid var(--black);
   background: linear-gradient(to right, #777 0, #777 1px, #888 1px, #888 2px, #aaa 2px, #aaa 12px, #bbb 12px, #bbb 13px, #ccc 13px, #ccc 14px); }
-::-webkit-scrollbar-track:horizontal { border-top: 1px solid var(--black); border-bottom: 1px solid var(--black);
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal { border-top: 1px solid var(--black); border-bottom: 1px solid var(--black);
   background: linear-gradient(to bottom, #777 0, #777 1px, #888 1px, #888 2px, #aaa 2px, #aaa 12px, #bbb 12px, #bbb 13px, #ccc 13px, #ccc 14px); }
-::-webkit-scrollbar-thumb:vertical { border: 1px solid var(--black);
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border: 1px solid var(--black);
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" shape-rendering="crispEdges"><rect x="3" y="0" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="0" width="6" height="1" fill="%23ccccff"/><rect x="4" y="1" width="7" height="1" fill="%23333399"/><rect x="3" y="2" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="2" width="6" height="1" fill="%23ccccff"/><rect x="4" y="3" width="7" height="1" fill="%23333399"/><rect x="3" y="4" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="4" width="6" height="1" fill="%23ccccff"/><rect x="4" y="5" width="7" height="1" fill="%23333399"/><rect x="3" y="6" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="6" width="6" height="1" fill="%23ccccff"/><rect x="4" y="7" width="7" height="1" fill="%23333399"/></svg>') center no-repeat,
     linear-gradient(to right, #ccccff 0 1px, #9999ff 1px 13px, #6666cc 13px 14px);
   box-shadow: inset 0 1px 0 #ccccff, inset 0 -1px 0 #6666cc; }
-::-webkit-scrollbar-thumb:horizontal { border: 1px solid var(--black);
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal { border: 1px solid var(--black);
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" shape-rendering="crispEdges"><rect x="0" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="0" y="4" width="1" height="6" fill="%23ccccff"/><rect x="1" y="4" width="1" height="7" fill="%23333399"/><rect x="2" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="2" y="4" width="1" height="6" fill="%23ccccff"/><rect x="3" y="4" width="1" height="7" fill="%23333399"/><rect x="4" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="4" y="4" width="1" height="6" fill="%23ccccff"/><rect x="5" y="4" width="1" height="7" fill="%23333399"/><rect x="6" y="3" width="1" height="1" fill="%23eeeeee"/><rect x="6" y="4" width="1" height="6" fill="%23ccccff"/><rect x="7" y="4" width="1" height="7" fill="%23333399"/></svg>') center no-repeat,
     linear-gradient(to bottom, #ccccff 0 1px, #9999ff 1px 13px, #6666cc 13px 14px);
   box-shadow: inset 1px 0 0 #ccccff, inset -1px 0 0 #6666cc; }
 /* Dragged thumb, sampled from OS 9: every color steps one down the Platinum
    ramp (eee→ccf, ccf→99f, 99f→66c, 66c→339, 339→006). */
-::-webkit-scrollbar-thumb:vertical:active {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8" shape-rendering="crispEdges"><rect x="3" y="0" width="1" height="1" fill="%23ccccff"/><rect x="4" y="0" width="6" height="1" fill="%239999ff"/><rect x="4" y="1" width="7" height="1" fill="%23000066"/><rect x="3" y="2" width="1" height="1" fill="%23ccccff"/><rect x="4" y="2" width="6" height="1" fill="%239999ff"/><rect x="4" y="3" width="7" height="1" fill="%23000066"/><rect x="3" y="4" width="1" height="1" fill="%23ccccff"/><rect x="4" y="4" width="6" height="1" fill="%239999ff"/><rect x="4" y="5" width="7" height="1" fill="%23000066"/><rect x="3" y="6" width="1" height="1" fill="%23ccccff"/><rect x="4" y="6" width="6" height="1" fill="%239999ff"/><rect x="4" y="7" width="7" height="1" fill="%23000066"/></svg>') center no-repeat,
     linear-gradient(to right, #9999ff 0 1px, #6666cc 1px 13px, #333399 13px 14px);
   box-shadow: inset 0 1px 0 #9999ff, inset 0 -1px 0 #333399; }
-::-webkit-scrollbar-thumb:horizontal:active {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" shape-rendering="crispEdges"><rect x="0" y="3" width="1" height="1" fill="%23ccccff"/><rect x="0" y="4" width="1" height="6" fill="%239999ff"/><rect x="1" y="4" width="1" height="7" fill="%23000066"/><rect x="2" y="3" width="1" height="1" fill="%23ccccff"/><rect x="2" y="4" width="1" height="6" fill="%239999ff"/><rect x="3" y="4" width="1" height="7" fill="%23000066"/><rect x="4" y="3" width="1" height="1" fill="%23ccccff"/><rect x="4" y="4" width="1" height="6" fill="%239999ff"/><rect x="5" y="4" width="1" height="7" fill="%23000066"/><rect x="6" y="3" width="1" height="1" fill="%23ccccff"/><rect x="6" y="4" width="1" height="6" fill="%239999ff"/><rect x="7" y="4" width="1" height="7" fill="%23000066"/></svg>') center no-repeat,
     linear-gradient(to bottom, #9999ff 0 1px, #6666cc 1px 13px, #333399 13px 14px);
   box-shadow: inset 1px 0 0 #9999ff, inset -1px 0 0 #333399; }
@@ -1892,23 +1896,23 @@ body.mobile .notice { width: auto; max-width: none; }
    row and the duplicate inner cap goes away. Elements start unscrolled, so
    this is the default; a delegated scroll listener adds .scrolled-y/.scrolled-x
    once scrolled away from the origin, restoring the normal black border. */
-:not(.scrolled-y)::-webkit-scrollbar-thumb:vertical {
+:not(.scrolled-y):where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical {
   border-top-color: #ccccff; box-shadow: inset 0 -1px 0 #6666cc; }
-:not(.scrolled-y)::-webkit-scrollbar-thumb:vertical:active {
+:not(.scrolled-y):where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   border-top-color: #9999ff; box-shadow: inset 0 -1px 0 #333399; }
-:not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal {
+:not(.scrolled-x):where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal {
   border-left-color: #ccccff; box-shadow: inset -1px 0 0 #6666cc; }
-:not(.scrolled-x)::-webkit-scrollbar-thumb:horizontal:active {
+:not(.scrolled-x):where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   border-left-color: #9999ff; box-shadow: inset -1px 0 0 #333399; }
 /* Same merge at the far end, where the thumb parks against the arrow
    buttons: the button's border supplies the single black line. */
-.at-y-end::-webkit-scrollbar-thumb:vertical {
+.at-y-end:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical {
   border-bottom-color: #6666cc; box-shadow: inset 0 1px 0 #ccccff; }
-.at-y-end::-webkit-scrollbar-thumb:vertical:active {
+.at-y-end:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical:active {
   border-bottom-color: #333399; box-shadow: inset 0 1px 0 #9999ff; }
-.at-x-end::-webkit-scrollbar-thumb:horizontal {
+.at-x-end:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal {
   border-right-color: #6666cc; box-shadow: inset 1px 0 0 #ccccff; }
-.at-x-end::-webkit-scrollbar-thumb:horizontal:active {
+.at-x-end:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal:active {
   border-right-color: #333399; box-shadow: inset 1px 0 0 #9999ff; }
 /* Safari redraws a custom scroll bar only when its element's own style
    changes, and the classes above change nothing of the element's own: the
@@ -1916,50 +1920,50 @@ body.mobile .notice { width: auto; max-width: none; }
    arrows. Each class sets a property of its own, so WebKit sees a change. */
 .scrolled-y { --sb-scrolled-y: 1; } .at-y-end { --sb-at-y-end: 1; }
 .scrolled-x { --sb-scrolled-x: 1; } .at-x-end { --sb-at-x-end: 1; }
-::-webkit-scrollbar-button { display: block; width: 16px; height: 16px;
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button { display: block; width: 16px; height: 16px;
   background: #ddd; border: 1px solid var(--black);
   box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #bbb;
   background-position: center; background-repeat: no-repeat; }
-::-webkit-scrollbar-button:vertical:decrement {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:decrement {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
-::-webkit-scrollbar-button:vertical:increment {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:increment {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="black" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:decrement {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:decrement {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:increment {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:increment {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="black" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
 /* Pressed arrow button, sampled from OS 9: the face sinks to 777 and the
    bevel inverts a level darker (555 top-left, 999 bottom-right); the
    glyph stays black. */
-::-webkit-scrollbar-button:active { background-color: #777;
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:active { background-color: #777;
   box-shadow: inset 1px 1px 0 #555, inset -1px -1px 0 #999; }
 /* OS 9 Smart Scrolling default: both arrows stacked at the end. All four
    button slots render once sized; hide the two at the start. */
-::-webkit-scrollbar-button:vertical:start:decrement,
-::-webkit-scrollbar-button:vertical:start:increment,
-::-webkit-scrollbar-button:horizontal:start:decrement,
-::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:start:decrement,
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:start:increment,
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:start:decrement,
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:start:increment { display: none; }
 /* Disabled (nothing to scroll), sampled from OS 9: the strip goes flat #eee
    between the rails, arrows ghost to #888 with no button face or bevel,
    and a 1px #888 line separates the two arrows. */
-::-webkit-scrollbar-track:disabled { background: #eee; }
-::-webkit-scrollbar-button:disabled { background-color: #eee; box-shadow: none; border: 0; }
-::-webkit-scrollbar-button:vertical:disabled { border-left: 1px solid var(--black); border-right: 1px solid var(--black); }
-::-webkit-scrollbar-button:horizontal:disabled { border-top: 1px solid var(--black); border-bottom: 1px solid var(--black); }
-::-webkit-scrollbar-button:vertical:end:increment:disabled { border-top: 1px solid #888; }
-::-webkit-scrollbar-button:horizontal:end:increment:disabled { border-left: 1px solid #888; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:disabled { background: #eee; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:disabled { background-color: #eee; box-shadow: none; border: 0; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-left: 1px solid var(--black); border-right: 1px solid var(--black); }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled { border-top: 1px solid var(--black); border-bottom: 1px solid var(--black); }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:disabled { border-top: 1px solid #888; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:disabled { border-left: 1px solid #888; }
 /* OS 9 draws a darker #555 line where the disabled arrow pair meets the track */
-::-webkit-scrollbar-button:vertical:end:decrement:disabled { border-top: 1px solid #555; }
-::-webkit-scrollbar-button:horizontal:end:decrement:disabled { border-left: 1px solid #555; }
-::-webkit-scrollbar-button:vertical:decrement:disabled {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:decrement:disabled { border-top: 1px solid #555; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:decrement:disabled { border-left: 1px solid #555; }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:decrement:disabled {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M3 0h2v1h-2z M2 1h4v1h-4z M1 2h6v1h-6z M0 3h8v1h-8z"/></svg>'); }
-::-webkit-scrollbar-button:vertical:increment:disabled {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:increment:disabled {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h8v1h-8z M1 1h6v1h-6z M2 2h4v1h-4z M3 3h2v1h-2z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:decrement:disabled {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:decrement:disabled {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 3h1v2h-1z M1 2h1v4h-1z M2 1h1v6h-1z M3 0h1v8h-1z"/></svg>'); }
-::-webkit-scrollbar-button:horizontal:increment:disabled {
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:increment:disabled {
   background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8" shape-rendering="crispEdges"><path fill="%23888888" d="M0 0h1v8h-1z M1 1h1v6h-1z M2 2h1v4h-1z M3 3h1v2h-1z"/></svg>'); }
-::-webkit-scrollbar-corner { background: var(--g300); }
+:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-corner { background: var(--g300); }
 
 /* ---------- mobile mode (body.mobile, set at boot on phones) ----------
    One app at a time: the open window fills the viewport below the menu

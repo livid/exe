@@ -862,10 +862,12 @@ What that asks of every change:
   own on each side, so against a frame it doubled both (Livid's catch,
   2026-11-24). When a body scrolls both ways, the corner square sits
   under the last arrows, and the second arrow keeps its far line there
-  (`:corner-present`). A rule for Platinum alone carries its guard on the
-  scroller: `X:where(:root:not([data-skin="cde"]) *)`. Written as an
-  ancestor (`:where(:root…) X`), the guard never matches a scroll bar part
-  with `:vertical` or `:end`, in Chromium or WebKit.
+  (`:corner-present`). Every Platinum scroll bar rule, in the desk's sheet
+  and in the shared block, carries its guard on the scroller:
+  `X:where(:root:not([data-skin="cde"]) *)`, so the CDE look draws its own
+  bar (docs/skins.md, step 18). Written as an ancestor (`:where(:root…) X`),
+  the guard never matches a scroll bar part with `:vertical` or `:end`, in
+  Chromium or WebKit; `TestScrollBarRulesCanMatch` fails that form.
 
 ## Chrome the desktop draws
 
