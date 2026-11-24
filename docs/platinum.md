@@ -855,6 +855,17 @@ What that asks of every change:
   on `::-webkit-scrollbar-track-piece` would make the merges static, but
   Chrome never paints them on an active bar. Playwright's WebKit
   (`webkit.launch()`) shows the same as Safari; check a scroll bar there.
+  The desk's own windows use the same flush bar: `.doc-scroll`, `.vflush`
+  and a window's body (`.win-body`), each against the frame. The frame's
+  line is the bar's right edge, and the status line's or the frame's
+  bottom line is its foot. The desk's default 16px bar has a line of its
+  own on each side, so against a frame it doubled both (Livid's catch,
+  2026-11-24). When a body scrolls both ways, the corner square sits
+  under the last arrows, and the second arrow keeps its far line there
+  (`:corner-present`). A rule for Platinum alone carries its guard on the
+  scroller: `X:where(:root:not([data-skin="cde"]) *)`. Written as an
+  ancestor (`:where(:root…) X`), the guard never matches a scroll bar part
+  with `:vertical` or `:end`, in Chromium or WebKit.
 
 ## Chrome the desktop draws
 

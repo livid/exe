@@ -561,19 +561,33 @@ body.mobile #cstrip { z-index: 5; }
    trailing edge is the .win-frame border itself (the global 16px spec draws
    its own trailing line and would double it), with the second end arrow as
    a 14px borderless cell so every corner seam is a single shared line —
-   same adaptation the Todo app carries internally. */
+   same adaptation the Todo app carries internally, and the bar of the
+   shared /platinum/scrollbar.css. A window's body (.win-body) wears it too
+   when it scrolls: it stands against the frame's line at the right and
+   over a black line at its foot (a status line's top, the frame's
+   bottom), which the default bar doubled at both (Livid's catch,
+   2026-11-24, in a short Claude Code window). Under Platinum only: the
+   :where() guard keeps the rule out of the CDE look, whose sheet draws
+   its own bars, and adds nothing to the rule's weight. The guard sits on
+   the scroller itself (X:where(:root… *)): as an ancestor before it
+   (:where(:root…) X) it never matches a scroll bar part with :vertical
+   or :end in Chromium or WebKit, so the rule would be lost in both */
 .doc-scroll { overflow: scroll; }
-.doc-scroll::-webkit-scrollbar { width: 15px; height: 15px; }
-.doc-scroll::-webkit-scrollbar-track:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-track:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-thumb:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-thumb:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
-.doc-scroll::-webkit-scrollbar-button:horizontal:disabled { border-bottom: 0; }
+.doc-scroll::-webkit-scrollbar, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar { width: 15px; height: 15px; }
+.doc-scroll::-webkit-scrollbar-track:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:vertical { border-right: 0; }
+.doc-scroll::-webkit-scrollbar-track:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-track:horizontal { border-bottom: 0; }
+.doc-scroll::-webkit-scrollbar-thumb:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:vertical { border-right: 0; }
+.doc-scroll::-webkit-scrollbar-thumb:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-thumb:horizontal { border-bottom: 0; }
+.doc-scroll::-webkit-scrollbar-button:vertical, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical { border-right: 0; }
+.doc-scroll::-webkit-scrollbar-button:horizontal, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal { border-bottom: 0; }
+.doc-scroll::-webkit-scrollbar-button:vertical:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled { height: 14px; border-top: 0; border-bottom: 0; }
+.doc-scroll::-webkit-scrollbar-button:horizontal:end:increment:enabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled { width: 14px; border-left: 0; border-right: 0; }
+.doc-scroll::-webkit-scrollbar-button:vertical:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:disabled { border-right: 0; }
+.doc-scroll::-webkit-scrollbar-button:horizontal:disabled, .win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:disabled { border-bottom: 0; }
+/* a body that scrolls both ways has the corner square under its last
+   arrows, not a line: there the second arrow keeps its own far line */
+.win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:vertical:end:increment:enabled:corner-present { height: 15px; border-bottom: 1px solid var(--black); }
+.win-body:where(:root:not([data-skin="cde"]) *)::-webkit-scrollbar-button:horizontal:end:increment:enabled:corner-present { width: 15px; border-right: 1px solid var(--black); }
 /* vertical-only flush scroller (Terminal viewports):
    content runs edge to edge, so the 15px bar's trailing line is the
    win-frame border and the enabled end pair shares the statusbar's top
