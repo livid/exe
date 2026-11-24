@@ -1371,7 +1371,12 @@ What that asks of every change:
   current one the same way. A row's mark sits left of its
   title: the 7px black dot when the session wants someone (a hook's word,
   or the bell), or the Chat list's 6px pulsing green dot while it works
-  unwatched — green means "live" everywhere. Codex's rows follow the last
+  unwatched — green means "live" everywhere. A Claude Code session whose
+  turn ended while subagents it started in the background still work
+  (`agentsubagents.go`) wears the 7px hollow dot of a stopped row in that
+  green, breathing over 2.4s, half the working dot's pace, with their
+  number at its right in 10px `#777` (`.sess-subs`); the Search dialog's
+  7px slot takes the dot alone. Codex's rows follow the last
   user message, newest first, using creation time until the first message
   so New puts a session at the top. Creation time breaks ties. Output and
   selection do not reorder them. In the Claude Code window
@@ -1380,8 +1385,8 @@ What that asks of every change:
   `FL_OPEN`, darkened while the row is pressed) 5px in and 3px down,
   the day ("Today", "Yesterday", "Tue, Oct 20", the year once it
   differs) and its count at the right in 10px `#777`. An open day's rows
-  stand 20px in, under its date; a shut day wears its rows' black or
-  green dot before the count. Every day is open by default; the browser
+  stand 20px in, under its date; a shut day wears its rows' black dot,
+  green dot or hollow green dot and number before the count. Every day is open by default; the browser
   keeps the days shut by hand (`exe_sessdays_claude`).
 - A terminal window's body never scrolls. Any other window's body stops
   at the viewport less 130px and scrolls past it, but beside a terminal
