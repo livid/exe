@@ -35,6 +35,9 @@ type Target struct {
 	Dialer DialFunc
 }
 
+// handshakeLimit bounds an SSH handshake whose context has no deadline.
+const handshakeLimit = 30 * time.Second
+
 func (t Target) dial(ctx context.Context) (*ssh.Client, error) {
 	key, err := os.ReadFile(t.KeyPath)
 	if err != nil {
@@ -66,11 +69,25 @@ func (t Target) dial(ctx context.Context) (*ssh.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The handshake has no timeout of its own: a server that takes the
+	// connection and never sends its banner, as a guest short of memory
+	// does, would hold the caller for good. It ends with ctx, and after
+	// handshakeLimit at most.
+	deadline := time.Now().Add(handshakeLimit)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+	conn.SetDeadline(deadline)
+	stop := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Unix(1, 0)) })
 	c, chans, reqs, err := ssh.NewClientConn(conn, t.Host, cfg)
-	if err != nil {
+	if !stop() || err != nil {
 		conn.Close()
+		if err == nil {
+			err = ctx.Err()
+		}
 		return nil, err
 	}
+	conn.SetDeadline(time.Time{})
 	return ssh.NewClient(c, chans, reqs), nil
 }
 
