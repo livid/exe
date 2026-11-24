@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -562,7 +563,7 @@ func TestMarkAgentStates(t *testing.T) {
 		{Name: "exe-claude-8", State: "working", Working: true, Resumable: true},
 	}
 	for i := range want {
-		if list[i] != want[i] {
+		if !reflect.DeepEqual(list[i], want[i]) {
 			t.Errorf("%s: got %+v, want %+v", want[i].Name, list[i], want[i])
 		}
 	}

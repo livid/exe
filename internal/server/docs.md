@@ -1146,7 +1146,8 @@ right.
 Every day is open until you close it. A closed day opens again when the
 window moves to one of its sessions. This browser remembers the days you
 close. A closed day shows a black dot when one of its sessions waits for
-you, or a green dot when one is working.
+you, a green dot when one is working, or a hollow green dot when one waits
+for its subagents, with how many are at work in its sessions.
 
 On a phone the column is a strip of tabs above the terminal,
 and a row of keys under it sends **Esc**, **Tab**, **Shift-Tab** and the
@@ -1172,11 +1173,14 @@ that session stands:
 | Mark | The session |
 | --- | --- |
 | A pulsing green dot | Is still working. |
+| A hollow green dot that fades in and out, and a number | Waits for its subagents (Claude Code): its turn has finished, and the number says how many still work. It goes on by itself as they finish. |
 | A black dot | Waits for you: its turn has finished, or a permission or a question is pending. |
 | A hollow dot | Is not running: you put it away, the host restarted, or its tmux server quit. Click the row to continue it. |
 
 Rest the pointer on a row for which of these it is: a box beside the
-window says, and when the session started. The box stands on the desk to
+window says, and when the session started. For a session that waits for
+its subagents, the box lists them, each with its kind and what it was
+asked. The box stands on the desk to
 the left of the window, so it never covers the terminal; when the window
 is at the left edge of the screen, it stands to the right of the column.
 

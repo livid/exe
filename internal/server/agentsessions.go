@@ -71,6 +71,11 @@ type agentSession struct {
 	// with Stopped: why, when not a restart of the host — "tmux" when its
 	// tmux server quit (stoppedTmux)
 	Why string `json:"why,omitempty"`
+	// with State "done", Claude Code only: the subagents the session
+	// started in the background that still work (claudeSubagents). Its
+	// turn is over and its work is not: Wants is false, and the column
+	// marks the row with the hollow green dot and their number
+	Subagents []agentSubagent `json:"subagents,omitempty"`
 	// the pane title carried a spinner: a turn is in flight, whatever an
 	// older word in the state file says (markAgentStates)
 	spinner bool
@@ -282,7 +287,9 @@ func (s *Server) rememberAgentSession(a hostAgent, name string) {
 // markAgentStates reads each session's state file into the list. A
 // word from the hooks outranks the activity guess: working means
 // working whatever the pane's silence (a long tool run), and a finished
-// or waiting session is not working however much it repaints. One word
+// or waiting session is not working however much it repaints. A
+// finished one waits for the person unless subagents it started are
+// still at work (claudeSubagents). One word
 // the hooks cannot take back: a turn the person interrupts runs no Stop
 // hook, so "working" stands until the next prompt — for that word alone
 // the conversation's transcript is asked whether the turn is over
@@ -299,6 +306,13 @@ func (s *Server) markAgentStates(a hostAgent, list []agentSession) {
 			list[i].State, list[i].Working = st, !s.agentTurnOver(a, list[i])
 		case agentStateDone, agentStateWaiting:
 			list[i].State, list[i].Working, list[i].Wants = st, false, true
+			// a turn that ended with subagents still out waits for them,
+			// not for the person; a question or a permission does
+			if st == agentStateDone && !a.notify {
+				if subs := s.claudeSubagents(a, list[i]); len(subs) > 0 {
+					list[i].Subagents, list[i].Wants = subs, false
+				}
+			}
 		}
 	}
 }

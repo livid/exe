@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -77,6 +78,9 @@ type agentTurn struct {
 	ended       int64 // when the last one to end did, 0 while none has
 	refs        []agentRef
 	interaction int64 // Codex's latest user message, Unix milliseconds
+	// Claude Code: a background task's id → when the notice of its
+	// latest stop was queued for the session (claudeRunningSubagents)
+	stops map[string]int64
 }
 
 // agentTrail is a conversation's file as read so far. The file only
@@ -118,6 +122,7 @@ func agentTrailOf(path string, line func(*agentTrail, []byte)) agentTurn {
 	}
 	turn := t.agentTurn
 	turn.refs = append([]agentRef{}, t.refs...)
+	turn.stops = maps.Clone(t.stops)
 	return turn
 }
 
@@ -167,6 +172,21 @@ func (t *agentTrail) end(ts int64) {
 	}
 }
 
+// stopped notes a stop notice queued at ts for each task it names.
+func (t *agentTrail) stopped(ids [][]byte, ts int64) {
+	if t.stops == nil {
+		t.stops = map[string]int64{}
+	}
+	for _, id := range ids {
+		if ts > t.stops[string(id)] {
+			t.stops[string(id)] = ts
+		}
+	}
+}
+
+// claudeTaskStop is a stop notice's task id, in the line's JSON text.
+var claudeTaskStop = regexp.MustCompile(`<task-id>([A-Za-z0-9_-]+)</task-id>`)
+
 func trailTime(s string) int64 {
 	ts, err := time.Parse(time.RFC3339Nano, s)
 	if err != nil {
@@ -184,8 +204,18 @@ func trailTime(s string) int64 {
 // CLI writes for itself around a slash command (flagged meta, or opening
 // with a tag and without an origin) begin nothing, a sub-agent's
 // entries are not the session's, and a compaction's summary is not an
-// instruction. Only the person's words name addresses.
+// instruction. Only the person's words name addresses. A background
+// task's stop notice — a subagent's, a shell's — is queued for the
+// session when the task stops and given to it as the next turn's
+// prompt, or mid-turn: the queue's entry and that prompt both name it.
 func claudeTrailLine(t *agentTrail, line []byte) {
+	// a quoted key inside a string is escaped, so these match an entry's
+	// own fields, never the copies of the notice in the CLI's request
+	// records, lines that can run to a megabyte
+	if bytes.Contains(line, []byte("<task-notification>")) &&
+		(bytes.Contains(line, []byte(`"type":"queue-operation"`)) || bytes.Contains(line, []byte(`"kind":"task-notification"`))) {
+		claudeStopNotice(t, line)
+	}
 	switch {
 	case bytes.Contains(line, []byte(`"subtype":"turn_duration"`)), bytes.Contains(line, []byte(`"stop_reason":"end_turn"`)):
 		var e struct {
@@ -237,6 +267,35 @@ func claudeTrailLine(t *agentTrail, line []byte) {
 		if u.Origin == nil || u.Origin.Kind == "human" {
 			t.name(text, ts)
 		}
+	}
+}
+
+// claudeStopNotice notes the tasks a stop notice names: a queue entry
+// that puts one in ("enqueue"), or the prompt it became (a user entry of
+// origin "task-notification"). The queue's later entries for the same
+// notice, and the copies the CLI keeps of what it sent, say nothing new.
+func claudeStopNotice(t *agentTrail, line []byte) {
+	var e struct {
+		Type        string `json:"type"`
+		Operation   string `json:"operation"`
+		IsSidechain bool   `json:"isSidechain"`
+		Timestamp   string `json:"timestamp"`
+		Origin      *struct {
+			Kind string `json:"kind"`
+		} `json:"origin"`
+	}
+	if json.Unmarshal(line, &e) != nil || e.IsSidechain {
+		return
+	}
+	if !(e.Type == "queue-operation" && e.Operation == "enqueue" || e.Type == "user" && e.Origin != nil && e.Origin.Kind == "task-notification") {
+		return
+	}
+	var ids [][]byte
+	for _, m := range claudeTaskStop.FindAllSubmatch(line, -1) {
+		ids = append(ids, m[1])
+	}
+	if len(ids) > 0 {
+		t.stopped(ids, trailTime(e.Timestamp))
 	}
 }
 

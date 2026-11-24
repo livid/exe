@@ -107,8 +107,8 @@
    --g-005 --g-c33 --g-f66 --g-f99 --i-130a47d3 --i-39ad3d27 --i-3e5ddd6e --i-42565600 --i-46265e07
    --i-53e694a5 --i-607cf46e --i-8942970d --i-8ae96d21 --i-9155ffdb --i-b293dd6b --i-c6ed7eb1
    --i-d38fde8a --i-ded4ec86 --i-f15dcfd2 --i-f2791dba --i-fb2d6ea1 --l-1e601e --l-2f7d33 --l-7a1010
-   --l-a33 --l-b07d18 --l-f99 --s-911 --s-e88 --t-000-note --t-1d5a22 --t-202a87 --t-6e4d05
-   --t-7a1010 --t-a33 --t-cfe3cf --t-ddd
+   --l-a33 --l-b07d18 --l-f99 --s-911 --s-e88 --t-000-note --t-1d5a22 --t-1f9e33 --t-202a87
+   --t-6e4d05 --t-7a1010 --t-a33 --t-cfe3cf --t-ddd
    end-cde-keep */
 :root[data-skin="cde"],
 :root[data-skin="cde"] :is(.window, .win-frame, .tabpanel, .overlay .win-frame, #menubar, .dropdown, #ctx-menu, .ctx-panel, .sf-dlg, input, textarea, select, .listbox) {

@@ -1480,6 +1480,16 @@ body:not(.mobile) .term-window .agent-wrap { flex: 0 1 auto; min-height: 0; }
    output in the last few seconds — while the window shows another; the
    Chat list's streaming dot, so green means the same thing everywhere */
 .sess-live { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: cs-pulse 1.2s ease-in-out infinite; }
+/* the hollow green dot: the session's turn is over, and subagents it
+   started in the background still work — it waits for them, not for
+   the person. Green as work goes on, hollow as the stopped dot is, for
+   work that is not in the session itself; it breathes at half the green
+   dot's pace, and how many are at work stands at its right in the day
+   count's 10px #777 (agentsubagents.go) */
+.sess-subs { flex: none; display: flex; align-items: center; }
+.sess-subs svg { display: block; color: var(--green); animation: sess-breathe 2.4s ease-in-out infinite; }
+.sess-subs .n { margin-left: 2px; font-size: 10px; color: #777; }
+@keyframes sess-breathe { 50% { opacity: 0.25; } }
 /* conversations started elsewhere — Codex's threads from the ChatGPT app
    on a phone or the Codex app, Claude Code's sessions from a Terminal
    window or an SSH shell — follow the sessions under a rule; the hollow
@@ -10925,9 +10935,11 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     ], () => term.focus());
   }
   function dayRow(k, group, open) {
-    // off screen, wanting someone outranks working, as on a row
+    // off screen, wanting someone outranks working, and working the
+    // subagents a session waits for, as on a row
     const off = group.filter(s => s.name !== current);
-    const wants = !open && off.some(s => s.wants || s.bell), working = !open && !wants && off.some(s => s.working);
+    const wants = !open && off.some(s => !sessSubsOf(s) && (s.wants || s.bell)), working = !open && !wants && off.some(s => s.working);
+    const subs = !open && !wants && !working ? off.reduce((n, s) => n + sessSubsOf(s), 0) : 0;
     const n = group.length;
     // its information goes in the box beside the window (sessTipper),
     // never a tooltip, which would lie over the terminal
@@ -10936,13 +10948,15 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       el("b", {}, new Date(group[0].created * 1000).toLocaleDateString(UI_LOCALE, { weekday: "long", year: "numeric", month: "long", day: "numeric" })),
       el("div", {}, L`${n} session${n === 1 ? "" : "s"} started this day`),
       ...(wants ? [sessTipLine(sessBell, L("A session in it is waiting for you"))]
-        : working ? [sessTipLine(() => el("span", { class: "sess-live" }), L("A session in it is still working"))] : []),
+        : working ? [sessTipLine(() => el("span", { class: "sess-live" }), L("A session in it is still working"))]
+        : subs ? [sessTipLine(() => sessSubs(subs), L("A session in it is waiting on its subagents"))] : []),
     ] };
     const tri = el("span", { class: "sess-tri" });
     tri.innerHTML = open ? FL_OPEN : FL_SHUT;
     row.append(tri, el("span", { class: "t" }, dayLabel(group[0].created)));
     if (wants) row.append(sessBell());
     else if (working) row.append(el("span", { class: "sess-live" }));
+    else if (subs) row.append(sessSubs(subs));
     row.append(el("span", { class: "n" }, n.toLocaleString(UI_LOCALE)));
     row.onclick = e => { turnDays(e.altKey ? dayKeys : [k], !open); term.focus(); };
     row.addEventListener("contextmenu", dayMenu);
@@ -10953,9 +10967,12 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     // state. Off screen, wanting someone outranks working — the hooks'
     // word (finished at its prompt, or a permission or question; Codex
     // says "done" through its notify command), or the bell, which
-    // Codex rings for a finished turn and an approval
+    // Codex rings for a finished turn and an approval. A turn that
+    // ended with subagents still at work waits for them, not for the
+    // person: the hollow green dot, whatever bell the turn's end rang
     const off = s.name !== current;
-    const wants = off && (s.wants || s.bell), working = off && s.working && !wants;
+    const subs = off ? sessSubsOf(s) : 0;
+    const wants = off && !subs && (s.wants || s.bell), working = off && s.working && !wants;
     // a session a restart of the host stopped, or the end of its tmux
     // server (why "tmux"), or one put away, wears the hollow dot of a
     // conversation that is not here: a click continues it (agentrestart.go)
@@ -10967,17 +10984,20 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       : wants ? (s.state === "waiting" ? L("Waiting for you: a permission, or a question")
         : s.state === "done" ? L("Finished its turn — waiting for you")
         : L("Rang the bell while no window was showing it"))
-      : working ? L("Still working") : "";
-    const mark = wants ? sessBell : working ? () => el("span", { class: "sess-live" }) : stopped ? sessAway : null;
+      : working ? L("Still working")
+      : subs ? L`Waiting on ${subs} subagent${subs === 1 ? "" : "s"}` : "";
+    const mark = wants ? sessBell : working ? () => el("span", { class: "sess-live" }) : subs ? () => sessSubs(subs) : stopped ? sessAway : null;
     row._tip = { key: "s " + s.name, lines: () => [
       el("b", {}, sessTitle(s)),
       ...(s.name ? [el("div", { class: "g" }, s.name)] : []),
       ...(state ? [sessTipLine(mark, state)] : []),
+      ...(subs ? sessSubLines(s.subagents) : []),
       ...(s.created ? [el("div", {}, L`Started ${sessWhen(s.created)}`)] : []),
       ...(stopped ? [el("div", { class: "g" }, L("Click to continue it."))] : []),
     ] };
     if (wants) row.append(sessBell());
     else if (working) row.append(el("span", { class: "sess-live" }));
+    else if (subs) row.append(sessSubs(subs));
     else if (stopped) row.append(sessAway());
     row.append(el("span", { class: "t" }, sessTitle(s)));
     row.onclick = () => { if (s.name && s.name !== current) switchSession(s.name); term.focus(); };
@@ -11511,9 +11531,10 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       // green one while its CLI is open or at work elsewhere
       const m = el("span", { class: "m" });
       if (s) {
-        const off = s.name !== current, wants = off && (s.wants || s.bell);
+        const off = s.name !== current, subs = off && sessSubsOf(s), wants = off && !subs && (s.wants || s.bell);
         if (wants) m.append(sessBell());
         else if (off && s.working) m.append(el("span", { class: "sess-live" }));
+        else if (subs) m.append(sessSubs());
         else if (off && s.stopped) m.append(sessAway()); // a host restart stopped it, or Put Away did: opening it continues it
       } else m.append(t.working || t.open ? el("span", { class: "sess-live" }) : sessAway());
       // the small text: a session's name and its day, a conversation's
@@ -12377,6 +12398,26 @@ function sessTipper(w, list) {
 }
 function sessTipLine(mark, text) {
   return el("div", { class: "st" }, ...(mark ? [mark()] : []), el("span", {}, text));
+}
+// the hollow green dot of a session whose turn is over while subagents
+// it started still work, with how many (n); without n, the dot alone
+function sessSubs(n) {
+  const b = el("span", { class: "sess-subs" });
+  b.innerHTML = '<svg width="7" height="7" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1zM2 2h3v3h-3z" fill="currentColor"/></svg>';
+  if (n) b.append(el("span", { class: "n" }, n.toLocaleString(UI_LOCALE)));
+  return b;
+}
+// how many subagents a session's row waits on: the daemon sends them
+// only for a turn that ended with them still at work (agentsubagents.go)
+function sessSubsOf(s) {
+  return !s.stopped && Array.isArray(s.subagents) ? s.subagents.length : 0;
+}
+// the subagents, as the box beside the window lists them: the kind and
+// what it was asked, five at most
+function sessSubLines(subs) {
+  const lines = subs.slice(0, 5).map(a => el("div", { class: "g" }, a.type ? a.type + ": " + a.description : a.description));
+  if (subs.length > 5) lines.push(el("div", { class: "g" }, L`and ${subs.length - 5} more`));
+  return lines;
 }
 function sessAway() {
   const b = el("span", { class: "sess-away" });

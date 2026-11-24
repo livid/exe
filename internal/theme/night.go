@@ -68,8 +68,9 @@ var night = map[string]string{
 	"f-555-well": "#aaa", "f-ddd-well": "#444",
 	// the combo button's separator under a pressed arrow part
 	"l-444": "#0c0c0c",
-	// a lamp keeps its colour: a session that is live, a state's dot
-	"b-1f9e33": "#1f9e33",
+	// a lamp keeps its colour: a session that is live, a state's dot, and
+	// the hollow one drawn in its colour, a session waiting on subagents
+	"b-1f9e33": "#1f9e33", "t-1f9e33": "#1f9e33",
 	// a groove written with greys the menu's line is not: shadow over light
 	"l-888-etch": "#262626", "l-808080-etch": "#262626",
 	// white on a ground of ink: the ink is light by night, so this is the frame's dark
