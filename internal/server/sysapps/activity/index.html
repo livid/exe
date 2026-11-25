@@ -94,6 +94,13 @@ canvas { display: block; image-rendering: pixelated; }
 .hist { margin-top: 12px; }
 .axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 10px; line-height: 12px; color: #777; }
 .axis span { white-space: nowrap; }
+/* the time under the pointer: the CPU history draws a line down the column
+   the pointer is on, and the axis row gives that column's time in place of
+   its words, under the line's foot; a finger may slide along it sideways */
+.axis { position: relative; }
+.axis.at span:not(.when) { visibility: hidden; }
+.axis .when { position: absolute; top: 0; left: 0; color: var(--black); font-variant-numeric: tabular-nums; }
+canvas.scrub { touch-action: pan-y; }
 
 /* overflow: clip — the 11px text's line box is taller than the 14px face and
    hangs a pixel past the bar; clipped, that pixel is no scrollable overflow of
@@ -890,10 +897,13 @@ function build() {
     cpu.costRow = el("div", { class: "fig words" }, el("span", { class: "k" }, "Electricity"), cpu.cost);
     cpu.figs.append(cpu.costRow);
   }
-  cpu.heat = document.createElement("canvas");
+  cpu.heat = el("canvas", { class: "scrub" });
   cpu.span = el("span", {}, "");
-  cpu.sec.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, cpu.heat),
-    el("div", { class: "axis" }, cpu.span, el("span", {}, `Each row a ${cores === n ? "core" : "thread"} · Now`))));
+  cpu.when = el("span", { class: "when", hidden: "" });
+  cpu.axis = el("div", { class: "axis" }, cpu.span, el("span", {}, `Each row a ${cores === n ? "core" : "thread"} · Now`), cpu.when);
+  cpu.sec.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, cpu.heat), cpu.axis));
+  cpu.hx = null; // the column under the pointer
+  pointAt(cpu.heat, x => { if (cpu.hx !== x) { cpu.hx = x; paintHeat(); } });
   cpu.art.addEventListener("pointermove", e => tipCore(e));
   view.append(cpu.sec);
   V.cpu = cpu;
@@ -977,6 +987,7 @@ function layout(again) {
   const cpuMax = artW(two ? W - ROW_GAP - FIGS_MIN : W);
   const L = cpuLayout(st.info, cpuMax);
   V.cpu.L = L;
+  V.cpu.hx = null; // a column of the old width: the next move says the new one
   size(V.cpu.art, L.aw, L.ah);
   // the pictures share one column, so the figures line up down the window
   if (V.net) V.net.aw = panelW(V.net.ifs.length);
@@ -1308,7 +1319,8 @@ function drawHeat() {
   heatCv.width = aw; heatCv.height = ah;
   const hc = heatCv.getContext("2d"), img = hc.createImageData(aw, ah), p = img.data;
   for (let i = 0; i < aw * ah; i++) { p[4 * i] = LCD_RGB[0]; p[4 * i + 1] = LCD_RGB[1]; p[4 * i + 2] = LCD_RGB[2]; p[4 * i + 3] = 255; }
-  for (const { s, x, w } of columns(aw)) {
+  const cols = V.cpu.cols = columns(aw);
+  for (const { s, x, w } of cols) {
     if (!s.cores) continue;
     for (let r = 0; r < rows; r++) {
       const i = heatIdx(s.cores[r]), col = i < 0 ? OFF_RGB : HEAT_RGB[i];
@@ -1320,8 +1332,76 @@ function drawHeat() {
     }
   }
   hc.putImageData(img, 0, 0);
+  paintHeat();
+}
+// the history onto its canvas, and over it the line at the pointer's
+// column with that column's time at its foot; a move of the pointer
+// paints this alone, from the image already made
+const HAIR = "#fff";
+function paintHeat() {
+  const cpu = V.cpu, cv = cpu.heat;
+  if (!cv.aw) return; // not laid out yet
+  if (!heatCv || heatCv.width !== cv.aw || heatCv.height !== cv.ah) return drawHeat();
   const c = cv.getContext("2d");
   c.drawImage(heatCv, 0, 0);
+  const t = cpu.hx == null ? null : colTime(cpu.cols, cpu.hx);
+  if (t != null) R(c, cpu.hx, 0, 1, cv.ah, HAIR);
+  showWhen(cpu, cv, t);
+}
+
+// ---- the time under the pointer -------------------------------------------------
+// The column under the pointer is what is held, not its time: the samples
+// move left under a pointer at rest, so the time is read again at each
+// drawing. A touch shows it while the finger is down.
+function pointAt(cv, set) {
+  const at = e => {
+    if (!cv.aw) return; // not laid out yet
+    const r = cv.getBoundingClientRect();
+    set(Math.min(cv.aw - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * cv.aw))));
+  };
+  cv.addEventListener("pointermove", at);
+  cv.addEventListener("pointerdown", at);
+  cv.addEventListener("pointerleave", () => set(null));
+  cv.addEventListener("pointercancel", () => set(null));
+}
+// a column's time: its sample's own, or where none fell in it (a gap,
+// or before the oldest held) the time columns() would have put there;
+// nothing while none is held
+function colTime(cols, x) {
+  if (!cols || !cols.length) return null;
+  const hit = cols.find(c => c.x === x);
+  if (hit) return hit.s.t;
+  const newest = cols[cols.length - 1];
+  return newest.s.t - (newest.x - x) * (st.step || 2000);
+}
+// as much of a time as the scale tells: the seconds at 2 seconds a pixel,
+// the date where it is not today, and at a day a pixel the day alone, in
+// UTC, as the daemon counts its days. A slot is named by its start.
+function whenWords(t) {
+  const res = (st.step || 2000) / 1000, d = new Date(t), now = new Date(), o = {};
+  if (res >= 86400) {
+    o.timeZone = "UTC"; o.weekday = "short"; o.month = "short"; o.day = "numeric";
+    if (d.getUTCFullYear() !== now.getUTCFullYear()) o.year = "numeric";
+    return d.toLocaleDateString([], o);
+  }
+  if (d.toDateString() !== now.toDateString()) {
+    o.month = "short"; o.day = "numeric";
+    if (d.getFullYear() !== now.getFullYear()) o.year = "numeric";
+  }
+  o.hour = "numeric"; o.minute = "2-digit";
+  if (res < 60) o.second = "2-digit";
+  return d.toLocaleString([], o);
+}
+// the time under the line's foot in the axis row, whose words step aside
+// for it, kept within the history's width
+function showWhen(h, cv, t) {
+  h.axis.classList.toggle("at", t != null);
+  if (t == null) { h.when.hidden = true; return; }
+  h.when.textContent = whenWords(t);
+  h.when.hidden = false;
+  const cr = cv.getBoundingClientRect(), ar = h.axis.getBoundingClientRect(), w = h.when.getBoundingClientRect().width;
+  const mid = cr.left - ar.left + (h.hx + 0.5) * cr.width / cv.aw;
+  h.when.style.left = Math.max(0, Math.min(Math.floor(ar.width - w), Math.round(mid - w / 2))) + "px";
 }
 
 // a card's load over the last minutes: a column a sample, as tall as the
