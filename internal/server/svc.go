@@ -67,7 +67,13 @@ func (s *Server) handleServiceRelay(w http.ResponseWriter, r *http.Request) {
 			pr.Out.URL.Path, pr.Out.URL.RawPath = path, ""
 			pr.Out.URL.RawQuery = q.Encode()
 			pr.Out.Host = target.Host
-			for _, h := range []string{"Authorization", "Cookie"} {
+			// The browser's Origin names the desk's page, which the daemon
+			// has checked already (sameOrigin, or the token); a service
+			// that keeps its own list of origins (Ollama: loopback only)
+			// would refuse every write the desk makes from another address
+			// (Tech Trees' clef-flash call, 403 from a Tailscale desk).
+			// The relay is the service's client, so it sends none.
+			for _, h := range []string{"Authorization", "Cookie", "Origin"} {
 				pr.Out.Header.Del(h)
 			}
 			pr.SetXForwarded()

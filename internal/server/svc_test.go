@@ -49,6 +49,7 @@ func TestServiceRelayCarriesAWriteAndKeepsTheAnswer(t *testing.T) {
 	req, _ := http.NewRequest("POST", srv.URL+"/v1/svc/planet/v1/sites/charts/preview?kind=post&token=secret", strings.NewReader(`{"body":"# hi"}`))
 	req.Header.Set("Authorization", "Bearer secret")
 	req.Header.Set("Cookie", "desk=1")
+	req.Header.Set("Origin", "https://desk.example.ts.net")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -67,6 +68,11 @@ func TestServiceRelayCarriesAWriteAndKeepsTheAnswer(t *testing.T) {
 	}
 	if got.Header.Get("Authorization") != "" || got.Header.Get("Cookie") != "" {
 		t.Fatalf("the desktop's credentials reached the service: %v", got.Header)
+	}
+	// a service with its own list of origins (Ollama) refuses a desk's
+	// address: the relay, the service's client, names none
+	if got.Header.Get("Origin") != "" {
+		t.Fatalf("the browser's Origin reached the service: %v", got.Header)
 	}
 	if got.Header.Get("X-Forwarded-Host") == "" {
 		t.Fatalf("no forwarded host: %v", got.Header)
