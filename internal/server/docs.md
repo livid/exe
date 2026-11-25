@@ -5704,10 +5704,7 @@ this node, or any node you joined to it (**Joining desks together**).
   gives no power figure, as the GB10.
 - **Under the chip**: each thread's load over the last minutes, a row
   each, the newest at the right. A row is dark when idle and goes through
-  blue and green to red at full load. Rest the pointer on it for a line
-  down the moment under the pointer, and that moment's time at its foot,
-  with how long ago it was in brackets: **7:38:20 PM (4 m 12 s ago)**. On
-  a phone, touch it and slide sideways.
+  blue and green to red at full load.
 - **Each graphics card** is its board. The cells of its die light as the
   GPU works, the memory chips round the die light as its memory fills, and
   the fan turns in step with the card's own: still at 0 percent, and
@@ -5731,7 +5728,10 @@ this node, or any node you joined to it (**Joining desks together**).
   its signal too. Under the panel, each interface's traffic over the last
   minutes: received above the line, sent below it.
 
-The histories under the pictures are pixel art too. **Each pixel** at the
+The histories under the pictures are pixel art too. Rest the pointer on
+one for a line down the moment under the pointer, and that moment's time
+at its foot, with how long ago it was in brackets: **7:38:20 PM (4 m 12 s
+ago)**. On a phone, touch it and slide sideways. **Each pixel** at the
 top right says how long a pixel stands for:
 
 - **2 seconds**: each sample of the last hour, so a wider window shows

@@ -94,9 +94,9 @@ canvas { display: block; image-rendering: pixelated; }
 .hist { margin-top: 12px; }
 .axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 10px; line-height: 12px; color: #777; }
 .axis span { white-space: nowrap; }
-/* the time under the pointer: the CPU history draws a line down the column
-   the pointer is on, and the axis row gives that column's time in place of
-   its words, under the line's foot; a finger may slide along it sideways */
+/* the time under the pointer: a history draws a line down the column the
+   pointer is on, and its axis row gives that column's time in place of its
+   words, under the line's foot; a finger may slide along it sideways */
 .axis { position: relative; }
 .axis.at span:not(.when) { visibility: hidden; }
 .axis .when { position: absolute; top: 0; left: 0; color: var(--black); font-variant-numeric: tabular-nums; }
@@ -899,11 +899,7 @@ function build() {
   }
   cpu.heat = el("canvas", { class: "scrub" });
   cpu.span = el("span", {}, "");
-  cpu.when = el("span", { class: "when", hidden: "" });
-  cpu.axis = el("div", { class: "axis" }, cpu.span, el("span", {}, `Each row a ${cores === n ? "core" : "thread"} · Now`), cpu.when);
-  cpu.sec.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, cpu.heat), cpu.axis));
-  cpu.hx = null; // the column under the pointer
-  pointAt(cpu.heat, x => { if (cpu.hx !== x) { cpu.hx = x; paintHeat(); } });
+  cpu.sec.append(histBox(cpu, cpu.heat, cpu.span, `Each row a ${cores === n ? "core" : "thread"} · Now`, paintHeat));
   cpu.art.addEventListener("pointermove", e => tipCore(e));
   view.append(cpu.sec);
   V.cpu = cpu;
@@ -931,10 +927,9 @@ function build() {
       k.f.enc = fig(k.figs, "Encoder", "The video encoder at work");
       k.f.dec = fig(k.figs, "Decoder", "The video decoder at work");
     }
-    k.hist = document.createElement("canvas");
+    k.hist = el("canvas", { class: "scrub" });
     k.span = el("span", {}, "");
-    k.sec.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, k.hist),
-      el("div", { class: "axis" }, k.span, el("span", {}, "Load · Now"))));
+    k.sec.append(histBox(k, k.hist, k.span, "Load · Now", () => drawHist(k)));
     view.append(k.sec);
     return k;
   });
@@ -952,7 +947,7 @@ function build() {
     net.row = el("div", { class: "row" }, el("div", { class: "art" }, net.art), net.figs);
     net.sec.append(net.row);
     const hists = el("div", {});
-    for (const ifc of ifaces) {
+    ifaces.forEach((ifc, i) => {
       const f = {};
       const model = ifc.model || "";
       const nm = el("div", { class: "fig nm" }, el("span", { class: "k" }, ifc.name),
@@ -962,12 +957,10 @@ function build() {
       f.out = fig(net.figs, "Sent", "Bytes a second out, on a scale of tens up to the link's speed");
       // a strong signal is no alarm: one colour, as a clock's
       if (ifc.wireless) f.signal = Object.assign(fig(net.figs, "Signal", "The Wi-Fi signal, from −90 dBm to −30 dBm"), { steady: STEADY });
-      const hist = document.createElement("canvas");
-      const span = el("span", {}, "");
-      hists.append(el("div", { class: "hist" }, el("div", { class: "lcd" }, hist),
-        el("div", { class: "axis" }, span, el("span", {}, "Received above the line, sent below · Now"))));
-      net.ifs.push({ ifc, f, hist, span });
-    }
+      const h = { ifc, f, hist: el("canvas", { class: "scrub" }), span: el("span", {}, "") };
+      hists.append(histBox(h, h.hist, h.span, "Received above the line, sent below · Now", () => drawNetHist(h, i)));
+      net.ifs.push(h);
+    });
     net.sec.append(hists);
     view.append(net.sec);
     V.net = net;
@@ -987,7 +980,8 @@ function layout(again) {
   const cpuMax = artW(two ? W - ROW_GAP - FIGS_MIN : W);
   const L = cpuLayout(st.info, cpuMax);
   V.cpu.L = L;
-  V.cpu.hx = null; // a column of the old width: the next move says the new one
+  // a column of the old width: the next move says the new one
+  for (const h of [V.cpu, ...V.cards, ...(V.net ? V.net.ifs : [])]) h.hx = null;
   size(V.cpu.art, L.aw, L.ah);
   // the pictures share one column, so the figures line up down the window
   if (V.net) V.net.aw = panelW(V.net.ifs.length);
@@ -1227,7 +1221,7 @@ function drawNetHist(n, i) {
   const cv = n.hist, c = cv.getContext("2d"), aw = cv.aw, ah = cv.ah, mid = Math.floor(ah / 2);
   R(c, 0, 0, aw, ah, LCD);
   R(c, 0, mid, aw, 1, "#1f1f40");
-  const shown = columns(aw);
+  const shown = n.cols = columns(aw);
   let top = 10000; // an idle link stays flat: the top is never under 10 KB/s
   for (const { s } of shown) {
     for (const x of [s.nets && s.nets[i], s.peak && s.peak.nets && s.peak.nets[i]]) {
@@ -1247,6 +1241,7 @@ function drawNetHist(n, i) {
     if (x.in >= 1) R(c, cx, mid - Math.max(1, up), w, Math.max(1, up), GREEN);
     if (x.out >= 1) R(c, cx, mid + 1, w, Math.max(1, dn), STEADY);
   }
+  hair(n, cv);
 }
 
 // The CPU: a package with gold pins round it, its die tinted warmer as it
@@ -1335,24 +1330,39 @@ function drawHeat() {
   paintHeat();
 }
 // the history onto its canvas, and over it the line at the pointer's
-// column with that column's time at its foot; a move of the pointer
-// paints this alone, from the image already made
-const HAIR = "#fff";
+// column (hair()); a move of the pointer paints this alone, from the
+// image already made
 function paintHeat() {
   const cpu = V.cpu, cv = cpu.heat;
   if (!cv.aw) return; // not laid out yet
   if (!heatCv || heatCv.width !== cv.aw || heatCv.height !== cv.ah) return drawHeat();
-  const c = cv.getContext("2d");
-  c.drawImage(heatCv, 0, 0);
-  const t = cpu.hx == null ? null : colTime(cpu.cols, cpu.hx);
-  if (t != null) R(c, cpu.hx, 0, 1, cv.ah, HAIR);
-  showWhen(cpu, cv, t);
+  cv.getContext("2d").drawImage(heatCv, 0, 0);
+  hair(cpu, cv);
 }
 
 // ---- the time under the pointer -------------------------------------------------
-// The column under the pointer is what is held, not its time: the samples
+// Each history, the CPU's, each card's and each interface's, draws a line
+// down the column under the pointer, and gives that column's time at the
+// line's foot. The column is what is held, not its time: the samples
 // move left under a pointer at rest, so the time is read again at each
 // drawing. A touch shows it while the finger is down.
+const HAIR = "#fff";
+// a history's display and its axis row, the words at either end and the
+// time that stands in for them; h holds the column under the pointer
+// (hx), the columns last drawn (cols), and redraw draws the history again
+function histBox(h, cv, span, right, redraw) {
+  h.when = el("span", { class: "when", hidden: "" });
+  h.axis = el("div", { class: "axis" }, span, el("span", {}, right), h.when);
+  h.hx = null;
+  pointAt(cv, x => { if (h.hx !== x) { h.hx = x; redraw(); } });
+  return el("div", { class: "hist" }, el("div", { class: "lcd" }, cv), h.axis);
+}
+// the line, last over what a history drew, and its time
+function hair(h, cv) {
+  const t = h.hx == null ? null : colTime(h.cols, h.hx);
+  if (t != null) R(cv.getContext("2d"), h.hx, 0, 1, cv.ah, HAIR);
+  showWhen(h, cv, t);
+}
 function pointAt(cv, set) {
   const at = e => {
     if (!cv.aw) return; // not laid out yet
@@ -1424,7 +1434,7 @@ function drawHist(k) {
   const cv = k.hist, c = cv.getContext("2d"), aw = cv.aw, ah = cv.ah;
   R(c, 0, 0, aw, ah, LCD);
   R(c, 0, ah - 1 - Math.round((ah - 1) / 2), aw, 1, "#1f1f40"); // the half-way line
-  for (const { s, x, w } of columns(aw)) {
+  for (const { s, x, w } of (k.cols = columns(aw))) {
     const pk = s.peak && s.peak.cards && s.peak.cards[k.i];
     if (pk && pk.util > 0.5) {
       const h = Math.round(pk.util / 100 * (ah - 1));
@@ -1435,6 +1445,7 @@ function drawHist(k) {
     const h = Math.round(card.util / 100 * (ah - 1));
     if (card.util > 0.5) R(c, x, ah - Math.max(1, h), w, Math.max(1, h), heat(card.util));
   }
+  hair(k, cv);
 }
 
 // ---- the graphics card --------------------------------------------------------
