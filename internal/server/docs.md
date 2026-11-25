@@ -5733,8 +5733,8 @@ The histories under the pictures are pixel art too. Rest the pointer on
 one and a line marks that moment in every history, each with the time at
 its foot and how long ago it was in brackets: **7:38:20 PM (4 m 12 s
 ago)**. On a phone, touch one and slide sideways. Click a history to see
-the histories alone: the rest folds away. Click one again to bring it
-back. **Each pixel** at the top right says how long a pixel stands for:
+the histories alone under their names: the rest folds away. Click one
+again to bring it back. **Each pixel** at the top right says how long a pixel stands for:
 
 - **2 seconds**: each sample of the last hour, so a wider window shows
   further back, up to the hour.

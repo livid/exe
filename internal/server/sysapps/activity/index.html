@@ -103,9 +103,10 @@ canvas { display: block; image-rendering: pixelated; }
 .axis .when { position: absolute; top: 0; left: 0; color: var(--black); font-variant-numeric: tabular-nums; }
 canvas.scrub { touch-action: pan-y; }
 
-/* the histories alone (fold()): a click on one folds each section's head,
+/* the histories alone (fold()): a click on one folds each section's
    picture and figures away and fades the lines between the sections, and
-   the histories close up; a click again opens them. A grid row going from
+   the histories close up under their sections' name rows; a click again
+   opens them. A grid row going from
    1fr to 0fr is a height that can move. The scroll bar stays through it
    (keep-bar): its coming or going would change the histories' width. */
 .fold { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr);
@@ -1391,9 +1392,11 @@ function histBox(h, cv, span, right, paint) {
 }
 
 // ---- the histories alone --------------------------------------------------------
-// A click on a history folds each section's head, picture and figures
-// away, and the lines between the sections fade: the histories close up
-// and are all the window shows, under the bar and over the status line.
+// A click on a history folds each section's picture and figures away,
+// and the lines between the sections fade: the histories close up under
+// their sections' name rows (CPU, GPU, Network, with the figure at the
+// right still live) and are all the window shows, under the bar and over
+// the status line.
 // A click on one again opens the rest as it was. While the folding runs
 // the history clicked stays where it was under the pointer, as far as
 // the window can scroll; the opening scrolls back to where the window was.
@@ -1404,9 +1407,10 @@ const ptr = { x: 0, y: 0, mouse: false }; // where the pointer last was
 for (const ev of ["pointermove", "pointerdown"]) {
   document.addEventListener(ev, e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.mouse = e.pointerType === "mouse"; }, { passive: true, capture: true });
 }
-// a section's head and figures, all it holds so far, into a fold
+// a section's picture and figures, all it holds so far past its name
+// row, into a fold
 function foldUp(sec) {
-  const inner = el("div", { class: "fold-in" }, ...sec.childNodes);
+  const inner = el("div", { class: "fold-in" }, ...[...sec.childNodes].filter(e => !e.classList.contains("head")));
   sec.append(el("div", { class: "fold" }, inner));
 }
 function fold(cv) {
