@@ -4790,8 +4790,8 @@ ffmpeg. The chip shows a progress bar while it converts, and **Post**
 waits for it. What comes back:
 
 - **A video.** A phone's movie comes back upright, as an mp4 every
-  browser plays, without its location or camera details. It stays 1080p
-  for the full three minutes, in a file of 64 MB at the most.
+  browser plays, without its location or camera details. It keeps up to
+  1080p for the full three minutes, in a file of 64 MB at the most.
 - **A sound** becomes an m4a with its waveform.
 - **A GIF** becomes a small video that loops.
 
