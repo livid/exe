@@ -2013,3 +2013,55 @@ func TestUpdateOnWindows(t *testing.T) {
 		t.Errorf("said:\n%s", out)
 	}
 }
+
+// exe daemon start runs a build from source only when it is the installed
+// binary: Windows starts exe at sign-in with it, and a node that follows
+// main has a source build copied over the release's.
+func TestSameFile(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "exe")
+	if err := os.WriteFile(bin, []byte("exe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	copied := filepath.Join(dir, "checkout-exe")
+	if err := os.WriteFile(copied, []byte("exe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]bool{bin: true, copied: false, filepath.Join(dir, "gone"): false, "": false}
+	if link := filepath.Join(dir, "link"); os.Symlink(bin, link) == nil {
+		cases[link] = true
+	}
+	if runtime.GOOS == "windows" {
+		cases[strings.ToUpper(bin)] = true
+	}
+	for p, want := range cases {
+		if got := sameFile(p, bin); got != want {
+			t.Errorf("sameFile(%q, the installed exe) = %v, want %v", p, got, want)
+		}
+	}
+	if sameFile(bin, "") {
+		t.Error("sameFile with no installed exe said yes")
+	}
+}
+
+// exe daemon start runs a release wherever it is, a build from source only
+// as the installed binary, and tells a checkout's build to serve instead.
+func TestStartGate(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "exe")
+	checkout := filepath.Join(dir, "checkout-exe")
+	for _, f := range []string{bin, checkout} {
+		if err := os.WriteFile(f, []byte("exe"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := startGate("2026.11.11", checkout, bin); err != nil {
+		t.Errorf("a release: %v", err)
+	}
+	if err := startGate("", bin, bin); err != nil {
+		t.Errorf("a source build that is the installed exe: %v", err)
+	}
+	if err := startGate("", checkout, bin); err == nil || !strings.Contains(err.Error(), "run `exe serve`") {
+		t.Errorf("a checkout's build: %v", err)
+	}
+}

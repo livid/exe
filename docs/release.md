@@ -391,8 +391,9 @@ moved from 2026.10.28 by a shell's `exe update -y`; `birdie` and another
 new VM installed it with the questions answered at a terminal, `birdie`
 with a VM across a restart; the Intel build said its version under
 Rosetta. Two things the machines taught: a build from source does not
-start at a Windows sign-in, since `exe daemon start` is for a release, so
-`world` had been down since its last restart; and a user unit of the
+start at a Windows sign-in, since `exe daemon start` was for a release, so
+`world` had been down since its last restart (fixed since: see Starting and
+stopping, under Windows); and a user unit of the
 owner's with `Requires=exe.service` is stopped and started by systemd
 around every restart of exe, whatever exe does for its VMs: on `precision`
 one such unit stopped a VM and failed to start it again, because the
@@ -477,7 +478,11 @@ step, and it installs for the one user: the binary in
 starts from the `Run` key when its user signs in:
 `conhost.exe --headless <exe> daemon start`. `exe daemon start` starts
 the daemon and is done; it is under `conhost --headless` only so that it
-opens no window on its way. The daemon itself gets a console of its own
+opens no window on its way. It runs for a release, and for a build from
+source that is the installed binary (one copied over a release's, as on a
+node that follows `main`); a build anywhere else is a checkout's and is
+told to run `exe serve`. Until 2026-11-24 it ran for a release only, so a
+source build in the installed place did not come back after a restart. The daemon itself gets a console of its own
 that is hidden (`CREATE_NEW_CONSOLE` and a hidden window), and that is not
 a detail:
 

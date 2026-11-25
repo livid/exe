@@ -2120,13 +2120,17 @@ func cmdDaemon(args []string) error {
 }
 
 // cmdStart starts the installed daemon the way its service does: for when
-// it was quit, or installed with nobody signed in.
+// it was quit, or installed with nobody signed in. Windows runs it at every
+// sign-in, so it works for a build from source too when that build is the
+// installed binary (one copied over a release's, as on a node that follows
+// main); a build anywhere else is a checkout's, and is told to serve.
 func cmdStart() error {
-	if release.Version == "" {
-		return errors.New("exe daemon start is for an installed release; from a checkout, run `exe serve`")
-	}
 	l, err := installLayout()
 	if err != nil {
+		return err
+	}
+	self, _ := os.Executable()
+	if err := startGate(release.Version, self, l.Bin); err != nil {
 		return err
 	}
 	h := realHost()
@@ -2153,6 +2157,30 @@ func cmdStart() error {
 	}
 	h.say("exe is starting.\n")
 	return nil
+}
+
+// startGate says why exe daemon start will not run this build, if it will
+// not: a release always runs, a build from source only as the installed
+// binary.
+func startGate(version, self, bin string) error {
+	if version == "" && !sameFile(self, bin) {
+		return errors.New("exe daemon start is for an installed exe; from a checkout, run `exe serve`")
+	}
+	return nil
+}
+
+// sameFile says whether two paths name one file: through a link, and in
+// any case on Windows, where C:\Users and c:\users are one folder.
+func sameFile(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	sa, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	sb, err := os.Stat(b)
+	return err == nil && os.SameFile(sa, sb)
 }
 
 // cmdRestart asks the running daemon to restart itself.
