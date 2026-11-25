@@ -57,7 +57,7 @@ body { margin: 0; font: 12px/1.45 var(--font); color: var(--black); background: 
 /* a scroll bar only where the figures are taller than the window: grown
    to fit, it has none (narrower with one, the art only gets taller, so
    the bar never comes and goes on its own) */
-#pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; position: relative; }
+#pane { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; position: relative; overflow-anchor: none; }
 #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   text-align: center; padding: 0 24px; color: #555; }
 
@@ -102,6 +102,22 @@ canvas { display: block; image-rendering: pixelated; }
 .axis.at span:not(.when) { visibility: hidden; }
 .axis .when { position: absolute; top: 0; left: 0; color: var(--black); font-variant-numeric: tabular-nums; }
 canvas.scrub { touch-action: pan-y; }
+
+/* the histories alone (fold()): a click on one folds each section's head,
+   picture and figures away and fades the lines between the sections, and
+   the histories close up; a click again opens them. A grid row going from
+   1fr to 0fr is a height that can move. The scroll bar stays through it
+   (keep-bar): its coming or going would change the histories' width. */
+.fold { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr);
+  transition: grid-template-rows .3s ease, opacity .3s ease, visibility .3s; }
+.fold-in { min-height: 0; overflow: hidden; }
+.fold-in > .row { margin-bottom: 12px; }
+.fold + .hist, .fold + .hists > .hist:first-child { margin-top: 0; }
+.sep { transition: opacity .3s ease, visibility .3s; }
+body.charts .fold { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+body.charts .sep { opacity: 0; visibility: hidden; }
+#pane.keep-bar { overflow-y: scroll; }
+@media (prefers-reduced-motion: reduce) { .fold, .sep { transition: none; } }
 
 /* overflow: clip — the 11px text's line box is taller than the 14px face and
    hangs a pixel past the bar; clipped, that pixel is no scrollable overflow of
@@ -448,6 +464,7 @@ const st = {
 };
 const V = { cpu: null, cards: [], net: null }; // what build() made
 let HX = null; // the column under the pointer, on any history: each draws its line there
+let folded = false; // the histories alone (fold())
 
 function nodeName(id = st.node) {
   const n = st.nodes.find(n => n.id === id);
@@ -901,6 +918,7 @@ function build() {
   }
   cpu.heat = el("canvas", { class: "scrub" });
   cpu.span = el("span", {}, "");
+  foldUp(cpu.sec);
   cpu.sec.append(histBox(cpu, cpu.heat, cpu.span, `Each row a ${cores === n ? "core" : "thread"} · Now`, paintHeat));
   cpu.art.addEventListener("pointermove", e => tipCore(e));
   view.append(cpu.sec);
@@ -931,6 +949,7 @@ function build() {
     }
     k.hist = el("canvas", { class: "scrub" });
     k.span = el("span", {}, "");
+    foldUp(k.sec);
     k.sec.append(histBox(k, k.hist, k.span, "Load · Now", () => repaint(k, k.hist, () => drawHist(k))));
     view.append(k.sec);
     return k;
@@ -948,7 +967,7 @@ function build() {
     net.figs = el("div", { class: "figs" });
     net.row = el("div", { class: "row" }, el("div", { class: "art" }, net.art), net.figs);
     net.sec.append(net.row);
-    const hists = el("div", {});
+    const hists = el("div", { class: "hists" });
     ifaces.forEach((ifc, i) => {
       const f = {};
       const model = ifc.model || "";
@@ -963,6 +982,7 @@ function build() {
       hists.append(histBox(h, h.hist, h.span, "Received above the line, sent below · Now", () => repaint(h, h.hist, () => drawNetHist(h, i))));
       net.ifs.push(h);
     });
+    foldUp(net.sec);
     net.sec.append(hists);
     view.append(net.sec);
     V.net = net;
@@ -1357,8 +1377,67 @@ function histBox(h, cv, span, right, paint) {
   h.when = el("span", { class: "when", hidden: "" });
   h.axis = el("div", { class: "axis" }, span, el("span", {}, right), h.when);
   h.paint = paint;
-  pointAt(cv, x => { if (HX !== x) { HX = x; for (const o of hists()) o.paint(); } });
+  h.cv = cv;
+  pointAt(cv, setHX);
+  // a click folds the rest away or opens it again; a drag along the
+  // history to read its times is no click
+  let down = null;
+  cv.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener("click", e => {
+    if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+    fold(cv);
+  });
   return el("div", { class: "hist" }, el("div", { class: "lcd" }, cv), h.axis);
+}
+
+// ---- the histories alone --------------------------------------------------------
+// A click on a history folds each section's head, picture and figures
+// away, and the lines between the sections fade: the histories close up
+// and are all the window shows, under the bar and over the status line.
+// A click on one again opens the rest as it was. While the folding runs
+// the history clicked stays where it was under the pointer, as far as
+// the window can scroll; the opening scrolls back to where the window was.
+// The fan and the lamps rest while folded away, as when out of sight.
+const FOLD_MS = 300; // the transition's, in the sheet (.fold)
+let foldSeq = 0, foldTop = 0, foldRaf = 0;
+const ptr = { x: 0, y: 0, mouse: false }; // where the pointer last was
+for (const ev of ["pointermove", "pointerdown"]) {
+  document.addEventListener(ev, e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.mouse = e.pointerType === "mouse"; }, { passive: true, capture: true });
+}
+// a section's head and figures, all it holds so far, into a fold
+function foldUp(sec) {
+  const inner = el("div", { class: "fold-in" }, ...sec.childNodes);
+  sec.append(el("div", { class: "fold" }, inner));
+}
+function fold(cv) {
+  folded = !folded;
+  const seq = ++foldSeq;
+  if (folded) foldTop = pane.scrollTop;
+  if (pane.scrollHeight > pane.clientHeight) pane.classList.add("keep-bar");
+  const y0 = cv.getBoundingClientRect().top;
+  const hold = () => {
+    if (!folded) pane.scrollTop = foldTop; // as far as it can yet: the rest is still opening
+    else if (cv.isConnected) pane.scrollTop += cv.getBoundingClientRect().top - y0;
+  };
+  document.body.classList.toggle("charts", folded);
+  hold(); // with less motion there is no transition: settled before it is drawn
+  animate();
+  cancelAnimationFrame(foldRaf);
+  const end = performance.now() + FOLD_MS + 40;
+  const step = t => { hold(); foldRaf = t < end ? requestAnimationFrame(step) : 0; };
+  foldRaf = requestAnimationFrame(step);
+  // settled: the bar goes back to coming as needed, and the line is where
+  // the pointer is now, if a mouse is over a history; frames may not run
+  // (the window out of sight), so a timer, the last click's alone
+  setTimeout(() => {
+    if (seq !== foldSeq) return;
+    hold();
+    if (!folded) pane.classList.remove("keep-bar");
+    sbEnds();
+    const at = ptr.mouse ? document.elementFromPoint(ptr.x, ptr.y) : null;
+    const h = at && hists().find(h => h.cv === at);
+    setHX(h && h.cv.aw ? colAt(h.cv, ptr.x) : null);
+  }, FOLD_MS + 60);
 }
 // a history just drawn: a copy kept to paint the line over as the pointer
 // moves, then the line
@@ -1382,11 +1461,20 @@ function hair(h, cv) {
   if (t != null) R(cv.getContext("2d"), HX, 0, 1, cv.ah, HAIR);
   showWhen(h, cv, t);
 }
+// the column of a history at a point across the window
+function colAt(cv, clientX) {
+  const r = cv.getBoundingClientRect();
+  return Math.min(cv.aw - 1, Math.max(0, Math.floor((clientX - r.left) / r.width * cv.aw)));
+}
+function setHX(x) {
+  if (HX === x) return;
+  HX = x;
+  for (const o of hists()) o.paint();
+}
 function pointAt(cv, set) {
   const at = e => {
     if (!cv.aw) return; // not laid out yet
-    const r = cv.getBoundingClientRect();
-    set(Math.min(cv.aw - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * cv.aw))));
+    set(colAt(cv, e.clientX));
   };
   cv.addEventListener("pointermove", at);
   cv.addEventListener("pointerdown", at);
@@ -1657,7 +1745,7 @@ function animStop() {
   anim = 0; animSlow = false;
 }
 function animate() {
-  const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !st.unseen && !document.hidden && st.state === "ok";
+  const want = (V.cards.length || V.net) && !REDUCED.matches && !st.paused && !st.unseen && !document.hidden && !folded && st.state === "ok";
   if (want && !anim) { animT = 0; anim = requestAnimationFrame(frame); }
   if (!want && anim) animStop();
 }
