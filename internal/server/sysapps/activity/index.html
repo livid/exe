@@ -1392,12 +1392,26 @@ function whenWords(t) {
   if (res < 60) o.second = "2-digit";
   return d.toLocaleString([], o);
 }
+// how long before the moment a time is, after it in brackets, in its two
+// largest units: 40 s, 4 m 12 s, 1 h 12 m, 2 d 3 h. Seconds at 2 seconds
+// a pixel only, as the time itself. Counted on the node's clock, from the
+// sample of the moment, so a node whose clock is off reads true.
+function agoShort(ms) {
+  const secs = (st.step || 2000) < 60000;
+  let s = Math.max(0, Math.round(ms / 1000));
+  if (!secs) s = Math.round(s / 60) * 60;
+  if (s < 1) return "now";
+  const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, x = s % 60;
+  const two = d ? [[d, "d"], [h, "h"]] : h ? [[h, "h"], [m, "m"]] : m ? [[m, "m"], [x, "s"]] : [[x, "s"]];
+  return two.filter(([n], i) => n || !i).map(([n, u]) => `${n} ${u}`).join(" ") + " ago";
+}
 // the time under the line's foot in the axis row, whose words step aside
 // for it, kept within the history's width
 function showWhen(h, cv, t) {
   h.axis.classList.toggle("at", t != null);
   if (t == null) { h.when.hidden = true; return; }
-  h.when.textContent = whenWords(t);
+  const now = last();
+  h.when.textContent = whenWords(t) + (now ? ` (${agoShort(now.t - t)})` : "");
   h.when.hidden = false;
   const cr = cv.getBoundingClientRect(), ar = h.axis.getBoundingClientRect(), w = h.when.getBoundingClientRect().width;
   const mid = cr.left - ar.left + (h.hx + 0.5) * cr.width / cv.aw;

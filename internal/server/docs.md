@@ -5703,8 +5703,9 @@ this node, or any node you joined to it (**Joining desks together**).
 - **Under the chip**: each thread's load over the last minutes, a row
   each, the newest at the right. A row is dark when idle and goes through
   blue and green to red at full load. Rest the pointer on it for a line
-  down the moment under the pointer, and that moment's time at its foot;
-  on a phone, touch it and slide sideways.
+  down the moment under the pointer, and that moment's time at its foot,
+  with how long ago it was in brackets: **7:38:20 PM (4 m 12 s ago)**. On
+  a phone, touch it and slide sideways.
 - **Each graphics card** is its board. The cells of its die light as the
   GPU works, the memory chips round the die light as its memory fills, and
   the fan turns in step with the card's own: still at 0 percent, and
