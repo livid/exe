@@ -2782,7 +2782,7 @@ memory (the Memory Pressure graph in Activity Monitor turns yellow or red),
 each running VM gives back what its guest is not using:
 
 - **It keeps** what its guest uses, plus room to grow: half as much again,
-  and at least 512 MB. Every 30 seconds it looks again, and a guest that
+  and at least 512 MB. Every 10 seconds it looks again, and a guest that
   has grown gets more.
 - **It gets all its memory again** once the Mac's memory pressure has been
   normal for five minutes.
