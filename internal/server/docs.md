@@ -1167,8 +1167,7 @@ tmux itself remembers where the window was.
 
 ### See which session needs you
 
-While the window shows another session, a mark before a row's title says how
-that session stands:
+A mark before a row's title says how that session stands:
 
 | Mark | The session |
 | --- | --- |
@@ -1184,8 +1183,9 @@ asked. The box stands on the desk to
 the left of the window, so it never covers the terminal; when the window
 is at the left edge of the screen, it stands to the right of the column.
 
-The session on screen has no mark, since the terminal shows how it stands.
-A turn you stopped with Escape leaves no mark either: you saw it stop.
+The row of the session on screen shows only the first two marks, in white
+on its highlight. It never shows a black dot, because you are looking at
+it. A turn you stopped with Escape leaves no mark: you saw it stop.
 
 How the desktop learns it:
 

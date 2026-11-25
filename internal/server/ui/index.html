@@ -1490,6 +1490,12 @@ body:not(.mobile) .term-window .agent-wrap { flex: 0 1 auto; min-height: 0; }
 .sess-subs svg { display: block; color: var(--green); animation: sess-breathe 2.4s ease-in-out infinite; }
 .sess-subs .n { margin-left: 2px; font-size: 10px; color: #777; }
 @keyframes sess-breathe { 50% { opacity: 0.25; } }
+/* the selected row keeps its marks of work going on, in the row's own
+   white on the highlight: the dot pulses and the hollow one breathes as
+   they do in green. currentColor, never #fff, so a look or the night
+   that recolours the row's text recolours them with it */
+.sess-row.sel .sess-live { background: currentColor; }
+.sess-row.sel .sess-subs svg, .sess-row.sel .sess-subs .n { color: inherit; }
 /* conversations started elsewhere — Codex's threads from the ChatGPT app
    on a phone or the Codex app, Claude Code's sessions from a Terminal
    window or an SSH shell — follow the sessions under a rule; the hollow
@@ -10935,11 +10941,12 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     ], () => term.focus());
   }
   function dayRow(k, group, open) {
-    // off screen, wanting someone outranks working, and working the
-    // subagents a session waits for, as on a row
+    // wanting someone outranks working, and working the subagents a
+    // session waits for, as on a row; the session on screen counts for
+    // work, as its own row does, never for wanting
     const off = group.filter(s => s.name !== current);
-    const wants = !open && off.some(s => !sessSubsOf(s) && (s.wants || s.bell)), working = !open && !wants && off.some(s => s.working);
-    const subs = !open && !wants && !working ? off.reduce((n, s) => n + sessSubsOf(s), 0) : 0;
+    const wants = !open && off.some(s => !sessSubsOf(s) && (s.wants || s.bell)), working = !open && !wants && group.some(s => sessWorks(s, s.name !== current));
+    const subs = !open && !wants && !working ? group.reduce((n, s) => n + sessSubsOf(s), 0) : 0;
     const n = group.length;
     // its information goes in the box beside the window (sessTipper),
     // never a tooltip, which would lie over the terminal
@@ -10963,16 +10970,18 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
     return row;
   }
   function sessRow(s, inDay) {
-    // the current row carries no mark: the terminal itself shows its
-    // state. Off screen, wanting someone outranks working — the hooks'
-    // word (finished at its prompt, or a permission or question; Codex
-    // says "done" through its notify command), or the bell, which
-    // Codex rings for a finished turn and an approval. A turn that
-    // ended with subagents still at work waits for them, not for the
-    // person: the hollow green dot, whatever bell the turn's end rang
+    // off screen, wanting someone outranks working — the hooks' word
+    // (finished at its prompt, or a permission or question; Codex says
+    // "done" through its notify command), or the bell, which Codex
+    // rings for a finished turn and an approval. A turn that ended with
+    // subagents still at work waits for them, not for the person: the
+    // hollow green dot, whatever bell the turn's end rang. The selected
+    // row, the session on screen, keeps its marks of work going on,
+    // white on the highlight (.sess-row.sel), and never wants anyone:
+    // the person is looking at it
     const off = s.name !== current;
-    const subs = off ? sessSubsOf(s) : 0;
-    const wants = off && !subs && (s.wants || s.bell), working = off && s.working && !wants;
+    const subs = sessSubsOf(s);
+    const wants = off && !subs && (s.wants || s.bell), working = !wants && sessWorks(s, off);
     // a session a restart of the host stopped, or the end of its tmux
     // server (why "tmux"), or one put away, wears the hollow dot of a
     // conversation that is not here: a click continues it (agentrestart.go)
@@ -12411,6 +12420,13 @@ function sessSubs(n) {
 // only for a turn that ended with them still at work (agentsubagents.go)
 function sessSubsOf(s) {
   return !s.stopped && Array.isArray(s.subagents) ? s.subagents.length : 0;
+}
+// whether a session's row shows it at work. Off screen, the daemon's
+// word, which weighs the pane's output when no hook has spoken yet; on
+// screen, the person's own typing repaints the pane, so only a turn the
+// hooks said began, or the title's spinner, counts (agentsessions.go)
+function sessWorks(s, off) {
+  return !!s.working && (off || s.state === "working" || !!s.spinner);
 }
 // the subagents, as the box beside the window lists them: the kind and
 // what it was asked, five at most

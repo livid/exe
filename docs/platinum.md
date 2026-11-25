@@ -1371,12 +1371,18 @@ What that asks of every change:
   current one the same way. A row's mark sits left of its
   title: the 7px black dot when the session wants someone (a hook's word,
   or the bell), or the Chat list's 6px pulsing green dot while it works
-  unwatched — green means "live" everywhere. A Claude Code session whose
+  — green means "live" everywhere. A Claude Code session whose
   turn ended while subagents it started in the background still work
   (`agentsubagents.go`) wears the 7px hollow dot of a stopped row in that
   green, breathing over 2.4s, half the working dot's pace, with their
   number at its right in 10px `#777` (`.sess-subs`); the Search dialog's
-  7px slot takes the dot alone. Codex's rows follow the last
+  7px slot takes the dot alone. The selected row, the session on screen,
+  keeps those two marks, pulsing and breathing as ever, in its own white
+  on `--hl` (`currentColor`, so a look or the night recolours them with
+  its text), and never the black dot: the person is looking at it. Its
+  green dot needs a hook's "working" or the title's spinner, never the
+  pane's activity alone, which the person's typing makes (`sessWorks`).
+  Codex's rows follow the last
   user message, newest first, using creation time until the first message
   so New puts a session at the top. Creation time breaks ties. Output and
   selection do not reorder them. In the Claude Code window
@@ -1386,7 +1392,8 @@ What that asks of every change:
   the day ("Today", "Yesterday", "Tue, Oct 20", the year once it
   differs) and its count at the right in 10px `#777`. An open day's rows
   stand 20px in, under its date; a shut day wears its rows' black dot,
-  green dot or hollow green dot and number before the count. Every day is open by default; the browser
+  green dot or hollow green dot and number before the count, the session
+  on screen counted for work but never for the black dot. Every day is open by default; the browser
   keeps the days shut by hand (`exe_sessdays_claude`).
 - A terminal window's body never scrolls. Any other window's body stops
   at the viewport less 130px and scrolls past it, but beside a terminal

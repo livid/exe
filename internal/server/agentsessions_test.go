@@ -78,16 +78,16 @@ func TestParseAgentSessions(t *testing.T) {
 		t.Fatalf("got %d codex sessions: %+v", len(list), list)
 	}
 	// latest first: created 38, 37, 36, 35 — the icon's own last
-	if l := list[3]; l.Title != "List numbers through 40" || !l.Working || !l.spinner {
+	if l := list[3]; l.Title != "List numbers through 40" || !l.Working || !l.Spinner {
 		t.Errorf("spinner row = %+v", l)
 	}
-	if l := list[2]; l.Title != "" || l.Working || l.spinner || !l.Bell {
+	if l := list[2]; l.Title != "" || l.Working || l.Spinner || !l.Bell {
 		t.Errorf("thread-id row = %+v", l)
 	}
-	if l := list[1]; l.Title != "" || !l.Working || l.spinner || !l.Attached {
+	if l := list[1]; l.Title != "" || !l.Working || l.Spinner || !l.Attached {
 		t.Errorf("project-name row = %+v", l)
 	}
-	if l := list[0]; l.Title != "Inspect exe-city unstaged changes" || l.Working || l.spinner {
+	if l := list[0]; l.Title != "Inspect exe-city unstaged changes" || l.Working || l.Spinner {
 		t.Errorf("titled idle row = %+v", l)
 	}
 }

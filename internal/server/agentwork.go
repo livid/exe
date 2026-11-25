@@ -618,7 +618,7 @@ func (s *Server) agentWorkOf(a hostAgent, list []agentSession, now int64) []agen
 					continue
 				}
 				since = st.ModTime().Unix()
-			} else if !ss.spinner {
+			} else if !ss.Spinner {
 				continue
 			}
 		}

@@ -546,7 +546,7 @@ func TestMarkAgentStates(t *testing.T) {
 		{Name: "exe-claude-2", Working: false}, // silent inside a long tool run
 		{Name: "exe-claude-3", Working: true},
 		{Name: "exe-claude-4", Working: true},                // no file: the activity guess stands
-		{Name: "exe-claude-5", Working: true, spinner: true}, // the title's spinner: the next turn is on, the word is old
+		{Name: "exe-claude-5", Working: true, Spinner: true}, // the title's spinner: the next turn is on, the word is old
 		{Name: "exe-claude-6", Working: true},                // interrupted, and repainting as a window attached
 		{Name: "exe-claude-7", Working: false},
 		{Name: "exe-claude-8", Working: false},
@@ -557,7 +557,7 @@ func TestMarkAgentStates(t *testing.T) {
 		{Name: "exe-claude-2", State: "working", Working: true},
 		{Name: "exe-claude-3", State: "waiting", Working: false, Wants: true},
 		{Name: "exe-claude-4", Working: true},
-		{Name: "exe-claude-5", Working: true, spinner: true},
+		{Name: "exe-claude-5", Working: true, Spinner: true},
 		{Name: "exe-claude-6", State: "working", Working: false, Resumable: true},
 		{Name: "exe-claude-7", State: "working", Working: true, Resumable: true},
 		{Name: "exe-claude-8", State: "working", Working: true, Resumable: true},

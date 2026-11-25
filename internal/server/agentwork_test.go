@@ -298,8 +298,8 @@ func TestAgentWorkOf(t *testing.T) {
 	s.noteCodexThread(c, "exe-codex-2", id)
 	os.WriteFile(s.agentStateFile(c, "exe-codex-2"), []byte("done"), 0o644) // the turn before this one
 	clist := []agentSession{
-		{Name: "exe-codex-2", Number: 2, Title: "Do it", Working: true, spinner: true},
-		{Name: "exe-codex-3", Number: 3, Working: true, spinner: true}, // no thread known yet
+		{Name: "exe-codex-2", Number: 2, Title: "Do it", Working: true, Spinner: true},
+		{Name: "exe-codex-3", Number: 3, Working: true, Spinner: true}, // no thread known yet
 		{Name: "exe-codex-4", Number: 4, Working: true},                // a new session printing its first screen
 	}
 	s.markAgentStates(c, clist)

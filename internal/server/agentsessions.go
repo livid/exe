@@ -77,8 +77,11 @@ type agentSession struct {
 	// marks the row with the hollow green dot and their number
 	Subagents []agentSubagent `json:"subagents,omitempty"`
 	// the pane title carried a spinner: a turn is in flight, whatever an
-	// older word in the state file says (markAgentStates)
-	spinner bool
+	// older word in the state file says (markAgentStates). The column's
+	// selected row trusts Working only with this or State "working": the
+	// person's own typing repaints that pane, which the activity guess
+	// would read as work
+	Spinner bool `json:"spinner,omitempty"`
 }
 
 // agentWorkingSeconds: pane output this fresh means the session's CLI is
@@ -161,7 +164,7 @@ func parseAgentSessions(a hostAgent, out string, untitled []string, now int64) [
 		lastAttached, _ := strconv.ParseInt(f[5], 10, 64)
 		list = append(list, agentSession{Name: f[0], Number: n, Title: title, Created: created,
 			Activity: activity, Attached: f[3] != "0" && f[3] != "", Bell: f[4] == "1",
-			Working: spinner || activity > 0 && now-activity <= agentWorkingSeconds, spinner: spinner,
+			Working: spinner || activity > 0 && now-activity <= agentWorkingSeconds, Spinner: spinner,
 			lastAttached: lastAttached})
 	}
 	sortAgentSessions(list)
@@ -298,7 +301,7 @@ func (s *Server) rememberAgentSession(a hostAgent, name string) {
 func (s *Server) markAgentStates(a hostAgent, list []agentSession) {
 	for i := range list {
 		list[i].Resumable = readAgentResumable(s.agentStatusFile(a, list[i].Name))
-		if list[i].spinner {
+		if list[i].Spinner {
 			continue // the title's spinner: a turn is in flight, whatever the last word was
 		}
 		switch st := readAgentState(s.agentStateFile(a, list[i].Name)); st {
