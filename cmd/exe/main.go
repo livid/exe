@@ -28,6 +28,7 @@ import (
 	"exe/internal/agent"
 	"exe/internal/config"
 	"exe/internal/hostinfo"
+	"exe/internal/jobctl"
 	"exe/internal/keys"
 	"exe/internal/peer"
 	"exe/internal/proxy"
@@ -118,6 +119,10 @@ func main() {
 		err = cmdUninstall(args)
 	case "daemon":
 		err = cmdDaemon(args)
+	case jobctl.Command:
+		// the parent an agent's CLI has in its tmux session, where no
+		// shell is to continue it after Ctrl+Z (jobctl)
+		os.Exit(jobctl.Run(args))
 	case adoptsVMsCommand:
 		// asked by a daemon about to stop: does the binary that runs
 		// next adopt the VMs it would leave running (keepVMs)
@@ -201,6 +206,9 @@ func cmdServe() error {
 	}
 	srv := server.New(cfg, mgr, px, privKey, stateDir)
 	srv.Logs = logs
+	if self, err := os.Executable(); err == nil {
+		server.AgentRunner = self
+	}
 	gate, err := server.NewSSHGate(srv)
 	if err != nil {
 		return err

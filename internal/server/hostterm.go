@@ -252,6 +252,12 @@ var hostAgents = map[string]hostAgent{
 	"codex": {app: "codex", bin: "codex", title: "Codex", session: "exe-codex", openaiUsage: true, notify: true, wheel: 3},
 }
 
+// AgentRunner is the exe binary an agent's CLI runs under, as the job of
+// a shell would (`exe fg-job`, jobctl): the session has no shell to bring
+// the CLI back after Ctrl+Z. main sets it to its own path; empty — in
+// tests, in another program — runs the CLI by itself.
+var AgentRunner string
+
 // agentPath finds an agent's CLI on this host, "" when it is not installed.
 func agentPath(a hostAgent) string { return cliPath(a.bin, a.homeDirs...) }
 

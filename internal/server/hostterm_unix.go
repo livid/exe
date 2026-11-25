@@ -16,7 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"exe/internal/jobctl"
+
 	"github.com/creack/pty"
+	xunix "golang.org/x/sys/unix"
 )
 
 type unixShell struct {
@@ -71,6 +74,16 @@ func (s *unixShell) Close() error {
 	select {
 	case <-done:
 	case <-time.After(3 * time.Second):
+		// without tmux the CLI is the terminal's foreground job, a group of
+		// its own under AgentRunner (jobctl); with tmux the foreground is
+		// the client, cmd itself, which the lines below end
+		if c, err := s.f.SyscallConn(); err == nil {
+			c.Control(func(fd uintptr) {
+				if pg, err := xunix.IoctlGetInt(int(fd), xunix.TIOCGPGRP); err == nil && pg > 1 && pg != s.cmd.Process.Pid {
+					syscall.Kill(-pg, syscall.SIGKILL)
+				}
+			})
+		}
 		syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL) // pty.Start put it in its own group
 		s.cmd.Process.Kill()
 		<-done
@@ -117,6 +130,9 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	}
 	session := a.session
 	cmd := exec.Command(bin, args...)
+	if AgentRunner != "" {
+		cmd = exec.Command(AgentRunner, append([]string{jobctl.Command, bin}, args...)...)
+	}
 	socket := ""
 	if tmuxHere() {
 		// sessions a lost tmux server took are stopped ones first, so
@@ -158,13 +174,18 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 // That goes through env so the CLI's own directory is on PATH inside the
 // session too: a tmux server's environment is fixed when it starts (by
 // the first agent opened), and an npm shim like codex under nvm needs
-// the node beside it.
+// the node beside it. The CLI runs under AgentRunner, which continues it
+// after Ctrl+Z.
 func agentCommand(a hostAgent, bin, file string) (args []string, line string) {
 	args = agentStatusArgs(a, file, agentSettingsPath(a))
 	if a.notify && codexHasNoDaemon(bin) {
 		args = append([]string{"--no-daemon"}, args...)
 	}
-	line = "env " + shQuote("PATH="+cliPATH(bin)) + " " + shQuote(bin)
+	line = "env " + shQuote("PATH="+cliPATH(bin)) + " "
+	if AgentRunner != "" {
+		line += shQuote(AgentRunner) + " " + jobctl.Command + " "
+	}
+	line += shQuote(bin)
 	for _, arg := range args {
 		line += " " + shQuote(arg)
 	}

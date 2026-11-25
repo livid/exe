@@ -1035,6 +1035,11 @@ supported devices, including iPhone and iPad Home Screen apps on iOS 18.4
 or later; the device can still refuse it to save power. Ordinary browser
 tabs keep their normal screen-sleep behaviour.
 
+Ctrl+Z does not put the agent away. In a terminal of your own it suspends
+Claude Code until you type `fg`. The window has no shell to type `fg`
+into, so exe continues the agent at once, and the conversation is drawn
+again.
+
 ### Usage on the status line
 
 | Window | What the status line shows | How current it is |

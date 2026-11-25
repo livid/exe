@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"exe/internal/jobctl"
 )
 
 // A plain Terminal starts as a shell, then runs Codex, then another
@@ -145,6 +147,40 @@ func TestCodexStandaloneLaunch(t *testing.T) {
 				t.Fatal("tmux command did not preserve the launch arguments")
 			}
 		})
+	}
+}
+
+// With AgentRunner the session's command line runs the CLI under it, as
+// `exe fg-job` does — which continues the CLI after Ctrl+Z — and the
+// arguments reach the CLI as they were given.
+func TestAgentRunsUnderRunner(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "exe's bin")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runner := filepath.Join(dir, "exe")
+	script := "#!/bin/sh\n[ \"$1\" = " + jobctl.Command + " ] || exit 9\nshift\necho runner\nexec \"$@\"\n"
+	if err := os.WriteFile(runner, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(dir, "claude")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	was := AgentRunner
+	AgentRunner = runner
+	defer func() { AgentRunner = was }()
+	args, line := agentCommand(hostAgents["claude"], bin, filepath.Join(dir, "session.status.json"))
+	if len(args) == 0 {
+		t.Fatal("no status arguments to carry")
+	}
+	extra := "it's a \"prompt\" -- $HOME"
+	out, err := exec.Command("sh", "-c", line+" "+shQuote(extra)).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "runner\n" + strings.Join(append(args, extra), "\n") + "\n"; string(out) != want {
+		t.Fatalf("got %q, want %q", out, want)
 	}
 }
 
