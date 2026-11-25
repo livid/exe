@@ -94,9 +94,10 @@ canvas { display: block; image-rendering: pixelated; }
 .hist { margin-top: 12px; }
 .axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 10px; line-height: 12px; color: #777; }
 .axis span { white-space: nowrap; }
-/* the time under the pointer: a history draws a line down the column the
-   pointer is on, and its axis row gives that column's time in place of its
-   words, under the line's foot; a finger may slide along it sideways */
+/* the time under the pointer: every history draws a line down the column
+   the pointer is on in any of them, and its axis row gives that column's
+   time in place of its words, under the line's foot; a finger may slide
+   along it sideways */
 .axis { position: relative; }
 .axis.at span:not(.when) { visibility: hidden; }
 .axis .when { position: absolute; top: 0; left: 0; color: var(--black); font-variant-numeric: tabular-nums; }
@@ -446,6 +447,7 @@ const st = {
   power: { rows: [], lastT: 0, at: 0, done: false }, // the history's hours of power, for the electricity (fetchPower)
 };
 const V = { cpu: null, cards: [], net: null }; // what build() made
+let HX = null; // the column under the pointer, on any history: each draws its line there
 
 function nodeName(id = st.node) {
   const n = st.nodes.find(n => n.id === id);
@@ -929,7 +931,7 @@ function build() {
     }
     k.hist = el("canvas", { class: "scrub" });
     k.span = el("span", {}, "");
-    k.sec.append(histBox(k, k.hist, k.span, "Load · Now", () => drawHist(k)));
+    k.sec.append(histBox(k, k.hist, k.span, "Load · Now", () => repaint(k, k.hist, () => drawHist(k))));
     view.append(k.sec);
     return k;
   });
@@ -958,7 +960,7 @@ function build() {
       // a strong signal is no alarm: one colour, as a clock's
       if (ifc.wireless) f.signal = Object.assign(fig(net.figs, "Signal", "The Wi-Fi signal, from −90 dBm to −30 dBm"), { steady: STEADY });
       const h = { ifc, f, hist: el("canvas", { class: "scrub" }), span: el("span", {}, "") };
-      hists.append(histBox(h, h.hist, h.span, "Received above the line, sent below · Now", () => drawNetHist(h, i)));
+      hists.append(histBox(h, h.hist, h.span, "Received above the line, sent below · Now", () => repaint(h, h.hist, () => drawNetHist(h, i))));
       net.ifs.push(h);
     });
     net.sec.append(hists);
@@ -980,8 +982,7 @@ function layout(again) {
   const cpuMax = artW(two ? W - ROW_GAP - FIGS_MIN : W);
   const L = cpuLayout(st.info, cpuMax);
   V.cpu.L = L;
-  // a column of the old width: the next move says the new one
-  for (const h of [V.cpu, ...V.cards, ...(V.net ? V.net.ifs : [])]) h.hx = null;
+  HX = null; // a column of the old width: the next move says the new one
   size(V.cpu.art, L.aw, L.ah);
   // the pictures share one column, so the figures line up down the window
   if (V.net) V.net.aw = panelW(V.net.ifs.length);
@@ -1241,7 +1242,7 @@ function drawNetHist(n, i) {
     if (x.in >= 1) R(c, cx, mid - Math.max(1, up), w, Math.max(1, up), GREEN);
     if (x.out >= 1) R(c, cx, mid + 1, w, Math.max(1, dn), STEADY);
   }
-  hair(n, cv);
+  keep(n, cv);
 }
 
 // The CPU: a package with gold pins round it, its die tinted warmer as it
@@ -1329,9 +1330,8 @@ function drawHeat() {
   hc.putImageData(img, 0, 0);
   paintHeat();
 }
-// the history onto its canvas, and over it the line at the pointer's
-// column (hair()); a move of the pointer paints this alone, from the
-// image already made
+// the history onto its canvas, and over it the line (hair()); a move of
+// the pointer paints this alone, from the image already made
 function paintHeat() {
   const cpu = V.cpu, cv = cpu.heat;
   if (!cv.aw) return; // not laid out yet
@@ -1341,26 +1341,45 @@ function paintHeat() {
 }
 
 // ---- the time under the pointer -------------------------------------------------
-// Each history, the CPU's, each card's and each interface's, draws a line
-// down the column under the pointer, and gives that column's time at the
-// line's foot. The column is what is held, not its time: the samples
-// move left under a pointer at rest, so the time is read again at each
-// drawing. A touch shows it while the finger is down.
+// Every history, the CPU's, each card's and each interface's, draws a line
+// down the column under the pointer, wherever on them the pointer is, and
+// gives that column's time at the line's foot: they are one width on one
+// clock, so a column is the same moment in each. The column is what is
+// held, not its time: the samples move left under a pointer at rest, so
+// the time is read again at each drawing. A touch shows it while the
+// finger is down.
 const HAIR = "#fff";
+const hists = () => V.cpu ? [V.cpu, ...V.cards, ...(V.net ? V.net.ifs : [])] : [];
 // a history's display and its axis row, the words at either end and the
-// time that stands in for them; h holds the column under the pointer
-// (hx), the columns last drawn (cols), and redraw draws the history again
-function histBox(h, cv, span, right, redraw) {
+// time that stands in for them; h holds the columns last drawn (cols),
+// and paint paints it again with the line where it now is
+function histBox(h, cv, span, right, paint) {
   h.when = el("span", { class: "when", hidden: "" });
   h.axis = el("div", { class: "axis" }, span, el("span", {}, right), h.when);
-  h.hx = null;
-  pointAt(cv, x => { if (h.hx !== x) { h.hx = x; redraw(); } });
+  h.paint = paint;
+  pointAt(cv, x => { if (HX !== x) { HX = x; for (const o of hists()) o.paint(); } });
   return el("div", { class: "hist" }, el("div", { class: "lcd" }, cv), h.axis);
+}
+// a history just drawn: a copy kept to paint the line over as the pointer
+// moves, then the line
+function keep(h, cv) {
+  const k = h.kept || (h.kept = document.createElement("canvas"));
+  if (k.width !== cv.width || k.height !== cv.height) { k.width = cv.width; k.height = cv.height; }
+  k.getContext("2d").drawImage(cv, 0, 0);
+  hair(h, cv);
+}
+// the copy back, whole device pixel for pixel, and the line where it is
+// now; a history not drawn at this size yet is drawn
+function repaint(h, cv, draw) {
+  if (!cv.aw) return; // not laid out yet
+  if (!h.kept || h.kept.width !== cv.width || h.kept.height !== cv.height) return draw();
+  cv.getContext("2d").drawImage(h.kept, 0, 0, cv.aw, cv.ah);
+  hair(h, cv);
 }
 // the line, last over what a history drew, and its time
 function hair(h, cv) {
-  const t = h.hx == null ? null : colTime(h.cols, h.hx);
-  if (t != null) R(cv.getContext("2d"), h.hx, 0, 1, cv.ah, HAIR);
+  const t = HX == null ? null : colTime(h.cols, HX);
+  if (t != null) R(cv.getContext("2d"), HX, 0, 1, cv.ah, HAIR);
   showWhen(h, cv, t);
 }
 function pointAt(cv, set) {
@@ -1424,7 +1443,7 @@ function showWhen(h, cv, t) {
   h.when.textContent = whenWords(t) + (now ? ` (${agoShort(now.t - t)})` : "");
   h.when.hidden = false;
   const cr = cv.getBoundingClientRect(), ar = h.axis.getBoundingClientRect(), w = h.when.getBoundingClientRect().width;
-  const mid = cr.left - ar.left + (h.hx + 0.5) * cr.width / cv.aw;
+  const mid = cr.left - ar.left + (HX + 0.5) * cr.width / cv.aw;
   h.when.style.left = Math.max(0, Math.min(Math.floor(ar.width - w), Math.round(mid - w / 2))) + "px";
 }
 
@@ -1445,7 +1464,7 @@ function drawHist(k) {
     const h = Math.round(card.util / 100 * (ah - 1));
     if (card.util > 0.5) R(c, x, ah - Math.max(1, h), w, Math.max(1, h), heat(card.util));
   }
-  hair(k, cv);
+  keep(k, cv);
 }
 
 // ---- the graphics card --------------------------------------------------------

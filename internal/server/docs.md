@@ -5729,9 +5729,9 @@ this node, or any node you joined to it (**Joining desks together**).
   minutes: received above the line, sent below it.
 
 The histories under the pictures are pixel art too. Rest the pointer on
-one for a line down the moment under the pointer, and that moment's time
-at its foot, with how long ago it was in brackets: **7:38:20 PM (4 m 12 s
-ago)**. On a phone, touch it and slide sideways. **Each pixel** at the
+one and a line marks that moment in every history, each with the time at
+its foot and how long ago it was in brackets: **7:38:20 PM (4 m 12 s
+ago)**. On a phone, touch one and slide sideways. **Each pixel** at the
 top right says how long a pixel stands for:
 
 - **2 seconds**: each sample of the last hour, so a wider window shows
