@@ -1072,7 +1072,9 @@ meant for another server cannot end them: that server refuses the command.
 an earlier exe started stays on tmux's default server until it ends or is
 put away, and is listed with the rest meanwhile.
 
-- **Switch.** Click a row and the window moves to that session.
+- **Switch.** Click a row and the window moves to that session. The
+  Claude Code window's title bar shows the selected session's whole title,
+  which the column cuts short.
 - **Start another.** **New…**, under the list, starts another conversation
   in a session of its own, at the top of the list. It asks first where to
   start (below).

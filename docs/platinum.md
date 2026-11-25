@@ -1380,7 +1380,11 @@ What that asks of every change:
   list scrolls its row into view, the least distance that does it, and
   otherwise stays where it was scrolled. On a phone the column turns
   into a strip of tabs above the terminal, sliding sideways to the
-  current one the same way. A row's mark sits left of its
+  current one the same way. The Claude Code window's title is the
+  current session's whole title (the row's, less Claude Code's `✳`),
+  which the column cuts short, and "Claude Code" while none is
+  selected; the title bar's 70% and ellipsis cut a longer one, and
+  the Window menu and Show All Windows say it as the bar does. A row's mark sits left of its
   title: the 7px black dot when the session wants someone (a hook's word,
   or the bell), or the Chat list's 6px pulsing green dot while it works
   — green means "live" everywhere. A Claude Code session whose

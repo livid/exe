@@ -11084,6 +11084,14 @@ function openHostTermWin(app, cmd, vm, termSess, name) {
       const sel = list.querySelector(".sess-row.sel");
       if (sel) { revealRow(list, sel); shown = current; }
     }
+    // the Claude Code window is titled for the session on screen, its
+    // whole title, which the column cuts short; with none selected, the
+    // app's name. The Window menu and Show All Windows read it there
+    if (app === "claude") {
+      const s = sessions.find(s => s.name && s.name === current), t = s ? sessTitle(s) : winName;
+      const title = w.querySelector(".title");
+      if (title.textContent !== t) title.textContent = t;
+    }
   }
   function switchSession(name) {
     // The daemon's next session frame confirms the move. A stopped
