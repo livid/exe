@@ -3414,8 +3414,9 @@ $("#attach").onclick = () => $("#file").click();
 // ---- video, sound and GIFs go through the hub's converter ----
 // A hub with ffmpeg (/v1/hub's "media") takes the original, drops its
 // location, turns a phone's portrait video upright and fits it under
-// 8 MB; the daemon signs and streams the file, and the chip follows the
-// job on the hub until the result can be embedded.
+// its media.max_out_mb (64 MB; a GIF under 8 MB); the daemon signs and
+// streams the file, and the chip follows the job on the hub until the
+// result can be embedded.
 const MEDIA_EXT = /\.(mov|mp4|m4v|3gp|webm|mkv|m4a|mp3|wav|aac|flac|ogg|opus|gif)$/i;
 function isMedia(f) {
   return /^(video|audio)\//.test(f.type) || f.type === "image/gif" || (!f.type && MEDIA_EXT.test(f.name));
