@@ -3989,6 +3989,8 @@ strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
 - Right-click a tech, the paper or an era's name on the ruler for what
   you can do there. **New Tech After** on a tech adds a tech that needs it.
 - **Undo** and **Redo** take back and do again every change.
+- **Auto Layout** puts every tech in order: the eras left to right, and
+  each tech to the right of the techs it needs.
 
 Tech Trees can also let a model choose the pictures. This needs the
 `clef-flash` model in this machine's Ollama, and Ollama named under
