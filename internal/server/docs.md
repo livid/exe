@@ -3977,7 +3977,8 @@ strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
 **New**, **Open…**, **Save** and **Save As…** are at the top of its window.
 
 - To place a tech, double-click the paper. The column you click in is the
-  tech's era.
+  tech's era. If the tech does not fit there, the techs after it move along
+  to make room.
 - To say that one tech needs another, drag from the right edge of the
   first onto the second.
 - To change a tech, select it and use the Inspector at the right: its
