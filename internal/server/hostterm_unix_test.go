@@ -3,17 +3,22 @@
 package server
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"exe/internal/jobctl"
+
+	"github.com/creack/pty"
 )
 
 // A plain Terminal starts as a shell, then runs Codex, then another
@@ -181,6 +186,51 @@ func TestAgentRunsUnderRunner(t *testing.T) {
 	}
 	if want := "runner\n" + strings.Join(append(args, extra), "\n") + "\n"; string(out) != want {
 		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
+// An agent window without tmux runs its CLI as AgentRunner's job, in a
+// group of its own. When the window closes on a CLI that does not end,
+// the job is stopped with AgentRunner's group, not left running.
+func TestAgentJobEndsWithWindow(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(self, "sh", "-c", `trap "" HUP TERM; echo pid $$; exec sleep 60`)
+	cmd.Env = append(os.Environ(), "EXE_TEST_FG_JOB=1")
+	f, err := pty.Start(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []byte
+	buf := make([]byte, 256)
+	for !bytes.Contains(out, []byte("\n")) {
+		n, err := f.Read(buf)
+		if err != nil {
+			t.Fatalf("no pid: %v %q", err, out)
+		}
+		out = append(out, buf[:n]...)
+	}
+	var pid int
+	if _, err := fmt.Sscanf(string(bytes.TrimSpace(out)), "pid %d", &pid); err != nil || pid <= 0 {
+		t.Fatalf("no pid in %q", out)
+	}
+	alive := func() bool {
+		st, err := exec.Command("ps", "-o", "stat=,comm=", "-p", strconv.Itoa(pid)).Output()
+		return err == nil && !strings.HasPrefix(strings.TrimSpace(string(st)), "Z") && strings.Contains(string(st), "sleep")
+	}
+	t.Cleanup(func() {
+		if alive() {
+			syscall.Kill(pid, syscall.SIGKILL)
+		}
+	})
+	(&unixShell{f: f, cmd: cmd, job: true}).Close()
+	for i := 0; i < 100 && alive(); i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if alive() {
+		t.Fatal("the CLI outlived its window")
 	}
 }
 

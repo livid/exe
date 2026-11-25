@@ -29,6 +29,7 @@ type unixShell struct {
 	tty   string // the pty's tmux client tty once known (clientTTY)
 	wheel int    // the agent's lines per wheel report (hostAgent.wheel)
 	owed  int    // wheel lines not yet a whole report (Scroll)
+	job   bool   // cmd is AgentRunner, the CLI its job: an agent without tmux
 
 	sockMu sync.Mutex
 	sock   string // the tmux server the client is on (-L), "" for no tmux client
@@ -74,15 +75,16 @@ func (s *unixShell) Close() error {
 	select {
 	case <-done:
 	case <-time.After(3 * time.Second):
-		// without tmux the CLI is the terminal's foreground job, a group of
-		// its own under AgentRunner (jobctl); with tmux the foreground is
-		// the client, cmd itself, which the lines below end
-		if c, err := s.f.SyscallConn(); err == nil {
-			c.Control(func(fd uintptr) {
-				if pg, err := xunix.IoctlGetInt(int(fd), xunix.TIOCGPGRP); err == nil && pg > 1 && pg != s.cmd.Process.Pid {
-					syscall.Kill(-pg, syscall.SIGKILL)
-				}
-			})
+		if s.job {
+			// the CLI is the terminal's foreground job, a group of its
+			// own under AgentRunner (jobctl), which cmd's group leaves out
+			if c, err := s.f.SyscallConn(); err == nil {
+				c.Control(func(fd uintptr) {
+					if pg, err := xunix.IoctlGetInt(int(fd), xunix.TIOCGPGRP); err == nil && pg > 1 && pg != s.cmd.Process.Pid {
+						syscall.Kill(-pg, syscall.SIGKILL)
+					}
+				})
+			}
 		}
 		syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL) // pty.Start put it in its own group
 		s.cmd.Process.Kill()
@@ -129,11 +131,8 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 		os.MkdirAll(filepath.Dir(file), 0o755)
 	}
 	session := a.session
-	cmd := exec.Command(bin, args...)
-	if AgentRunner != "" {
-		cmd = exec.Command(AgentRunner, append([]string{jobctl.Command, bin}, args...)...)
-	}
-	socket := ""
+	var cmd *exec.Cmd
+	socket, job := "", false
 	if tmuxHere() {
 		// sessions a lost tmux server took are stopped ones first, so
 		// the window lands where it was rather than on an older row
@@ -157,6 +156,11 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	} else {
 		os.Remove(file)
 		os.Remove(stateFileOf(file))
+		cmd = exec.Command(bin, args...)
+		if AgentRunner != "" {
+			// the window is the CLI's terminal, with no shell in it either
+			cmd, job = exec.Command(AgentRunner, append([]string{jobctl.Command, bin}, args...)...), true
+		}
 	}
 	cmd.Dir = dir
 	cmd.Env = cliEnv(bin)
@@ -164,7 +168,7 @@ func (s *Server) startAgent(a hostAgent, cols, rows int) (agentShell, string, er
 	if err != nil {
 		return nil, "", err
 	}
-	return &unixShell{f: f, cmd: cmd, wheel: a.wheel, sock: socket}, session, nil
+	return &unixShell{f: f, cmd: cmd, wheel: a.wheel, sock: socket, job: job}, session, nil
 }
 
 // agentCommand is the CLI's launch inside a tmux session: the arguments

@@ -15,7 +15,8 @@
 // of its own, as the terminal's foreground job; that group has a parent
 // in the session, so it is no longer orphaned and Ctrl+Z stops it. Run
 // sees the stop and continues the job at once, the same as fg: the CLI
-// draws its screen again, and Ctrl+Z comes to nothing.
+// draws its screen again, and Ctrl+Z comes to nothing. A SIGSTOP is left
+// alone: whoever sent it means the job to wait.
 package jobctl
 
 // Command is the hidden exe command that runs one: `exe fg-job <command>

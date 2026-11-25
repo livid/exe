@@ -12,8 +12,8 @@ import (
 	"golang.org/x/term"
 )
 
-// Run runs argv as the terminal's foreground job, continues it whenever
-// it stops, and returns its exit status — 128 plus the signal's number
+// Run runs argv as the terminal's foreground job, continues it when it
+// stops — but for SIGSTOP — and returns its exit status — 128 plus the signal's number
 // when a signal ended it, as a shell says. The terminal is standard input.
 // With none, argv runs as a plain child.
 func Run(argv []string) int {
@@ -44,18 +44,24 @@ func Run(argv []string) int {
 		fmt.Fprintf(os.Stderr, "exe %s: %v\n", Command, err)
 		return 126
 	}
-	go func() {
-		for sig := range sigs {
-			switch sig {
-			case syscall.SIGHUP, syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT:
-				p.Signal(sig) // a pidfd where there is one: never a reused pid
-			}
-		}
-	}()
 	group := p.Pid
 	if job {
 		group = -p.Pid
 	}
+	go func() {
+		for sig := range sigs {
+			switch sig {
+			case syscall.SIGHUP, syscall.SIGTERM:
+				// and continued, as a shell does for its stopped jobs: a
+				// job a SIGSTOP holds gets the signal only when it runs
+				if p.Signal(sig) == nil {
+					syscall.Kill(group, syscall.SIGCONT)
+				}
+			case syscall.SIGINT, syscall.SIGQUIT:
+				p.Signal(sig) // a pidfd where there is one: never a reused pid
+			}
+		}
+	}()
 	for {
 		var ws syscall.WaitStatus
 		_, err := syscall.Wait4(p.Pid, &ws, syscall.WUNTRACED, nil)
@@ -68,8 +74,12 @@ func Run(argv []string) int {
 		}
 		switch {
 		case ws.Stopped():
-			// stopped, not reaped: the group is still the job's
-			syscall.Kill(group, syscall.SIGCONT)
+			// Ctrl+Z, or a read or write the terminal stopped: what fg
+			// undoes. A SIGSTOP sent on purpose, to hold a session, stays.
+			// Stopped, not reaped: the group is still the job's.
+			if ws.StopSignal() != syscall.SIGSTOP {
+				syscall.Kill(group, syscall.SIGCONT)
+			}
 		case ws.Exited():
 			return ws.ExitStatus()
 		case ws.Signaled():

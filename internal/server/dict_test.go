@@ -15,15 +15,20 @@ import (
 
 	"exe/internal/config"
 	"exe/internal/dictlabels"
+	"exe/internal/jobctl"
 )
 
 // The test binary is its own stand-in for the Codex CLI: run with
 // EXE_DICT_FAKE set to a folder, it answers as `codex app-server` would
-// (fakeCodexAppServer) instead of running the tests.
+// (fakeCodexAppServer) instead of running the tests. With
+// EXE_TEST_FG_JOB=1 it is `exe fg-job` (TestAgentJobEndsWithWindow).
 func TestMain(m *testing.M) {
 	if dir := os.Getenv("EXE_DICT_FAKE"); dir != "" {
 		fakeCodexAppServer(dir)
 		os.Exit(0)
+	}
+	if os.Getenv("EXE_TEST_FG_JOB") == "1" { // the stand-in for `exe fg-job`
+		os.Exit(jobctl.Run(os.Args[1:]))
 	}
 	// no test reaches a real tmux server, exe's or the user's default: a
 	// test that wants one names its own (-L), and ends it with kill-server
