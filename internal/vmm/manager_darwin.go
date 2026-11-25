@@ -266,6 +266,14 @@ func (m *vzManager) buildConfig(name string, mt *vmMeta) (*vz.VirtualMachineConf
 	}
 	cfgv.SetEntropyDevicesVirtualMachineConfiguration([]*vz.VirtioEntropyDeviceConfiguration{entropy})
 
+	// The balloon: guest memory the guest once touched stays the guest's,
+	// in this Mac's RAM or its swap, until the balloon asks for it back.
+	balloon, err := vz.NewVirtioTraditionalMemoryBalloonDeviceConfiguration()
+	if err != nil {
+		return nil, err
+	}
+	cfgv.SetMemoryBalloonDevicesVirtualMachineConfiguration([]vz.MemoryBalloonDeviceConfiguration{balloon})
+
 	if ok, err := cfgv.Validate(); !ok || err != nil {
 		return nil, fmt.Errorf("invalid vm configuration: %v", err)
 	}
@@ -299,6 +307,49 @@ func (m *vzManager) Stop(ctx context.Context, name string) error {
 		return fmt.Errorf("vm %s did not stop", name)
 	}
 	m.forget(name)
+	return nil
+}
+
+// balloon is the running VM's balloon device and its configured memory.
+func (m *vzManager) balloon(name string) (*vz.VirtioTraditionalMemoryBalloonDevice, uint64, error) {
+	mt, err := m.loadMeta(name)
+	if err != nil {
+		return nil, 0, err
+	}
+	m.mu.Lock()
+	vmach := m.running[name]
+	m.mu.Unlock()
+	if vmach == nil || vmach.State() != vz.VirtualMachineStateRunning {
+		return nil, 0, ErrNotRunning
+	}
+	// vz before 3.8.0 released these devices, which the VM owns, when Go
+	// collected them: the daemon crashed, and its VMs with it (vz#202).
+	for _, d := range vmach.MemoryBalloonDevices() {
+		if b, ok := d.(*vz.VirtioTraditionalMemoryBalloonDevice); ok {
+			return b, uint64(mt.Spec.MemoryMB) << 20, nil
+		}
+	}
+	return nil, 0, fmt.Errorf("vm %s has no memory balloon; it gets one when it starts again", name)
+}
+
+func (m *vzManager) MemoryTarget(name string) (uint64, error) {
+	b, _, err := m.balloon(name)
+	if err != nil {
+		return 0, err
+	}
+	return b.GetTargetVirtualMachineMemorySize(), nil
+}
+
+func (m *vzManager) SetMemoryTarget(name string, bytes uint64) error {
+	b, full, err := m.balloon(name)
+	if err != nil {
+		return err
+	}
+	if bytes > full {
+		bytes = full
+	}
+	bytes &^= 1<<20 - 1 // whole MiB, as the configured size is
+	b.SetTargetVirtualMachineMemorySize(bytes)
 	return nil
 }
 

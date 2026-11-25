@@ -2774,6 +2774,30 @@ On macOS and on Windows, and when you start `exe serve` by hand, the VMs
 run inside the daemon. When it stops or restarts, they shut down with it,
 and the ones that were running start again when it comes back.
 
+### VM memory on a Mac
+
+A VM on a Mac holds on to the memory its guest has used, even what the
+guest no longer needs, such as an old file cache. When the Mac runs short of
+memory (the Memory Pressure graph in Activity Monitor turns yellow or red),
+each running VM gives back what its guest is not using:
+
+- **It keeps** what its guest uses, plus room to grow: half as much again,
+  and at least 512 MB. Every 30 seconds it looks again, and a guest that
+  has grown gets more.
+- **It gets all its memory again** once the Mac's memory pressure has been
+  normal for five minutes.
+- **Inside the guest**, `free` shows less memory available and a smaller
+  cache while this lasts.
+- **A guest that takes more than its room at once**, such as a big build
+  starting, pauses while it takes memory back: about a second when it took
+  700 MB or 1 GB in a test. Nothing in it is stopped.
+- **A guest that stops answering** while its VM keeps less (it can, when it
+  takes far more than its room) gets all its memory back within about 20
+  seconds, and keeps it until the Mac's memory pressure has been normal for
+  five minutes.
+- **`daemon.log`** says when a VM gives memory back and when it gets it
+  back.
+
 ### A machine that cannot run VMs
 
 A node without a hypervisor (a NAS, a container without `/dev/kvm`) runs the

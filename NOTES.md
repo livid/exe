@@ -10,6 +10,6 @@ before it said is kept in CHANGELOG.md.
 - **CDE**: the desk as a CDE workstation, Front Panel and four workspaces. Choose **Special → CDE Look**.
 - **Appearance**: a dark look for the desk and its apps. Choose Light, Dark or Auto on the Control Strip.
 - **Trash**: drag a Workspace item onto it, open it to **Put Back** an item, and **Special → Empty Trash…**.
-- **Solana**: SPCX and ANT, tokenized shares, and on-chain volume. Drag the ticker menu's rows to reorder.
+- **VMs on a Mac** hand memory their guests are not using back to macOS while it runs short.
 - **Darkroom**: the Workspace's pictures and videos, which Kimi can tag. **Compress…** shrinks a video.
 - **Solaris**: Solaris 9 and its CDE desktop on an emulated SPARCstation 5. Choose **Special → Solaris**.

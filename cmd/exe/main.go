@@ -261,6 +261,11 @@ func cmdServe() error {
 	// minutes, kept and drawn by RRDtool as SmokePing does.
 	go srv.RunPing(context.Background())
 
+	// On a Mac, the VMs give memory their guests do not use back to the Mac
+	// while its memory pressure is up, and take it again once it has been
+	// normal for a while (internal/server/balloon.go).
+	go srv.RunBalloon(context.Background())
+
 	// The machine's activity, sampled from now on for the Control Strip and
 	// the Activity Monitor, and its history kept in ~/.exe/activity.
 	srv.RunHostMonitor()

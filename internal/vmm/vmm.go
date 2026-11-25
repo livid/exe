@@ -72,6 +72,17 @@ type Manager interface {
 	Get(ctx context.Context, name string) (*Info, error)
 }
 
+// Ballooner is implemented by managers whose VMs carry a memory balloon
+// (macOS): a running guest can be asked to give memory back to the host,
+// which nothing else on that platform takes back once the guest touched it.
+type Ballooner interface {
+	// MemoryTarget is how much memory, in bytes, the guest is asked to keep.
+	MemoryTarget(name string) (uint64, error)
+	// SetMemoryTarget asks the guest to keep this many bytes, at most its
+	// configured memory.
+	SetMemoryTarget(name string, bytes uint64) error
+}
+
 // Keeper is implemented by managers whose VMs can outlive the daemon (Linux
 // under systemd): the next daemon adopts a VM that still runs instead of
 // booting it. KeepsVMs reports whether the VMs running now may be left
