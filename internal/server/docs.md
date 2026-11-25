@@ -3986,6 +3986,8 @@ strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
   of Civilization III.
 - To add, rename, move or delete an era, right-click its folder in the
   list at the left, or use **+** and **−** under the list.
+- Right-click a tech, the paper or an era's name on the ruler for what
+  you can do there. **New Tech After** on a tech adds a tech that needs it.
 - **Undo** and **Redo** take back and do again every change.
 
 Tech Trees can also let a model choose the pictures. This needs the
