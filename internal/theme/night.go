@@ -66,6 +66,13 @@ var night = map[string]string{
 	"f-ccc-grow": "#3b3b3b", "f-fff-grow": "#6c6c6c", "f-777-grow": "#191919", "f-aaa-grow": "#2c2c2c",
 	// the Control Strip's scroll arrows
 	"f-555-well": "#aaa", "f-ddd-well": "#444",
+	// the disclosure triangle: its outline the text's light, as on #1c1c1c
+	// black is lost; its lavender the scroll box's graphite (boxNight); its
+	// two-step shadow darker than the frame it falls on. Pressed, the body
+	// (#333366 by day) and the shadow (#444, #555) go darker still
+	"f-000-tri": "#e2e2e2", "f-ccf-tri": "#7a7a7a", "f-99f-tri": "#5c5c5c", "f-66c-tri": "#3c3c3c",
+	"f-888-tri": "#0c0c0c", "f-bbb-tri": "#141414", "f-336-tri": "#262626", "f-444-tri": "#000",
+	"f-555-tri": "#060606",
 	// the combo button's separator under a pressed arrow part
 	"l-444": "#0c0c0c",
 	// a lamp keeps its colour: a session that is live, a state's dot, and

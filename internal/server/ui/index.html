@@ -733,6 +733,15 @@ body.mobile .ws-tools.tight .ws-new .gl { display: block; }
 .fl-tri:active .tf { fill: #333366; }
 .fl-tri:active .ts { fill: #444; }
 .fl-tri:active .tu { fill: #555; }
+/* the triangle's colours, said again in the sheet so that they have a
+   night (theme.go, "tri"): by day the same as FL_SHUT and FL_OPEN write
+   them. The Claude Code window's days draw the same triangle */
+.fl-tri [fill="#000"], .sess-tri [fill="#000"] { fill: #000; }
+.fl-tri [fill="#ccccff"], .sess-tri [fill="#ccccff"] { fill: #ccccff; }
+.fl-tri [fill="#9999ff"], .sess-tri [fill="#9999ff"] { fill: #9999ff; }
+.fl-tri [fill="#6666cc"], .sess-tri [fill="#6666cc"] { fill: #6666cc; }
+.fl-tri [fill="#888"], .sess-tri [fill="#888"] { fill: #888; }
+.fl-tri [fill="#bbb"], .sess-tri [fill="#bbb"] { fill: #bbb; }
 /* drag-and-drop upload targets */
 .finder-window.drop .finder-icons { box-shadow: inset 0 0 0 2px var(--hl); }
 /* a Workspace item dragged to the Trash (wireTrashDrag): the item goes
@@ -1520,9 +1529,9 @@ body:not(.mobile) .term-window .agent-wrap { flex: 0 1 auto; min-height: 0; }
 .sess-day .n { flex: none; font-size: 10px; color: #777; }
 .sess-tri { flex: none; width: 10px; height: 11px; }
 .sess-tri svg { display: block; }
-.sess-day:active .tf { fill: #333366; }
-.sess-day:active .ts { fill: #444; }
-.sess-day:active .tu { fill: #555; }
+.sess-day:active .sess-tri .tf { fill: #333366; }
+.sess-day:active .sess-tri .ts { fill: #444; }
+.sess-day:active .sess-tri .tu { fill: #555; }
 .sess-row.in { padding-left: 20px; }
 /* a row's information, while a mouse rests on it (sessTipper): a box on
    the desk left of the window, so it never lies over the terminal as the

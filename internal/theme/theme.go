@@ -299,6 +299,14 @@ func (t *Sheet) where(sel, kd, nm, value string) string {
 	if kd == "f" && strings.Contains(s, ".cs-well") {
 		return "well"
 	}
+	// the disclosure triangle, the Finder list's and the Claude Code
+	// window's days: Platinum's lavender with a drop shadow, on the white
+	// frame. Its outline is a line that must be seen, its lavender the
+	// scroll box's ramp and its shadow a shadow, at rest and pressed: one
+	// night of its own, whatever each colour does elsewhere
+	if kd == "f" && (strings.Contains(s, ".fl-tri") || strings.Contains(s, ".sess-tri")) {
+		return "tri"
+	}
 	// a scroll box is drawn from Platinum's lavender ramp, edge, body and
 	// shade, at rest and one step down when dragged: the whole ramp has
 	// one night of its own (boxNight), whatever each grey of it does

@@ -224,7 +224,8 @@ reader's system.
   with where the colour stands: `-p` a button held down or a glyph on a
   chosen row, `-etch` an etched line, `-ink` white on a ground of ink,
   `-float` a white box that casts a shadow, `-box` a scroll box, `-grow`
-  the grow box, `-well` the strip's scroll arrows, `-glint` the white on
+  the grow box, `-well` the strip's scroll arrows, `-tri` the disclosure
+  triangle, `-glint` the white on
   gold, `-bevel` the shadow edge of a bevel drawn with borders, `-note` a
   note's paper, its ink and a notice's two boxes.
 - **Where a colour stands is read from the rule, not only the selector.**
@@ -285,6 +286,17 @@ reader's system.
   empty bar have the night of their greys.
   `~/tools/playwright/exe-scrollbox-night-test.js` reads a real box's
   pixels by day, by night and pressed.
+- **The disclosure triangle has a night of its own.** The Finder list
+  and the Claude Code window's days draw one triangle (`FL_SHUT`,
+  `FL_OPEN`), whose fills the script writes, so the sheet says them again
+  for `.fl-tri` and `.sess-tri` and they take the `-tri` ramp. By night
+  its outline is the text's `#e2e2e2`, for black is lost on `#1c1c1c`; its
+  lavender is the scroll box's graphite, `#7a7a7a #5c5c5c #3c3c3c`; and
+  its two-step shadow is `#0c0c0c` and `#141414`, darker than the frame
+  it falls on. Pressed, the body is `#262626` and the shadow `#000` and
+  `#060606`. Until then it kept the day: the outline was lost, and the
+  grey shadow read as a lit edge. `~/tools/playwright/exe-disclosure-night-test.js`
+  reads each fill by day and by night, at rest and pressed.
 - **Pictures keep the day:** icons, photographs, the memory bars, a
   status lamp, a terminal. A picture drawn inside a sheet in the chrome's
   greys (a tab's shape, a scroll box, an arrow) has a night of its own; in
