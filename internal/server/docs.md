@@ -3962,13 +3962,36 @@ app data keeps its original storage and sync namespace.
 
 ### The extra apps
 
-The installer offers a set of extra apps: Notes, Paint, Ping, Tides, Todo,
-Weather and World Clock, from
+The installer offers a set of extra apps: Notes, Paint, Ping, Tech Trees,
+Tides, Todo, Weather and World Clock, from
 [exe-apps](https://github.com/livid/exe-apps). Say yes and they go into
 `~/.exe/apps`. Say no and **Extras** brings them later.
 
 An update brings their new versions, except for an app you edited or
 removed; see [Updating](https://exe.v2core.com/docs/using/updating).
+
+### Tech Trees
+
+**Tech Trees**, one of the extra apps, draws tech trees like the ones in a
+strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
+**New**, **Open…**, **Save** and **Save As…** are at the top of its window.
+
+- To place a tech, double-click the paper. The column you click in is the
+  tech's era.
+- To say that one tech needs another, drag from the right edge of the
+  first onto the second.
+- To change a tech, select it and use the Inspector at the right: its
+  name, era, cost and picture. There is a picture for each of the 82 techs
+  of Civilization III.
+- To add, rename, move or delete an era, right-click its folder in the
+  list at the left, or use **+** and **−** under the list.
+- **Undo** and **Redo** take back and do again every change.
+
+Tech Trees can also let a model choose the pictures. This needs the
+`clef-flash` model in this machine's Ollama, and Ollama named under
+`services` in `~/.exe/config.json` (`"ollama": "http://127.0.0.1:11434"`).
+Then the model chooses a picture for a new tech when you name it, and
+**Auto Pick** in the Inspector asks again.
 
 ### Ping
 
