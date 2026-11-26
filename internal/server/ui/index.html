@@ -4451,6 +4451,16 @@ async function shotSave(w) {
     await api(wsUrl("Screenshots/" + name), { method: "PUT", body: blob });
     toast(L`Saved to Screenshots: ${name}`);
     workspaceChanged("Screenshots/" + name, false, "");
+    // and shown in its folder, as the Finder shows a new file: the
+    // Screenshots window opened, or brought to the front, with the picture
+    // selected; the keys go to it, from an app's frame or a field that had
+    // them (as the view-image bridge takes them). A dialog up keeps its keys:
+    // the window opens under its veil
+    openFinderWin("Screenshots", null, name);
+    if (!document.querySelector(".overlay:not([hidden])")) {
+      window.focus();
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    }
   } catch (e) {
     toast(L`No screenshot: ${e.message}`);
   }
@@ -7119,7 +7129,9 @@ const GROW_TILE = `<svg class="grow-box" width="15" height="15" viewBox="0 0 15 
   <path fill="#777" d="M10 5h1v1h-1zM9 6h1v1H9zM8 7h1v1H8zM7 8h1v1H7zM6 9h1v1H6zM5 10h1v1H5zM12 7h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM9 10h1v1H9zM8 11h1v1H8zM7 12h1v1H7zM14 9h1v1h-1zM13 10h1v1h-1zM12 11h1v1h-1zM11 12h1v1h-1zM10 13h1v1h-1zM9 14h1v1H9z"/>
   <path fill="#aaa" d="M4 10h1v1H4zM6 12h1v1H6zM8 14h1v1H8z"/>
 </svg>`;
-function openFinderWin(path, fromWin) {
+// `pick`, the name of an item in the folder, is selected and scrolled to
+// by the first drawing of the window that holds it (a screenshot just saved)
+function openFinderWin(path, fromWin, pick) {
   const id = "win-ws-" + encodeURIComponent(path);
   let w = document.getElementById(id);
   if (!w) {
@@ -7199,6 +7211,7 @@ function openFinderWin(path, fromWin) {
     winPlaceKept(w);
     wsUpsDraw(); // uploads already going into the folder
   }
+  if (pick) w._pick = pick;
   openWin(w);
   loadFinder(w);
 }
@@ -7309,6 +7322,9 @@ function renderFinder(w) {
   }
   // a list redrawn (a triangle turned, a file arrived) stays where it was scrolled to
   if (list && at) { const body = box.querySelector(".fl-body"); body.scrollLeft = at[0]; body.scrollTop = at[1]; }
+  // the item openFinderWin was asked to show, once a listing holds it
+  const pick = w._pick && [...box.querySelectorAll(".fitem")].find(it => it.dataset.rel === w._pick);
+  if (pick) { w._pick = null; fiPick(box, pick); }
 }
 
 // ---- Workspace views: as Icons, as List ----

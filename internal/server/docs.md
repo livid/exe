@@ -184,7 +184,8 @@ in it looks the same on each, even where the font is wider.
 Right-click a window's title bar (on a touch screen, press and hold it) and
 choose **Save a Screenshot**. A PNG of that window alone lands in the
 Workspace's **Screenshots** folder, named for the window and the time: ready
-for a post or a bug report, and where an agent can read it.
+for a post or a bug report, and where an agent can read it. The folder's
+window then opens, or comes to the front, with the new picture selected.
 
 - The picture is the window with its frame and shadow, on a clear ground.
   Nothing of the desktop or of a window lying over it is in it.
