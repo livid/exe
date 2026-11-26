@@ -4337,11 +4337,16 @@ async function shotDraw(ctx, doc, target, clip) {
   // control characters (a terminal's output holds them) are not XML
   let xml = new XMLSerializer().serializeToString(port).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "");
   if (xml.toWellFormed) xml = xml.toWellFormed();
-  // under the CDE look the picture's root is the <svg>, where the skin's
-  // :root[data-skin] rules look: it carries the page's skin and palette
-  // (docs/skins.md); a page with no skin gets nothing more
+  // the picture's root is the <svg>, and that is where the night's
+  // :root[data-scheme] rules look (internal/theme): it says whether the
+  // page is dark now, or a reader who chose Light on a dark system (Dark
+  // on a light one) would get the system's, and Auto is left to no
+  // browser's guess. Under the CDE look it carries the page's skin and
+  // palette as well (docs/skins.md), and the skin keeps the day. A page
+  // with a night of its own (no exeDark) gets nothing.
   const attr = v => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const skin = root.hasAttribute("data-skin") ? ` data-skin="${attr(root.getAttribute("data-skin"))}" data-scheme="light" style="${attr(root.getAttribute("style") || "")}"` : "";
+  const skin = root.hasAttribute("data-skin") ? ` data-skin="${attr(root.getAttribute("data-skin"))}" data-scheme="light" style="${attr(root.getAttribute("style") || "")}"`
+    : typeof win.exeDark === "function" ? ` data-scheme="${win.exeDark() ? "dark" : "light"}"` : "";
   const img = await shotImage(`<svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}"${skin}>` +
     `<foreignObject x="0" y="0" width="100%" height="100%">${xml}</foreignObject></svg>`);
   const k = ctx.scale, c = clip || { x: 0, y: 0, w: vw, h: vh };
