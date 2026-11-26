@@ -64,6 +64,7 @@ The small Mac at its left end is the **Apple menu**.
 | --- | --- | --- |
 | Apple | **About This Computer** | Shows the machine, its memory and disk, and each running VM. |
 | Apple | **Software Update…** | Moves an installed exe to the newest release. See [Updating](https://exe.v2core.com/docs/using/updating). |
+| Apple | **Appearance** | Tiles the desktop with one of Mac OS 9's patterns. See "The desktop pattern", below. |
 | Apple | **Reload for Update** | Reloads the desktop into a new build. It is there only while unsaved work holds that reload back. |
 | Apple | The name of an open window | Brings that window to the front. |
 | File | **New VM…** | Makes a VM. See [Virtual machines](https://exe.v2core.com/docs/using/virtual-machines). |
@@ -363,6 +364,25 @@ once.
 The choice belongs to this browser, not to the node. A phone can be dark
 while the desk on your monitor is light. Icons, pictures and Terminal
 windows keep their own colours.
+
+### The desktop pattern
+
+Choose **Apple menu → Appearance** to tile the desktop with another
+pattern. The list holds the 68 patterns of the Appearance control panel in
+Mac OS 9.2.2, from **Azul Dark** to **Waves Sunny**, each one as Mac OS 9
+drew it. A new desk shows **Mac OS Default**.
+
+1. Click a pattern in the list. The small screen at the left shows it at
+   its real size, and the lines under it give its name and size.
+2. Click **Set Desktop**, or double-click the pattern.
+
+- The pattern belongs to the node, not to this browser. Every desk of the
+  node changes at once, and each of your nodes can have a pattern of its
+  own, so you can tell their desks apart. In config.json it is the key
+  `desktop_pattern`.
+- At night (Dark, or Auto on a dark system) the pattern is dimmed, as Mac
+  OS Default is.
+- Under CDE the desk keeps CDE's backdrop.
 
 ### The look: Platinum or CDE
 
@@ -1802,6 +1822,7 @@ needs a label before it, as in `My terminal<TAB>terminal`.
 | `docs` | Open this manual in the desktop, in the exe Documentation window. |
 | `skillguide` | Open the Agent Skill Guide. |
 | `update` | Open Software Update. |
+| `appearance` | Open Appearance, where you choose the desktop pattern. |
 | `welcome` | Open the Welcome window. |
 | `customize` | Open this menu's editor. |
 

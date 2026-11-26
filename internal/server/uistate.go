@@ -58,10 +58,10 @@ func (u *uiState) eventLocked(client string, cfg *config.Config) []byte {
 	}
 	// build rides along so a desktop reconnecting after a deploy learns at
 	// once that the daemon ships a newer page than the one it is running,
-	// and lang and icon so one that missed a change of language, or of the
-	// node's icon, learns of it
+	// and lang, icon and pattern so one that missed a change of language,
+	// of the node's icon or of the desk's pattern, learns of it
 	ev, _ := json.Marshal(map[string]any{"rev": u.rev, "client": client, "state": data, "build": deskBuild,
-		"lang": cfg.UILanguage(), "icon": nodeIconFor(cfg.Icon).ID})
+		"lang": cfg.UILanguage(), "icon": nodeIconFor(cfg.Icon).ID, "pattern": deskPatternFor(cfg.DesktopPattern).ID})
 	return ev
 }
 

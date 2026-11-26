@@ -118,6 +118,10 @@ type Config struct {
 	// show it, so the person running exe on several machines tells them
 	// apart. Empty is exe's own computer.
 	Icon string `json:"icon,omitempty"`
+	// DesktopPattern names the pattern the desk is tiled with (Apple →
+	// Appearance), one of Mac OS 9's own (ui/patterns/patterns.json in
+	// the server). Empty is Mac OS Default, the desk's own.
+	DesktopPattern string `json:"desktop_pattern,omitempty"`
 
 	// VMDir is where the VMs' disks and the base images are kept: its
 	// vms/ and images/ folders. Empty means the state folder itself

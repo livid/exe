@@ -72,7 +72,7 @@ var deskMenuActions = map[string]deskMenuAction{
 	"about": {}, "newvm": {}, "upload": {}, "closewin": {}, "showall": {}, "showdesk": {}, "refresh": {},
 	"winvms": {}, "winmyapps": {}, "winchat": {}, "winnews": {}, "winicons": {},
 	"winconfig": {}, "winlog": {}, "join": {}, "hubjoin": {}, "cfstatus": {}, "cfwizard": {},
-	"token": {}, "docs": {}, "skillguide": {}, "welcome": {}, "update": {},
+	"token": {}, "docs": {}, "skillguide": {}, "welcome": {}, "update": {}, "appearance": {},
 	// desktop icons and windows
 	"claude": {}, "codex": {}, "search": {}, "trash": {}, "emptytrash": {}, "customize": {},
 	// a bare terminal is a shell; with a command line it's a shortcut to a
@@ -124,7 +124,7 @@ const deskMenuDefault = `# Desktop menu — right-click the desktop (long-press 
 #   winvms  winmyapps  winchat  winnews  winicons  winconfig  winlog
 #   vm <name> [svc|term|vibe|expose|sess|notes]  app <name>  chat [vm]
 #   join  hubjoin  cfstatus  cfwizard  token  url <https://…>
-#   about  update  docs  skillguide  welcome
+#   about  update  appearance  docs  skillguide  welcome
 # Lists that fill themselves in: @vms  @apps  @windows
 #   alone on a line they expand in place; after a label they fill a submenu.
 # A shortcut to a CLI tool: "btop  terminal btop" opens it in a Terminal window.

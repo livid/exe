@@ -1322,6 +1322,40 @@ pre.out { background: #10120f; color: #cfe3cf; border: 1px solid var(--black); p
 #su-notes .muted { color: #777; }
 #su-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 #su-last { flex: 1; min-width: 0; font-size: 11px; color: #333; }
+
+/* Appearance (Apple menu), after Mac OS 9's control panel of that name,
+   its Desktop tab, sampled from the QEMU guest on 2026-11-25. At the left
+   a small screen, 191 by 142, tiles the chosen pattern at 1:1 from its
+   top left corner, under a menu bar of four lines (white, #ddd, #888,
+   black), its corners cut as a push button's; under it the pattern's name
+   and its size as the panel says it. At the right the patterns under
+   their bold legend, eight 16px rows, the list's bottom on the screen's.
+   Set Desktop at the bottom right. The panel's other tabs and its picture
+   are not here: the desk is tiled, never pictured. The list is drawn
+   before the window opens, so nothing arrives late. */
+#ap-body { padding: 12px 16px; }
+#ap-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 22px; }
+#ap-screen { flex: none; width: 191px; height: 142px; overflow: hidden;
+  border: 1px solid var(--black); border-radius: 3px; background: var(--lav) 0 0 repeat; }
+#ap-bar { border-bottom: 1px solid var(--black); }
+#ap-bar > div { height: 3px; background: var(--g300); border-top: 1px solid #fff; border-bottom: 1px solid #888; }
+#ap-side { flex: none; width: 196px; }
+#ap-legend { font-weight: bold; line-height: 16px; margin-bottom: 2px; }
+/* always a bar, the frame's right border dropped: the bar's black edge is
+   that line (the .listbox rule), and the field's ring where the keys go */
+#ap-list { position: relative; height: 130px; max-height: none; overflow-y: scroll; overflow-x: hidden; border-right: 0; }
+#ap-list:focus { outline: 2px solid #9999fe; outline-offset: 0; }
+.ap-row { height: 16px; line-height: 16px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-row.sel { background: var(--hl); color: #fff; }
+#ap-foot { display: flex; align-items: flex-end; gap: 12px; margin-top: 8px; }
+#ap-rows { flex: 1; min-width: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0 6px; line-height: 16px; }
+#ap-rows span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a phone: the screen over the list, which takes the height the screen
+   and the foot leave */
+body.mobile #ap-body { display: flex; flex-direction: column; }
+body.mobile #ap-top { flex: 1; min-height: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+body.mobile #ap-side { flex: 1; min-height: 0; width: auto; display: flex; flex-direction: column; }
+body.mobile #ap-list { flex: 1; height: auto; min-height: 130px; }
 /* a diamond in a menu's left gutter, where the dot of a current choice
    goes: OS's mark for something that wants attention (Software Update…
    with a newer release waiting). The same mark stands right of the Apple
@@ -2142,6 +2176,7 @@ body.mobile th.sorted {
 <div class="dropdown" id="dd-apple" hidden>
   <div class="dd-item" data-act="about">About This Computer</div>
   <div class="dd-item" data-act="update" id="dd-update">Software Update…</div>
+  <div class="dd-item" data-act="appearance">Appearance</div>
 </div>
 <div class="dropdown" id="dd-file" hidden>
   <div class="dd-item" data-act="newvm">New VM…</div>
@@ -2615,6 +2650,28 @@ body.mobile th.sorted {
         <div id="su-foot">
           <span id="su-last"></span>
           <button class="ghost" id="su-check">Check Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appearance (Apple menu): Mac OS 9's control panel of that name, its
+       Desktop tab: the pattern the desk is tiled with (see the #ap- CSS
+       and openAppearanceWin) -->
+  <div class="window" id="win-appearance" style="left:300px; top:70px; width:453px;" hidden>
+    <div class="titlebar" data-tb="close shade"><div class="title">Appearance</div></div>
+    <div class="win-frame">
+      <div class="win-body" id="ap-body">
+        <div id="ap-top">
+          <div id="ap-screen"><div id="ap-bar"><div></div></div></div>
+          <div id="ap-side">
+            <div id="ap-legend">Patterns:</div>
+            <div class="listbox" id="ap-list" role="listbox" tabindex="0" aria-labelledby="ap-legend"></div>
+          </div>
+        </div>
+        <div id="ap-foot">
+          <div id="ap-rows"><b>Pattern:</b><span id="ap-name"></span><b></b><span id="ap-size"></span></div>
+          <button class="ghost" id="ap-set">Set Desktop</button>
         </div>
       </div>
     </div>
@@ -4960,6 +5017,7 @@ function winSubscribe() {
     buildSeen(ev.build);
     langSeen(ev.lang);
     nodeIconSeen(ev.icon);
+    deskPatternSeen(ev.pattern);
     // not a layout: a Terminal session started, here or elsewhere
     if (ev.term) { if (ev.client !== WIN_CLIENT) termsFollow("win-term-" + ev.term.number, ev.client); return; }
     const stale = (ev.rev || 0) <= winRev;
@@ -5106,6 +5164,7 @@ document.addEventListener("mousedown", e => {
 const ACTIONS = {
   about: () => openAboutWin(),
   update: () => openUpdateWin(),
+  appearance: () => openAppearanceWin(),
   newvm: () => { openWin("#win-newvm"); $("#c-name").focus(); },
   upload: () => openWin("#win-upload"),
   closewin: closeFrontWindow,
@@ -5466,6 +5525,128 @@ function openUpdateWin() {
   const young = suData && suData.checked && Date.now() - new Date(suData.checked) < 10 * 60 * 1000;
   suLoad(!young && !suMoving());
 }
+
+// ---- Apple → Appearance: the pattern the desk is tiled with, one of the
+// 68 Mac OS 9's Appearance control panel offers (deskpattern.go has where
+// they came from). The choice is the node's (config.json desktop_pattern):
+// Set Desktop saves it, and every desk of the node hears it on the layout
+// stream and tiles itself with it. The daemon draws the node's pattern
+// into the page (the style #desk-pattern), so a desk opens on it; when it
+// changes while the desk is open the rule is written here instead, with
+// the tile of the scheme in force, and written again on exe-scheme. ----
+// Appearance: the same compact Mac, a desk's pattern on its screen
+let APPEARANCE_ICON = `<svg width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <rect x="6.5" y="1.5" width="19" height="24" fill="#DAD5CA" stroke="#000"/>
+  <rect x="9.5" y="4.5" width="13" height="10" fill="#6e6a61" stroke="#000"/>
+  <rect x="10.5" y="5.5" width="11" height="8" fill="#6666be" stroke="#000"/>
+  <path fill="#fff" d="M11 6h10v1H11z"/>
+  <path fill="#9a9af4" d="M11 7h1v1H11zM13 7h1v1H13zM15 7h1v1H15zM17 7h1v1H17zM19 7h1v1H19zM12 8h1v1H12zM14 8h1v1H14zM16 8h1v1H16zM18 8h1v1H18zM20 8h1v1H20zM11 9h1v1H11zM13 9h1v1H13zM15 9h1v1H15zM17 9h1v1H17zM19 9h1v1H19zM12 10h1v1H12zM14 10h1v1H14zM16 10h1v1H16zM18 10h1v1H18zM20 10h1v1H20zM11 11h1v1H11zM13 11h1v1H13zM15 11h1v1H15zM17 11h1v1H17zM19 11h1v1H19zM12 12h1v1H12zM14 12h1v1H14zM16 12h1v1H16zM18 12h1v1H18zM20 12h1v1H20z"/>
+  <rect x="12" y="18" width="8" height="2" fill="#55524B"/>
+  <rect x="20" y="21" width="3" height="2" fill="#B7B2A7"/>
+  <rect x="9.5" y="25.5" width="13" height="3" fill="#C8C3B8" stroke="#000"/>
+</svg>`;
+const DESK_PATTERN_DEFAULT = "mac-os-default";
+let deskPatternId = $("#desk-pattern")?.dataset.pattern || DESK_PATTERN_DEFAULT;
+const patTile = (id, night) => `/ui/patterns/${night ? "night/" : ""}${id}.png`;
+const patNight = () => !!(window.exeDark && exeDark());
+const imgReady = src => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = src; });
+// the rule deskPatternCSS draws, for the scheme in force: the page's
+// script may not say the media query (a page that says it has a night of
+// its own, theme.Own), so exeDark() picks the tile
+function deskPatternPaint() {
+  let st = $("#desk-pattern");
+  if (deskPatternId === DESK_PATTERN_DEFAULT) { st?.remove(); return; }
+  if (st && st.dataset.pattern === deskPatternId && !st.dataset.js) return; // the daemon's follows the scheme itself
+  if (!st) { st = el("style", { id: "desk-pattern" }); document.head.append(st); }
+  const night = patNight();
+  st.dataset.pattern = deskPatternId;
+  st.dataset.js = "1";
+  st.textContent = `:root:not([data-skin="cde"]) body { background-image: url(${patTile(deskPatternId, night)}); }`;
+  imgReady(patTile(deskPatternId, !night)); // the other scheme's, so a switch draws at once
+}
+// the node's pattern, as the layout stream or Set Desktop says it: the
+// tile is loaded first, so the desk goes from one pattern to the next
+async function deskPatternSeen(id) {
+  if (!id || id === deskPatternId) return;
+  deskPatternId = id;
+  if (id !== DESK_PATTERN_DEFAULT) await imgReady(patTile(id, patNight()));
+  if (deskPatternId === id) deskPatternPaint();
+}
+let apList = null; // ui/patterns/patterns.json, in the panel's order
+let apSel = "";    // the row chosen in the window
+async function openAppearanceWin() {
+  if (!apList) {
+    try {
+      const r = await fetch("/ui/patterns/patterns.json");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      apList = await r.json();
+    } catch (e) { toast(L`The patterns could not be read: ${e.message}`); return; }
+    $("#ap-list").replaceChildren(...apList.map(p =>
+      el("div", { class: "ap-row", id: "ap-o-" + p.id, role: "option", "data-id": p.id, "aria-selected": "false" }, p.name)));
+  }
+  const fresh = $("#win-appearance").hidden;
+  openWin("#win-appearance");
+  // opened, it shows the desk's own pattern, as the panel does
+  if (fresh) apChoose(apList.some(p => p.id === deskPatternId) ? deskPatternId : DESK_PATTERN_DEFAULT, "top");
+}
+// a row chosen: the screen tiles it, the lines under it name it. scroll
+// "top" puts its row first (on opening), true the least distance that
+// shows it (keys)
+function apChoose(id, scroll) {
+  const p = apList.find(x => x.id === id);
+  if (!p) return;
+  apSel = id;
+  const list = $("#ap-list");
+  for (const r of list.children) {
+    const on = r.dataset.id === id;
+    r.classList.toggle("sel", on);
+    r.setAttribute("aria-selected", on);
+  }
+  list.setAttribute("aria-activedescendant", "ap-o-" + id);
+  const row = $("#ap-o-" + id);
+  if (scroll === "top") list.scrollTop = row.offsetTop - list.clientTop;
+  else if (scroll) {
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+  }
+  $("#ap-name").textContent = p.name;
+  // as the panel says it: "16 × 16, 126 bytes", "128 × 128, 16K", the K
+  // whole and cut down (the guest says 16K for Waves Bondi's 17,110 bytes)
+  $("#ap-size").textContent = L`${p.w} × ${p.h}, ${p.bytes < 1024 ? L`${p.bytes} bytes` : L`${Math.floor(p.bytes / 1024)}K`}`;
+  apPaint();
+}
+function apPaint() {
+  if (apSel) $("#ap-screen").style.backgroundImage = `url(${patTile(apSel, patNight())})`;
+}
+async function apSet() {
+  const id = apSel, btn = $("#ap-set");
+  if (!id || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    await j("/v1/config", { method: "PUT", json: { desktop_pattern: id === DESK_PATTERN_DEFAULT ? "" : id } });
+    await deskPatternSeen(id);
+  } catch (e) { toast(L`The desktop could not be set: ${e.message}`); }
+  btn.disabled = false;
+}
+$("#ap-list").addEventListener("mousedown", e => {
+  const r = e.target.closest(".ap-row");
+  if (r) apChoose(r.dataset.id);
+});
+$("#ap-list").addEventListener("dblclick", e => { if (e.target.closest(".ap-row")) apSet(); });
+$("#ap-list").addEventListener("keydown", e => {
+  if (!apList) return;
+  const at = Math.max(0, apList.findIndex(p => p.id === apSel)), page = 7;
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + page, PageUp: at - page, Home: 0, End: apList.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  apChoose(apList[Math.min(apList.length - 1, Math.max(0, to))].id, true);
+});
+$("#ap-set").onclick = apSet;
+document.documentElement.addEventListener("exe-scheme", () => {
+  if ($("#desk-pattern")?.dataset.js) deskPatternPaint();
+  apPaint();
+});
 
 // ---- Help → exe Documentation: the manual ships in the binary (docs.md,
 // served at /docs.md the way the skill file is), is fetched once per page
@@ -7662,6 +7843,7 @@ const ICON_DEFS = [
     note: L("the green screen follows each VM's state") },
   { key: "terminal", label: L("Terminal"), size: 32, get: () => TERMINAL_ICON, set: s => TERMINAL_ICON = s },
   { key: "update", label: L("Software Update"), size: 32, get: () => UPDATE_ICON, set: s => { UPDATE_ICON = s; suRender(); } },
+  { key: "appearance", label: L("Appearance"), size: 32, get: () => APPEARANCE_ICON, set: s => { APPEARANCE_ICON = s; } },
   { key: "claude", label: L("Claude Code"), size: 32, get: () => CLAUDE_ICON, set: s => CLAUDE_ICON = s },
   { key: "codex", label: L("Codex"), size: 32, get: () => CODEX_ICON, set: s => CODEX_ICON = s },
   { key: "folder", label: L("Folder"), size: 32, get: () => FOLDER_ICON, set: s => FOLDER_ICON = s },
@@ -8713,6 +8895,7 @@ function winIcon(w) {
   if (agentOfWin(id)) return at16(AGENT_APPS[agentOfWin(id)].icon());
   if (id === "win-chat") return at16($("#chat-icon svg").outerHTML);
   if (id === "win-update") return at16(UPDATE_ICON);
+  if (id === "win-appearance") return at16(APPEARANCE_ICON);
   if (id === "win-news") return at16($("#news-icon svg").outerHTML);
   if (id === "win-trash") return at16($("#trash-icon svg").outerHTML);
   if (id === "win-log") return at16(LOG_ICON);
@@ -14127,6 +14310,9 @@ $("#cfg-save").onclick = async () => {
     // a tab with no fields leaves its section as the daemon has it
     const body = { ...nc };
     for (const g of cfgGroups) if (g.section) delete body[g.section];
+    // and the desk's pattern is Appearance's to set: a copy read before
+    // it changed would put the old one back
+    delete body.desktop_pattern;
     const res = await j("/v1/config", { method: "PUT", json: body });
     if ((nc.icon || "") !== (loadedConfig.icon || "")) nodeIconSeen(nc.icon || "exe");
     loadedConfig = nc;

@@ -101,8 +101,9 @@ restyling: `internal/server/ui/index.html` (the desktop),
   `--black #262626; --g200 #eee; --g300 #ddd; --g400 #ccc; --g500 #bbb;
   --g600 #999; --g700 #808080; --g800 #666; --hl #333399; --lav #ccf;
   --green #1f9e33; --red #cc3333`, with `--font` and `--mono`.
-  Highlight is `--hl` with white text. The desktop is a lavender pattern
-  on `#ccf`. An app does not say them: it links
+  Highlight is `--hl` with white text. The desktop is Mac OS 9's Mac OS
+  Default pattern on `#ccf`, or the one Apple → Appearance sets (below,
+  Controls). An app does not say them: it links
   `<link rel="stylesheet" href="/platinum/tokens.css">` first, before the
   other shared sheets and its own `<style>`
   (`internal/server/platinum/tokens.css`, the desktop's values name for
@@ -712,6 +713,29 @@ What that asks of every change:
   (`#ccccff`, `#6666cc`) in a sunken well, a 16px tile stepping its own
   width in eight steps a second, standing still under
   `prefers-reduced-motion`. It is the third motion on the desktop.
+- A control panel that picks from a list (Apple → Appearance,
+  `#win-appearance`, after the Desktop tab of Mac OS 9's Appearance panel,
+  sampled from the QEMU guest on 2026-11-25): at the left a small screen,
+  191 by 142, black outline and a push button's 3px corners, that tiles
+  the chosen pattern at 1:1 from its inside top left corner under a menu
+  bar of four lines (white, `#ddd`, `#888`, black); under it the name and
+  the size as the panel says them ("128 × 128, 16K": whole K, cut down,
+  so 17,110 bytes is 16K). At the right the bold legend and the list,
+  eight 16px rows, always a bar, its bottom on the screen's bottom, the
+  field's `#9999fe` ring while it has the keys; Set Desktop at the bottom
+  right, a plain push button as the panel's is. A click previews, the
+  arrows walk the list, Set Desktop or a double-click applies. The
+  patterns are the guest's own, every one the panel lists, read off its
+  disk by `docs/os9-patterns.py` (`ppat` resources and the themes' `scen`
+  collections) into `ui/patterns/`; Mac OS Default is the sheet's tile
+  byte for byte. The choice is the node's (`desktop_pattern`): the daemon
+  draws it into the page's head as a rule over the sheet's
+  (`deskpattern.go`), its night the sheet tile's night (`theme.Dim`), and
+  the layout stream tells open desks, which write the rule themselves.
+  The desk's script picks the night tile with `exeDark()` and
+  `exe-scheme`, never a media query: a page that says
+  `prefers-color-scheme` has a night of its own (`theme.Own`) and would
+  lose the daemon's. CDE keeps its backdrop.
 - A diamond says something wants attention, as it did in the Application
   menu: 7px, in a menu item's left gutter where the dot of a current
   choice goes (`.dd-mark.dia`), and right of the Apple in the menu bar,

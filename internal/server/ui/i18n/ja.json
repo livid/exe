@@ -1075,5 +1075,13 @@
 "Are you sure you want to permanently remove this item?": "この項目を完全に削除してもよろしいですか？",
 "Are you sure you want to permanently remove these items?": "これらの項目を完全に削除してもよろしいですか？",
 "The Trash contains 1 item, which uses {0} of disk space.": "ゴミ箱には 1 個の項目があり、{0} のディスク領域を使っています。",
-"The Trash contains {0} items, which use {1} of disk space.": "ゴミ箱には {0} 個の項目があり、{1} のディスク領域を使っています。"
+"The Trash contains {0} items, which use {1} of disk space.": "ゴミ箱には {0} 個の項目があり、{1} のディスク領域を使っています。",
+"Patterns:": "パターン：",
+"Pattern:": "パターン：",
+"Set Desktop": "デスクトップに設定",
+"{0} × {1}, {2}": "{0} × {1}、{2}",
+"{0} bytes": "{0} バイト",
+"{0}K": "{0}K",
+"The patterns could not be read: {0}": "パターンを読み込めませんでした：{0}",
+"The desktop could not be set: {0}": "デスクトップを設定できませんでした：{0}"
 }

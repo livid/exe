@@ -632,9 +632,19 @@ func dim(b64 string) string {
 	if err != nil {
 		return ""
 	}
+	if d := Dim(raw); d != nil {
+		return base64.StdEncoding.EncodeToString(d)
+	}
+	return ""
+}
+
+// Dim is a PNG that tiles a ground, as the night draws it: the desk's
+// pattern the reader chose in Appearance gets the night its own pattern
+// has. Nil if raw is not a PNG.
+func Dim(raw []byte) []byte {
 	src, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {
-		return ""
+		return nil
 	}
 	r := src.Bounds()
 	dst := image.NewNRGBA(r)
@@ -646,9 +656,9 @@ func dim(b64 string) string {
 	}
 	var buf bytes.Buffer
 	if png.Encode(&buf, dst) != nil {
-		return ""
+		return nil
 	}
-	return base64.StdEncoding.EncodeToString(buf.Bytes())
+	return buf.Bytes()
 }
 
 // Decl is one "property: value" with a variable where each colour

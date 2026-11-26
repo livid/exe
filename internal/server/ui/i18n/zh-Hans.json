@@ -1075,5 +1075,13 @@
 "Are you sure you want to permanently remove this item?": "确定要永久删除此项目吗？",
 "Are you sure you want to permanently remove these items?": "确定要永久删除这些项目吗？",
 "The Trash contains 1 item, which uses {0} of disk space.": "废纸篓中有 1 个项目，占用 {0} 磁盘空间。",
-"The Trash contains {0} items, which use {1} of disk space.": "废纸篓中有 {0} 个项目，占用 {1} 磁盘空间。"
+"The Trash contains {0} items, which use {1} of disk space.": "废纸篓中有 {0} 个项目，占用 {1} 磁盘空间。",
+"Patterns:": "图案：",
+"Pattern:": "图案：",
+"Set Desktop": "设定桌面",
+"{0} × {1}, {2}": "{0} × {1}，{2}",
+"{0} bytes": "{0} 字节",
+"{0}K": "{0}K",
+"The patterns could not be read: {0}": "无法读取图案：{0}",
+"The desktop could not be set: {0}": "无法设定桌面：{0}"
 }

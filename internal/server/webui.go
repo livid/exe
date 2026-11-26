@@ -200,6 +200,11 @@ var uiStatic = func() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		// a desk pattern's tile by night, drawn from the day's (deskpattern.go)
+		if name, ok := strings.CutPrefix(rel, "patterns/night/"); ok {
+			serveDeskPatternNight(w, r, name)
+			return
+		}
 		if tag, ok := uiETags[rel]; ok {
 			// a script, a sheet or data goes out gzipped to a browser that
 			// takes it (xterm.js: 284 KB, 66 gzipped), tagged as the rest
@@ -229,9 +234,10 @@ func (s *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 	// the ETag lets that revalidation come back as a 304. The page is stamped
 	// with deskBuild, so that is its tag: a system app changing changes the
 	// page's bytes too. Each language is a page of its own, and its tag says
-	// so, and so is each node icon the menu bar wears (nodeIconPage)
+	// so, and so is each node icon the menu bar wears (nodeIconPage) and
+	// each pattern the desk is tiled with (deskPatternPage)
 	cfg := s.Config()
-	lang, ic := cfg.UILanguage(), nodeIconFor(cfg.Icon)
+	lang, ic, pat := cfg.UILanguage(), nodeIconFor(cfg.Icon), deskPatternFor(cfg.DesktopPattern)
 	tag := deskBuild
 	if lang != "en" {
 		tag += "-" + lang
@@ -239,7 +245,11 @@ func (s *Server) handleUI(w http.ResponseWriter, r *http.Request) {
 	if ic.ID != defaultNodeIcon {
 		tag += "-" + ic.ID
 	}
-	serveText(w, r, "text/html; charset=utf-8", tag, nodeIconPage(uiPages[lang], lang, ic))
+	if pat.ID != defaultDeskPattern {
+		tag += "-p-" + pat.ID
+	}
+	page := deskPatternPage(nodeIconPage(uiPages[lang], lang, ic), lang+"/"+ic.ID, pat)
+	serveText(w, r, "text/html; charset=utf-8", tag, page)
 }
 
 // handleServiceWorker serves the desktop's service worker from the root so
@@ -558,6 +568,14 @@ func (s *Server) handleConfigPut(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, fmt.Errorf("icon %q: not one of this node's icons", nc.Icon))
 		return
 	}
+	// the desk's pattern the same way: the default is none named
+	if nc.DesktopPattern == defaultDeskPattern {
+		nc.DesktopPattern = ""
+	}
+	if nc.DesktopPattern != old.DesktopPattern && nc.DesktopPattern != "" && deskPatternIDs[nc.DesktopPattern] == nil {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("desktop_pattern %q: not one of this node's patterns", nc.DesktopPattern))
+		return
+	}
 	if err := s.storeConfig(&nc); err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
@@ -580,6 +598,10 @@ func (s *Server) handleConfigPut(w http.ResponseWriter, r *http.Request) {
 	// in (the layout stream names it too, for a desk that misses this)
 	if was, now := nodeIconFor(old.Icon).ID, nodeIconFor(nc.Icon).ID; was != now {
 		s.uiAnnounce(map[string]any{"icon": now})
+	}
+	// and is tiled with the node's pattern: each swaps it in the same way
+	if was, now := deskPatternFor(old.DesktopPattern).ID, deskPatternFor(nc.DesktopPattern).ID; was != now {
+		s.uiAnnounce(map[string]any{"pattern": now})
 	}
 
 	var restart []string
