@@ -4006,6 +4006,8 @@ strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
 - To change a tech, select it and use the Inspector at the right: its
   name, era, cost and picture. There is a picture for each of the 82 techs
   of Civilization III.
+- To mark a tech as done, select it and tick **Completed** in the
+  Inspector. Its tile then shows a green check mark before its name.
 - To add, rename, move or delete an era, right-click its folder in the
   list at the left, or use **+** and **−** under the list.
 - Right-click a tech, the paper or an era's name on the ruler for what
