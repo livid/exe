@@ -3827,8 +3827,8 @@ this machine works in the folder itself.
 |---|---|
 | `GET /v1/workspace` | Lists every file with its path, size and date modified. |
 | `GET /v1/workspace?dir=<folder>` | Lists one folder: its files and its folders. An empty `dir` is the root. |
-| `GET /v1/workspace/<path>` | Returns the file. |
-| `PUT /v1/workspace/<path>` | Stores the request body as that file, 1 GB at most, and makes its folders as needed. |
+| `GET /v1/workspace/<path>` | Returns the file, with an `ETag` that names this revision of it. |
+| `PUT /v1/workspace/<path>` | Stores the request body as that file, 1 GB at most, and makes its folders as needed. With `If-Match: <ETag>`, it stores the body only if the file is still that revision; with `If-None-Match: *`, only if there is no file. Otherwise it answers 412 with the file's current `ETag`. The answer to a write carries the new `ETag`. |
 | `POST /v1/workspace/<path>` with `{"to": "<new path>"}` | Moves or renames a file or a folder. |
 | `POST /v1/workspace/<path>?mkdir=1` | Makes a folder. |
 | `DELETE /v1/workspace/<path>` | Deletes the file. |

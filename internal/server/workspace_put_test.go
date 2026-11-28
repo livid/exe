@@ -82,3 +82,67 @@ func TestWorkspaceUploadHoldsNoLockWhileItArrives(t *testing.T) {
 		t.Fatalf("slow.bin holds %q", b)
 	}
 }
+
+func TestWorkspacePutIsConditionalOnTheRevisionRead(t *testing.T) {
+	// Two windows read one file, each merges its change and writes. Without
+	// a condition the second write took the first one's change away; with
+	// If-Match the second is refused (412), and it reads again and merges.
+	n := newTestNode(t)
+	do := func(method, path, body string, hdr map[string]string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		for k, v := range hdr {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		n.srv.Handler().ServeHTTP(w, r)
+		return w
+	}
+	const f = "/v1/workspace/Tech%20Trees/World.json"
+	if w := do("PUT", f, "base", map[string]string{"If-None-Match": "*"}); w.Code != 200 || w.Header().Get("ETag") == "" {
+		t.Fatalf("a new file with If-None-Match *: %d %s, tag %q", w.Code, w.Body.String(), w.Header().Get("ETag"))
+	}
+	if w := do("PUT", f, "again", map[string]string{"If-None-Match": "*"}); w.Code != 412 {
+		t.Fatalf("If-None-Match * over a file that is there: %d %s", w.Code, w.Body.String())
+	}
+	read := do("GET", f, "", nil)
+	tag := read.Header().Get("ETag")
+	if read.Code != 200 || read.Body.String() != "base" || tag == "" {
+		t.Fatalf("the read: %d %q, tag %q", read.Code, read.Body.String(), tag)
+	}
+	// both windows read tag; the first write goes in
+	first := do("PUT", f, "base + Masonry", map[string]string{"If-Match": tag})
+	if first.Code != 200 {
+		t.Fatalf("the first conditional write: %d %s", first.Code, first.Body.String())
+	}
+	newTag := first.Header().Get("ETag")
+	if newTag == "" || newTag == tag {
+		t.Fatalf("the write's tag %q, the read's %q", newTag, tag)
+	}
+	// the second, on the same read, is refused and the file keeps the first
+	second := do("PUT", f, "base + Construction", map[string]string{"If-Match": tag})
+	if second.Code != 412 || second.Header().Get("ETag") != newTag {
+		t.Fatalf("a write on an old read: %d %s, tag %q (now %q)", second.Code, second.Body.String(), second.Header().Get("ETag"), newTag)
+	}
+	if b, _ := os.ReadFile(filepath.Join(n.srv.workspaceDir(), "Tech Trees", "World.json")); string(b) != "base + Masonry" {
+		t.Fatalf("the refused write changed the file: %q", b)
+	}
+	// it reads again and writes over what it read
+	if w := do("PUT", f, "base + Masonry + Construction", map[string]string{"If-Match": newTag}); w.Code != 200 {
+		t.Fatalf("the write after a new read: %d %s", w.Code, w.Body.String())
+	}
+	// a file that is gone matches no tag
+	do("DELETE", f, "", nil)
+	if w := do("PUT", f, "back", map[string]string{"If-Match": newTag}); w.Code != 412 {
+		t.Fatalf("If-Match on a deleted file: %d %s", w.Code, w.Body.String())
+	}
+	// a write with no condition writes as before
+	if w := do("PUT", f, "plain", nil); w.Code != 200 {
+		t.Fatalf("an unconditional write: %d %s", w.Code, w.Body.String())
+	}
+	ents, _ := os.ReadDir(filepath.Join(n.srv.workspaceDir(), "Tech Trees"))
+	for _, e := range ents {
+		if strings.HasPrefix(e.Name(), ".put-") {
+			t.Fatalf("a refused write left its staged body: %s", e.Name())
+		}
+	}
+}

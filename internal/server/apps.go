@@ -553,11 +553,65 @@ func handleFileGet(w http.ResponseWriter, r *http.Request, root, rel string) {
 	// a page on this origin (fetch() by apps is unaffected).
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", "attachment")
+	// The ETag names this revision of the file, for a conditional PUT
+	// (writePrecondition): an app that read it can write over exactly what
+	// it read, and no newer write.
+	w.Header().Set("ETag", fileETag(fi))
 	// ServeContent answers Range with 206 and the requested bytes, so a
 	// movie streams and scrubs (Safari refuses media served whole). The
 	// name stays empty: the type is already set, and the modtime carries
 	// the caching.
 	http.ServeContent(w, r, "", fi.ModTime(), f)
+}
+
+// fileETag names a revision of a file by its inode, its modification time
+// and its size. A PUT and a sync apply write a new file and rename it into
+// place, so the inode changes with each, even inside one tick of a coarse
+// file clock; a write in place changes the time. It costs a stat, where a
+// hash would read a 1 GB video on every GET.
+func fileETag(fi os.FileInfo) string {
+	return `"` + strconv.FormatUint(fileIno(fi), 36) + "-" + strconv.FormatInt(fi.ModTime().UnixNano(), 36) + "-" + strconv.FormatInt(fi.Size(), 36) + `"`
+}
+
+// writePrecondition judges a PUT's If-Match and If-None-Match against the
+// file as it is now; the caller holds the file lock, so nothing can write
+// between the check and the rename. If-Match "<tag>": write only over that
+// revision (a file that is gone matches no tag). If-None-Match "*": write
+// only where there is no file. A PUT with neither writes as it always has.
+// It answers a refusal itself: 412, with the file's current ETag.
+func writePrecondition(w http.ResponseWriter, r *http.Request, p string) bool {
+	im, inm := r.Header.Get("If-Match"), r.Header.Get("If-None-Match")
+	if im == "" && inm == "" {
+		return true
+	}
+	fi, err := os.Stat(p)
+	exists := err == nil && !fi.IsDir()
+	tag := ""
+	if exists {
+		tag = fileETag(fi)
+	}
+	listed := func(h string) bool {
+		for _, t := range strings.Split(h, ",") {
+			if t = strings.TrimSpace(t); t == "*" || (exists && t == tag) {
+				return true
+			}
+		}
+		return false
+	}
+	ok := true
+	if im != "" && (!exists || !listed(im)) {
+		ok = false
+	}
+	if inm != "" && exists && listed(inm) {
+		ok = false
+	}
+	if !ok {
+		if exists {
+			w.Header().Set("ETag", tag)
+		}
+		writeErr(w, http.StatusPreconditionFailed, errors.New("the file changed since it was read"))
+	}
+	return ok
 }
 
 // handleFilePut stores an app-data PUT's body, under the caller's file
@@ -626,6 +680,11 @@ func (fp *filePut) commit(w http.ResponseWriter) bool {
 		return false
 	}
 	fp.tmp = ""
+	// the revision just written, so the writer can make its next write
+	// conditional on it without reading the file again
+	if fi, err := os.Stat(fp.p); err == nil {
+		w.Header().Set("ETag", fileETag(fi))
+	}
 	// abs is where the file sits on this machine, for a caller that hands
 	// the path to a program running here (a file dropped on an agent window)
 	writeJSON(w, http.StatusOK, map[string]any{"status": "saved", "path": fp.rel, "abs": fp.p, "size": fp.size, "created": created})
@@ -901,7 +960,7 @@ func (s *Server) handleWorkspacePut(w http.ResponseWriter, r *http.Request) {
 	defer fp.discard()
 	wrote := false
 	s.withFileLock(func() {
-		if fp.commit(w) {
+		if writePrecondition(w, r, fp.p) && fp.commit(w) {
 			wrote = true
 			if s.Peers != nil {
 				s.Peers.LocalWrite(peer.WorkspaceNS, rel)
