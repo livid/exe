@@ -3996,7 +3996,10 @@ removed; see [Updating](https://exe.v2core.com/docs/using/updating).
 
 **Tech Trees**, one of the extra apps, draws tech trees like the ones in a
 strategy game. A tree is a JSON file in the Workspace folder `Tech Trees`:
-**New**, **Open…**, **Save** and **Save As…** are at the top of its window.
+**New**, **Open…** and **Save As…** are at the top of its window. There is
+no Save: every change is saved a moment after you make it. Every browser
+shows the same tree. A change made in one appears in the others, and a tree
+opened in one opens in the others.
 
 - To place a tech, double-click the paper. The column you click in is the
   tech's era. If the tech does not fit there, the techs after it move along
